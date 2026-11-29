@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/phoedox/phoedox/internal/plugins"
 	"github.com/phoedox/phoedox/internal/store"
+	"github.com/phoedox/phoedox/internal/textextract"
 )
 
 // Plugin document types (ADR-0087): a plugin adds a type of document. Its
@@ -252,4 +254,37 @@ func (e *pluginEnv) DocsSave(ctx context.Context, d plugins.DocSave, allow func(
 		return nil, invalid("validation.doc_content", nil, "content does not fit type %s: %v", cur.Type, err)
 	}
 	return e.s.UpdateDocument(ctx, e.a, e.p.ID, cur.ID, patch)
+}
+
+// TextExtract reads an uploaded document's text for a plugin (imports).
+func (e *pluginEnv) TextExtract(ctx context.Context, data []byte, filename string) (any, error) {
+	r, err := textextract.Extract(ctx, data, filename, e.s.Preview.PDFPages)
+	if err != nil {
+		return nil, invalid("validation.text_extract", map[string]any{"error": err.Error()}, "%v", err)
+	}
+	return r, nil
+}
+
+// AIAsk lets a plugin ask the AI with the project's background AI budget
+// (ADR-0077); the call is recorded as the plugin's background job.
+func (e *pluginEnv) AIAsk(ctx context.Context, in plugins.AIAsk) (string, error) {
+	if e.readAll {
+		return "", ErrForbidden
+	}
+	if a := e.a; a.Via == "mcp" && !e.s.AIEnabled(ctx) {
+		return "", errAIDisabled()
+	}
+	var system []string
+	if strings.TrimSpace(in.System) != "" {
+		system = []string{in.System}
+	}
+	text, err := e.s.BackgroundAsk(ctx, e.p, "plugin:"+e.ap.row.ID, system, in.Prompt, in.MaxTokens)
+	if errors.Is(err, ErrNoBackgroundAI) {
+		return "", invalid("validation.plugin_ai_unavailable", nil, "the project has no AI for background jobs (instance AI, organization setting or monthly budget)")
+	}
+	if err != nil {
+		return "", err
+	}
+	e.s.event(ctx, e.a, "plugin.ai", e.p.ID, map[string]any{"plugin": e.ap.row.ID, "prompt": len(in.Prompt), "answer": len(text)})
+	return text, nil
 }

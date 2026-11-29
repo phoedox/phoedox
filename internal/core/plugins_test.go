@@ -544,7 +544,7 @@ func TestPluginDocTypes(t *testing.T) {
 	admin.User.IsAdmin = true
 	m := strings.Replace(plugintest.Manifest, `"settings": "schemas/settings.json"`,
 		`"settings": "schemas/settings.json", "documentTypes": [{ "id": "checklist", "label": "Checklist", "icon": "list-checks", "element": "phx-checklist", "i18n": {"de": {"label": "Checkliste"}} }, { "id": "board", "label": "Not mine", "element": "phx-x" }]`, 1)
-	m = strings.Replace(m, `{ "name": "ups.runtime"`, `{ "name": "ups.page", "description": "Writes a page." }, { "name": "ups.runtime"`, 1)
+	m = strings.Replace(m, `{ "name": "ups.runtime"`, `{ "name": "ups.page", "description": "Writes a page." }, { "name": "ups.text" }, { "name": "ups.ai" }, { "name": "ups.runtime"`, 1)
 	m = strings.Replace(m, `"graph:read",`, `"graph:read", "docs:read", "docs:write:checklist,markdown",`, 1)
 	for _, bad := range []string{
 		strings.Replace(m, `"element": "phx-checklist"`, `"element": "checklist"`, 1),                          // not phx-<name>
@@ -617,6 +617,24 @@ func TestPluginDocTypes(t *testing.T) {
 	}
 	if d, _ := s.Document(ctx, owner, p.Slug, slug); string(d.Content) != `{"items":["Schlafsack"]}` {
 		t.Fatalf("updated: %s", d.Content)
+	}
+
+	// Plugins read uploaded documents and ask the AI only with ai:use.
+	callTool := func(tool, args string) map[string]any {
+		raw, _ := s.PluginTool(ctx, owner, p.Slug, "de.example.ups", tool, json.RawMessage(args))
+		var out map[string]any
+		_ = json.Unmarshal(raw, &out)
+		return out
+	}
+	text := base64.StdEncoding.EncodeToString([]byte("§ 1 Scope\nThe operator must log."))
+	if out := callTool("ups.text", `{"data":"`+text+`","filename":"vo.txt"}`); out["ok"] != true || !strings.Contains(fmt.Sprint(out["result"]), "operator must log") {
+		t.Fatalf("text.extract: %v", out)
+	}
+	if out := callTool("ups.text", `{"data":"AAEC","filename":"x.bin"}`); out["ok"] == true {
+		t.Fatalf("binary garbage: %v", out)
+	}
+	if out := callTool("ups.ai", `{"prompt":"hi"}`); out["ok"] == true || !strings.Contains(fmt.Sprint(out["error"]), "ai:use") {
+		t.Fatalf("ai without permission: %v", out)
 	}
 
 	// Without the plugin the documents stay but cannot be changed.

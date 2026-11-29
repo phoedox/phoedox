@@ -5982,4 +5982,8 @@ export const de = {
   "validation.doc_content": "Der Inhalt dieses Dokuments ist nicht gültig.",
   "validation.doc_too_large": "Das Dokument ist zu groß (höchstens {max} Bytes).",
   "validation.plugin_doc": "Das Plugin hat den Inhalt abgelehnt: {problems}",
+  "perm.ai_use": "Fragt die KI für Hintergrundaufgaben (zählt gegen das monatliche KI-Budget des Projekts)",
+  "perm.docs_write_only": "Legt Dokumente an und ändert sie, nur Typen: {types}",
+  "validation.text_extract": "Die Datei lässt sich nicht lesen: {error}",
+  "validation.plugin_ai_unavailable": "Dieses Projekt hat keine KI für Hintergrundaufgaben (KI der Instanz, Einstellung der Organisation oder Monatsbudget).",
 } as const;

@@ -268,3 +268,20 @@ func clip(s string, n int) string {
 	}
 	return s
 }
+
+// PDFPages reads a PDF's text page by page with pdftotext (false when the
+// tool is not installed).
+func (t Tools) PDFPages(ctx context.Context, path string) ([]string, bool, error) {
+	if t.PDFToText == "" {
+		return nil, false, nil
+	}
+	out, err := t.run(ctx, t.PDFToText, "-enc", "UTF-8", "-layout", path, "-")
+	if err != nil {
+		return nil, true, err
+	}
+	pages := strings.Split(string(out), "\f")
+	if n := len(pages); n > 1 && strings.TrimSpace(pages[n-1]) == "" {
+		pages = pages[:n-1]
+	}
+	return pages, true, nil
+}

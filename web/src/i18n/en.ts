@@ -5984,4 +5984,8 @@ export const en: Record<keyof typeof de, string> = {
   "validation.doc_content": "The content of this document is not valid.",
   "validation.doc_too_large": "The document is too large (at most {max} bytes).",
   "validation.plugin_doc": "The plugin refused the content: {problems}",
+  "perm.ai_use": "Asks the AI for background jobs (counts against the project's monthly AI budget)",
+  "perm.docs_write_only": "Creates and changes documents, only types: {types}",
+  "validation.text_extract": "The file cannot be read: {error}",
+  "validation.plugin_ai_unavailable": "This project has no AI for background jobs (instance AI, organization setting or monthly budget).",
 };

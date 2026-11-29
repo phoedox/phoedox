@@ -44,9 +44,12 @@ type PluginImporterInfo struct {
 
 // ImportInput is a file given to a plugin importer.
 type ImportInput struct {
-	Content  string `json:"content"`
-	Filename string `json:"filename"`
-	DryRun   bool   `json:"dry_run"`
+	Content string `json:"content"`
+	// ContentBase64 is the file for binary formats (Excel, PDF, Word …);
+	// Content is empty then.
+	ContentBase64 string `json:"content_base64,omitempty"`
+	Filename      string `json:"filename"`
+	DryRun        bool   `json:"dry_run"`
 }
 
 func (s *Service) sortedActive(ctx context.Context, projectID string) ([]activePlugin, error) {
@@ -133,7 +136,7 @@ func (s *Service) RunImporter(ctx context.Context, a Actor, ref, pluginID, impor
 	if t < 0 {
 		return nil, ErrNotFound
 	}
-	if strings.TrimSpace(in.Content) == "" {
+	if strings.TrimSpace(in.Content) == "" && in.ContentBase64 == "" {
 		return nil, invalid("validation.import_empty", nil, "the file is empty")
 	}
 	args, err := json.Marshal(in)

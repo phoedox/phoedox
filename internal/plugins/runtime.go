@@ -52,7 +52,26 @@ type Env interface {
 	// DocsSave creates (Ref empty) or changes a document as the plugin;
 	// allow tells which document types the plugin may write (docs:write).
 	DocsSave(ctx context.Context, in DocSave, allow func(typ string) bool) (any, error)
+	// TextExtract reads the text of an uploaded document (PDF page by
+	// page, Word, OpenDocument, plain text).
+	TextExtract(ctx context.Context, data []byte, filename string) (any, error)
+	// AIAsk asks the AI with the project's background AI budget (ai:use).
+	AIAsk(ctx context.Context, in AIAsk) (string, error)
 }
+
+// AIAsk is a request of a plugin to the AI: its own instructions, the
+// prompt and the most tokens to answer with.
+type AIAsk struct {
+	System    string `json:"system"`
+	Prompt    string `json:"prompt"`
+	MaxTokens int    `json:"maxTokens,omitempty"`
+}
+
+// Limits of ai.ask.
+const (
+	MaxAIPrompt = 200_000
+	MaxAITokens = 16_000
+)
 
 // DocSave creates or changes a document from a plugin backend. Content is
 // the type's content (markdown pages may give Markdown instead).
@@ -428,6 +447,33 @@ func (r *Runtime) dispatch(st *callState, req hostRequest) (any, error) {
 			return st.env.DocsList(ctx, a.Type)
 		}
 		return st.env.DocsGet(ctx, a.Ref)
+	case "text.extract":
+		a, err := decode[struct {
+			Data     []byte `json:"data"` // base64 in JSON
+			Filename string `json:"filename"`
+		}](req.Args)
+		if err != nil {
+			return nil, err
+		}
+		if len(a.Data) == 0 {
+			return nil, fmt.Errorf("%w: data is empty", ErrInvalid)
+		}
+		return st.env.TextExtract(ctx, a.Data, a.Filename)
+	case "ai.ask":
+		if !m.Has("ai:use") {
+			return nil, fmt.Errorf("%w: ai:use", ErrDenied)
+		}
+		a, err := decode[AIAsk](req.Args)
+		if err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(a.Prompt) == "" || len(a.Prompt)+len(a.System) > MaxAIPrompt {
+			return nil, fmt.Errorf("%w: prompt must have 1 to %d characters", ErrInvalid, MaxAIPrompt)
+		}
+		if a.MaxTokens <= 0 || a.MaxTokens > MaxAITokens {
+			a.MaxTokens = min(max(a.MaxTokens, 1500), MaxAITokens)
+		}
+		return st.env.AIAsk(ctx, a)
 	case "docs.save":
 		d, err := decode[DocSave](req.Args)
 		if err != nil {

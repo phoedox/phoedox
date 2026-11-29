@@ -22,6 +22,7 @@ require (
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/google/jsonschema-go v0.4.3
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/ledongthuc/pdf v0.0.0-20261125152515-e8918f005efa
 	github.com/libdns/cloudflare v0.2.2
 	github.com/libdns/hetzner v1.0.0
 	github.com/libdns/netcup v1.0.0

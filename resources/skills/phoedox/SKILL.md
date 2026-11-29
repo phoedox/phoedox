@@ -176,6 +176,11 @@ instead of rebuilding them in pages:
   whiteboard per process (New → Import, or the tool `bpmn.import`); `bpmn.process`
   reads a process step by step. Suggest it when someone has their processes modelled
   elsewhere.
+- **Requirements** (plugin com.phoedox.requirements): requirements from regulations,
+  standards and specifications as entries with number, wording, level and place, from
+  CSV/Excel tables or PDF/Word files (New → Import; Phoedox's AI reads documents). When
+  you read a regulation yourself, send its requirements with `requirements.add`; link
+  what fulfils a requirement with `satisfies`.
 - **Publishing** a project as a website, **share links**, sharing single pages.
 - **Who can read a project** (project settings → People): members only, everyone
   in the organization, or **public** – everyone reads pages, decisions, boards and

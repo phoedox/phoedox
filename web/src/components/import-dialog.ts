@@ -28,6 +28,13 @@ interface Source {
  * file. Plugin importers show a dry run first. With inline it renders as a
  * page (the Import route) instead of a modal dialog.
  */
+/** Base64 of binary file content (in chunks, so large files do not overflow the stack). */
+function toBase64(b: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
 export class PhxImportDialog extends LitElement {
   static properties = {
     project: {}, inline: { type: Boolean }, importers: { state: true }, source: { state: true },
@@ -79,7 +86,8 @@ export class PhxImportDialog extends LitElement {
   /** Summary of a plugin importer (dry run, then the import). */
   preview?: { data: Record<string, unknown>; done: boolean };
   /** The chosen file of a plugin import, kept for the real run after the preview. */
-  file?: { name: string; content: string };
+  /** The chosen file: text as it is, binary files (Excel, PDF, Word …) as base64. */
+  file?: { name: string; content: string; base64?: string };
   /** Filter of the choice list. */
   q = "";
 
@@ -193,8 +201,16 @@ export class PhxImportDialog extends LitElement {
         this.result = data as Result;
         docsVersion.set(docsVersion.get() + 1);
       } else if (src.importer) {
-        if (file.size > 7 << 20) throw new Error(t("import.too_big", { mb: 7 }));
-        this.file = { name: file.name, content: await file.text() };
+        const buf = new Uint8Array(await file.arrayBuffer());
+        let text: string | undefined;
+        try {
+          text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+        } catch {
+          text = undefined; // binary
+        }
+        const max = text === undefined ? 5 : 7;
+        if (file.size > max << 20) throw new Error(t("import.too_big", { mb: max }));
+        this.file = text !== undefined ? { name: file.name, content: text } : { name: file.name, content: "", base64: toBase64(buf) };
         await this.run(true);
       }
     } catch (err) {
@@ -212,7 +228,7 @@ export class PhxImportDialog extends LitElement {
     this.error = "";
     try {
       const data = await api<unknown>("POST", `/projects/${this.project}/plugin-importers/${encodeURIComponent(im.plugin)}/${encodeURIComponent(im.id)}`,
-        { content: this.file.content, filename: this.file.name, dry_run: dryRun });
+        { content: this.file.content, content_base64: this.file.base64, filename: this.file.name, dry_run: dryRun });
       this.preview = { data: data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : { result: data }, done: !dryRun };
       if (!dryRun) docsVersion.set(docsVersion.get() + 1);
     } catch (err) {

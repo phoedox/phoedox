@@ -121,6 +121,12 @@ func (f *fakeEnv) GraphStatus(_ context.Context, refs []string) (any, error) {
 }
 
 func (f *fakeEnv) DocsList(context.Context, string) (any, error) { return []any{}, nil }
+func (f *fakeEnv) TextExtract(_ context.Context, data []byte, name string) (any, error) {
+	return map[string]any{"format": "text", "text": string(data), "name": name}, nil
+}
+func (f *fakeEnv) AIAsk(_ context.Context, a AIAsk) (string, error) {
+	return "answer to " + a.Prompt, nil
+}
 func (f *fakeEnv) DocsGet(_ context.Context, ref string) (any, error) {
 	return map[string]any{"slug": ref}, nil
 }

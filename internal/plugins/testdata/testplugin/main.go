@@ -80,6 +80,12 @@ func tool() int32 {
 		pdk.SetErrorString("tool failed on purpose")
 		return 1
 	}
+	if in.Name == "ups.text" {
+		return output(host("text.extract", in.Args))
+	}
+	if in.Name == "ups.ai" {
+		return output(host("ai.ask", in.Args))
+	}
 	if in.Name == "ups.page" {
 		// Writes a document through docs.save (ADR-0087).
 		return output(host("docs.save", in.Args))
