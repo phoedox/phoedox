@@ -67,14 +67,23 @@ func (s *Service) SetCategoryName(ctx context.Context, a Actor, ref, category, l
 }
 
 // RenameCategoryNames moves the folder names of a renamed folder (and its
-// sub-folders) to the new path.
+// sub-folders) to the new path; empty folders move along.
 func (s *Service) RenameCategoryNames(ctx context.Context, a Actor, ref, from, to string) error {
 	p, err := s.project(ctx, a, ref, store.RoleEditor)
 	if err != nil {
 		return err
 	}
 	from, to = cleanCategory(from), cleanCategory(to)
-	if from == "" || to == "" || from == to || len(p.CategoryNames) == 0 {
+	if from == "" || to == "" || from == to {
+		return nil
+	}
+	if folders, changed := movePaths(p.Folders, from, to); changed {
+		if err := s.DB.SetFolders(ctx, p.ID, folders); err != nil {
+			return err
+		}
+		s.event(ctx, a, "project.folder_renamed", p.ID, map[string]string{"from": from, "to": to})
+	}
+	if len(p.CategoryNames) == 0 {
 		return nil
 	}
 	moved := map[string]map[string]string{}

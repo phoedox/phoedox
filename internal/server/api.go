@@ -517,6 +517,8 @@ func (a *api) routes(r chi.Router) {
 			r.Post("/trash/{id}/restore", a.restoreTrash)
 			r.Put("/category-names", a.setCategoryName)
 			r.Post("/category-names/rename", a.renameCategoryNames)
+			r.Post("/folders", a.addFolder)
+			r.Delete("/folders", a.removeFolder)
 			r.Get("/history/points", a.projectPoints)
 			r.Get("/dbschema", a.dbSchema)
 			r.Post("/find", a.findInDocuments)
@@ -1687,6 +1689,24 @@ func (a *api) setCategoryName(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := a.core.SetCategoryName(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.Category, in.Lang, in.Name)
+	respond(w, p, err)
+}
+
+// addFolder creates an empty folder; removeFolder deletes one (?path=).
+func (a *api) addFolder(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Path string `json:"path"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	p, err := a.core.AddFolder(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.Path)
+	respond(w, p, err)
+}
+
+func (a *api) removeFolder(w http.ResponseWriter, r *http.Request) {
+	p, err := a.core.RemoveFolder(r.Context(), actorOf(r), chi.URLParam(r, "p"), r.URL.Query().Get("path"))
 	respond(w, p, err)
 }
 

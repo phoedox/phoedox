@@ -40,6 +40,9 @@ type Project struct {
 	// CategoryNames: folder path → language → name of the folder's last part
 	// in that language (multilingual projects).
 	CategoryNames map[string]map[string]string `json:"categoryNames,omitempty"`
+	// Folders are folder paths created without a page (empty folders);
+	// folders with pages come from the pages' categories.
+	Folders []string `json:"folders,omitempty"`
 	// OrgAI is false when the organization switched off AI access.
 	OrgAI bool `json:"-"`
 	// Role of the requesting user: owner, editor, reader, or "doc" when only
@@ -53,7 +56,7 @@ type Project struct {
 // RoleDoc means access to single shared documents only.
 const RoleDoc = "doc"
 
-const projectCols = `p.id, p.slug, p.name, p.short, p.description, p.primary_color, p.ai_write_mode, p.owner_id, p.created_at, p.main_locale, p.locales, p.features, p.image, p.category_names,
+const projectCols = `p.id, p.slug, p.name, p.short, p.description, p.primary_color, p.ai_write_mode, p.owner_id, p.created_at, p.main_locale, p.locales, p.features, p.image, p.category_names, p.folders,
 	COALESCE(p.org_id, ''), COALESCE(o.name, ''), COALESCE(o.ai_enabled, ` + "true" + `)`
 
 const projectFrom = ` FROM projects p LEFT JOIN organizations o ON o.id = p.org_id`
@@ -91,8 +94,8 @@ func rankArgs(userID string) []any {
 
 func scanProject(r interface{ Scan(...any) error }, withRole bool) (Project, error) {
 	var p Project
-	var locales, features, catNames string
-	dest := []any{&p.ID, &p.Slug, &p.Name, &p.Short, &p.Description, &p.PrimaryColor, &p.AIWriteMode, &p.OwnerID, &p.CreatedAt, &p.MainLocale, &locales, &features, &p.Image, &catNames, &p.OrgID, &p.OrgName, &p.OrgAI}
+	var locales, features, catNames, folders string
+	dest := []any{&p.ID, &p.Slug, &p.Name, &p.Short, &p.Description, &p.PrimaryColor, &p.AIWriteMode, &p.OwnerID, &p.CreatedAt, &p.MainLocale, &locales, &features, &p.Image, &catNames, &folders, &p.OrgID, &p.OrgName, &p.OrgAI}
 	var rank int
 	if withRole {
 		dest = append(dest, &rank)
@@ -105,6 +108,9 @@ func scanProject(r interface{ Scan(...any) error }, withRole bool) (Project, err
 	p.Locales, p.Features = splitList(locales), splitList(features)
 	if catNames != "" && catNames != "{}" {
 		_ = json.Unmarshal([]byte(catNames), &p.CategoryNames)
+	}
+	if folders != "" && folders != "[]" {
+		_ = json.Unmarshal([]byte(folders), &p.Folders)
 	}
 	return p, err
 }
@@ -232,6 +238,19 @@ func (d *DB) VisibleProjectIDs(ctx context.Context, userID string, all bool) ([]
 		ids[i] = p.ID
 	}
 	return ids, nil
+}
+
+// SetFolders stores the empty folders of a project.
+func (d *DB) SetFolders(ctx context.Context, projectID string, folders []string) error {
+	b := []byte("[]")
+	if len(folders) > 0 {
+		var err error
+		if b, err = json.Marshal(folders); err != nil {
+			return err
+		}
+	}
+	res, err := d.Exec(ctx, `UPDATE projects SET folders = ? WHERE id = ?`, string(b), projectID)
+	return affected(res, err)
 }
 
 // SetCategoryNames stores the folder names per language of a project.

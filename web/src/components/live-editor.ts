@@ -16,6 +16,7 @@ import {
 } from "../editor/commands";
 import { CALLOUT_PRESETS, COLORS, blockId, type CalloutAttrs, type Color, type FenceKind, type TimeKind } from "../syntax";
 import { calloutIcons } from "../icon";
+import "./folder-pick";
 import { LitElement, css, html, unsafeCSS } from "lit";
 import { ApiError, api, type Doc, type DraftInfo } from "../api";
 import { userColor } from "../collab";
@@ -897,7 +898,7 @@ export class PhxLiveEditor extends LitElement {
     return html`
       <header>
         <label class="field title">${t("doc.title")}<input .value=${dr?.title ?? d?.title ?? ""} @change=${(e: Event) => this.saveMeta("title", (e.target as HTMLInputElement).value)} /></label>
-        <label class="field cat">${t("doc.category")}<input .value=${dr?.category ?? d?.category ?? ""} @change=${(e: Event) => this.saveMeta("category", (e.target as HTMLInputElement).value)} /></label>
+        <label class="field cat">${t("doc.folder")}<phx-folder-pick compact .value=${dr?.category ?? d?.category ?? ""} @change=${(e: CustomEvent<string>) => this.saveMeta("category", e.detail)}></phx-folder-pick></label>
         <div class="actions">
           ${dr?.canEnd ? html`<button class="ghost" @click=${() => this.ask("cancel")}>${icon("Undo2", 15)} ${t("draft.cancel")}</button>` : ""}
           <button class="ghost" title=${t("draft.save_hint")} @click=${this.save}>${icon("Save", 15)} ${t("draft.save")}</button>

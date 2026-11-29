@@ -14,6 +14,9 @@ export const favorites = signal<import("./api").Favorite[]>([]);
 /** Bumped when documents of the current project change, so the sidebar reloads. */
 export const docsVersion = signal(0);
 
+/** Folder paths of the current project (from its pages and its empty folders), for folder pickers. */
+export const projectFolders = signal<string[]>([]);
+
 /** Content language chosen for the current multilingual project (ADR-0028); "" = main language. */
 export const contentLocale = signal("");
 

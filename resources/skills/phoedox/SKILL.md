@@ -87,7 +87,9 @@ examples:
 - **Folders**: reuse existing categories (see `get_project`); do not invent
   near-duplicates. A `/` in a category makes a folder: `Architecture/Backend` is the
   folder "Backend" inside "Architecture". When more than about eight pages share a
-  category, group them into sub-folders by topic.
+  category, group them into sub-folders by topic. People can also create empty
+  folders; `get_project` lists them in `project.folders` – when a page fits one,
+  use its path as the category.
 - **Titles do not repeat their folder.** In the category "Architecture" a page is
   called "Auth concept", not "Architecture: auth concept".
 - **Moving is not changing**: a new folder, order, slug or own number creates no new

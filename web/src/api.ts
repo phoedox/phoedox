@@ -77,6 +77,8 @@ export interface Project {
   image?: string;
   /** Folder path → language → the folder's name in that language. */
   categoryNames?: Record<string, Record<string, string>>;
+  /** Folders created without pages (empty folders); folders with pages come from the pages. */
+  folders?: string[];
   /** owner | editor | reader | doc (only single documents shared) */
   role: string;
   /** Rights only from being a system admin, not from a membership. */

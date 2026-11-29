@@ -1,8 +1,9 @@
 import { LitElement, css, html } from "lit";
-import { hasFeature, type Doc } from "../api";
+import { ApiError, api, hasFeature, type Doc, type Project } from "../api";
 import { t } from "../i18n";
 import { icon } from "../icon";
 import { currentProject, navigate } from "../state";
+import { toast } from "./toasts";
 import { base } from "./shared";
 import "./store-items";
 
@@ -72,7 +73,7 @@ export class PhxCreateDialog extends LitElement {
   category = "";
   folderError = "";
 
-  /** Opens the dialog for a category ("" = no category); "type" skips the folder question. */
+  /** Opens the dialog for a category ("" = no category); "type" asks for a page's type, "folder" for a folder's name. */
   open(category: string, step: Step = "what") {
     this.category = category;
     this.step = step;
@@ -93,16 +94,24 @@ export class PhxCreateDialog extends LitElement {
     navigate(type === "entity" ? `/p/${this.project}/new-entity` : `/p/${this.project}/new/${type}${qs}`);
   }
 
-  private folder(e: SubmitEvent) {
+  private async folder(e: SubmitEvent) {
     e.preventDefault();
     const name = (new FormData(e.target as HTMLFormElement).get("name") as string).trim().replace(/\//g, "–");
     if (!name) {
       this.folderError = t("create.folder_required");
       return;
     }
-    // A folder is a category path; it exists once its first page is created.
-    this.category = this.category ? `${this.category}/${name}` : name;
-    this.step = "type";
+    // The folder exists right away, empty until pages go into it.
+    const path = this.category ? `${this.category}/${name}` : name;
+    try {
+      const r = await api<Project>("POST", `/projects/${this.project}/folders`, { path });
+      const p = currentProject.get();
+      if (p) currentProject.set({ ...p, folders: r.folders ?? [] });
+      this.close();
+      toast(t("folder.created", { name }));
+    } catch (err) {
+      this.folderError = err instanceof ApiError ? err.text : t("error.unknown");
+    }
   }
 
   private choice(ico: string, name: string, desc: string, preview: unknown, run: () => void) {
@@ -121,7 +130,7 @@ export class PhxCreateDialog extends LitElement {
           <label class="field">${t("create.folder_name")}<input name="name" required maxlength="80" autofocus autocomplete="off"></label>
           <p class="muted" style="margin:0;font-size:13px">${t("create.folder_hint")}</p>
           ${this.folderError ? html`<p class="error" role="alert">${this.folderError}</p>` : ""}
-          <div class="row"><button type="button" class="ghost" @click=${this.close}>${t("doc.cancel")}</button><button>${t("create.next")}</button></div>
+          <div class="row"><button type="button" class="ghost" @click=${this.close}>${t("doc.cancel")}</button><button>${icon("FolderPlus", 15)} ${t("create.folder_create")}</button></div>
         </form>`;
     }
     if (this.step === "store") {

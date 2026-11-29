@@ -7,7 +7,7 @@ import { ApiError, api, hasFeature, type Doc, type ProjectFeature, type DraftInf
 import { applyProjectColor } from "../color";
 import { t } from "../i18n";
 import { icon } from "../icon";
-import { contentLocale, currentProject, docsVersion, favorites, focusMode, navigate } from "../state";
+import { contentLocale, currentProject, docsVersion, favorites, focusMode, navigate, projectFolders } from "../state";
 import { toast } from "./toasts";
 import { languageName, preferredLocale } from "../languages";
 import { comboFor, comboLabel, onShortcut } from "../shortcuts";
@@ -83,6 +83,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
       z-index: 4; }
     .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 10px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; }
     .lbl { display: flex; align-items: center; gap: 4px; }
+    .empty-folder { display: block; padding: 3px 10px 3px 26px; color: var(--muted); font-size: 13px; font-style: italic; }
     .lbl .fold { all: unset; display: flex; align-items: center; gap: 4px; cursor: pointer; flex: 1; min-width: 0; border-radius: 4px; }
     .lbl .fold:focus-visible { outline: 2px solid var(--accent); }
     .lbl .fold .ico { transition: transform var(--dur-fast) var(--ease-out); flex: none; }
@@ -527,7 +528,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
     }
   }
 
-  private create(category: string, step: "what" | "type" = "what") {
+  private create(category: string, step: "what" | "type" | "folder" = "what") {
     this.newOpen = false;
     this.renderRoot.querySelector<PhxCreateDialog>("phx-create-dialog")!.open(category, step);
   }
@@ -653,9 +654,25 @@ export class PhxProject extends SignalWatcher(LitElement) {
     const affected = this.docs.filter((d) => d.type !== "adr" && d.category && (d.category === path || d.category.startsWith(`${path}/`)));
     this.ctxRun(async () => {
       for (const d of affected) await api("PATCH", `/projects/${this.slug}/documents/${d.slug}`, { category: to + d.category!.slice(path.length) });
-      // The folder keeps its names in other languages.
+      // The folder keeps its names in other languages; empty folders move along.
       await api("POST", `/projects/${this.slug}/category-names/rename`, { from: path, to }).catch(() => {});
+      const p = currentProject.get();
+      if (p) currentProject.set({ ...p, ...(await api<Project>("GET", `/projects/${this.slug}`)), role: p.role });
     }, t("settings.saved"));
+  }
+
+  /** A folder without pages (in it or below it) that was created empty. */
+  private emptyFolder(path: string) {
+    const listed = (currentProject.get()?.folders ?? []).some((f) => f === path || f.startsWith(`${path}/`));
+    return listed && !this.docs.some((d) => d.type !== "adr" && d.category && (d.category === path || d.category.startsWith(`${path}/`)));
+  }
+
+  private removeFolder(path: string) {
+    const p = currentProject.get();
+    this.ctxRun(async () => {
+      const r = await api<Project>("DELETE", `/projects/${this.slug}/folders?path=${encodeURIComponent(path)}`);
+      if (p) currentProject.set({ ...p, folders: r.folders ?? [] });
+    }, t("folder.deleted"));
   }
 
   private async trashDoc(d: Doc) {
@@ -708,10 +725,11 @@ export class PhxProject extends SignalWatcher(LitElement) {
       const open = !this.collapsed.has(path);
       items = html`
         ${canEdit ? html`${item("FilePlus", t("ctx.new_page"), () => { this.closeCtx(); this.create(path, "type"); })}
-          ${item("FolderPlus", t("ctx.new_folder"), () => { this.closeCtx(); this.create(path); })}` : ""}
+          ${item("FolderPlus", t("ctx.new_folder"), () => { this.closeCtx(); this.create(path, "folder"); })}` : ""}
         ${path ? item(open ? "ChevronsDownUp" : "ChevronsUpDown", t(open ? "ctx.collapse" : "ctx.expand"), () => { this.closeCtx(true); this.toggleCategory(path); }) : ""}
         ${canEdit && path ? html`<hr>${item("Pencil", t("ctx.rename_folder"), () => this.renameFolder(path))}
-          ${currentProject.get()?.locales?.length ? item("Languages", t("ctx.folder_names"), () => void this.folderNames(path)) : ""}` : ""}`;
+          ${currentProject.get()?.locales?.length ? item("Languages", t("ctx.folder_names"), () => void this.folderNames(path)) : ""}
+          ${this.emptyFolder(path) ? html`<hr>${item("FolderMinus", t("ctx.delete_folder"), () => this.removeFolder(path), "danger")}` : ""}` : ""}`;
     }
     return html`<div class="ctx" role="menu" aria-label=${c.doc ? c.doc.title : c.folder || t("nav.uncategorized")}
       style="left:${c.x}px;top:${c.y}px" @keydown=${this.onCtxKey} @contextmenu=${(e: Event) => e.preventDefault()}>${items}</div>`;
@@ -748,6 +766,19 @@ export class PhxProject extends SignalWatcher(LitElement) {
       if (!c) uncategorized.push(d);
       else node(c).docs.push(d);
     }
+    // Empty folders people created; they sort in with the others.
+    for (const f of currentProject.get()?.folders ?? []) {
+      const c = f.split("/").map((x) => x.trim()).filter(Boolean).join("/");
+      if (c) node(c);
+    }
+    const sortTree = (n: Node) => {
+      n.children.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+      n.children.forEach(sortTree);
+    };
+    sortTree(root);
+    // Folder pickers (new page, editor) offer every folder of the project.
+    const paths = [...nodes.keys()].filter(Boolean);
+    if (paths.join("\n") !== projectFolders.get().join("\n")) queueMicrotask(() => projectFolders.set(paths));
     const group = (n: Node, depth: number): unknown => {
       const open = !this.collapsed.has(n.path);
       const id = `cat-${n.path.replace(/[^a-z0-9]+/gi, "-")}`;
@@ -757,7 +788,8 @@ export class PhxProject extends SignalWatcher(LitElement) {
             @contextmenu=${(e: MouseEvent) => this.openCtx(e, { folder: n.path })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { folder: n.path })}>${icon("ChevronDown", 12)}<span>${n.name}</span></button>
           ${canEdit ? html`<button class="add" title=${t("create.here", { category: n.name })} aria-label=${t("create.here", { category: n.name })} @click=${() => this.create(n.path)}>${icon("Plus", 13)}</button>` : ""}
         </div>
-        ${open ? html`<div id=${id} class="grp">${n.docs.map((d) => this.docLink(d, here))}${n.children.map((c) => group(c, depth + 1))}</div>` : ""}
+        ${open ? html`<div id=${id} class="grp">${n.docs.map((d) => this.docLink(d, here))}${n.children.map((c) => group(c, depth + 1))}
+          ${!n.docs.length && !n.children.length ? html`<span class="empty-folder">${t("folder.empty")}</span>` : ""}</div>` : ""}
       </div>`;
     };
     return html`${root.children.map((c) => group(c, 0))}
@@ -826,7 +858,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
             <button class="ghost" aria-expanded=${this.newOpen ? "true" : "false"} aria-haspopup="menu" @click=${(e: Event) => { e.stopPropagation(); this.newOpen = !this.newOpen; }}>${icon("Plus", 15)} ${t("create.new")}</button>
             ${this.newOpen ? html`<div class="menu" role="menu" @keydown=${(e: KeyboardEvent) => e.key === "Escape" && (this.newOpen = false)}>
               <a role="menuitem" href="#" @click=${(e: Event) => { e.preventDefault(); this.create("", "type"); }}>${icon("FilePlus", 15)} ${t("create.page")}</a>
-              <a role="menuitem" href="#" @click=${(e: Event) => { e.preventDefault(); this.create(""); }}>${icon("FolderPlus", 15)} ${t("create.folder")}</a>
+              <a role="menuitem" href="#" @click=${(e: Event) => { e.preventDefault(); this.create("", "folder"); }}>${icon("FolderPlus", 15)} ${t("create.folder")}</a>
               <a role="menuitem" href="/p/${this.slug}/import" @click=${() => (this.newOpen = false)}>${icon("Upload", 15)} ${t("import.title")}</a>
               ${hasFeature(proj, "decisions") ? html`<a role="menuitem" href="/p/${this.slug}/new/adr" @click=${() => (this.newOpen = false)}>${icon("Scale", 15)} ${t("doc.type.adr")}</a>` : ""}
               ${hasFeature(proj, "graph") || hasFeature(proj, "model") ? html`<a role="menuitem" href="/p/${this.slug}/new-entity" @click=${() => (this.newOpen = false)}>${icon("Plus", 15)} ${t("entity.new")}</a>` : ""}
