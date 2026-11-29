@@ -1,6 +1,7 @@
 # Implementation package: {title}
 
 Written by Phoedox from the project "{project}": {url}
+
 Phoedox replaces this file on every hand-off. Change the source in Phoedox, not here.
 {{#goal}}
 ## Goal
