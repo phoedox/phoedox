@@ -8,6 +8,7 @@ import (
 	"github.com/phoedox/phoedox/internal/backup"
 	"github.com/phoedox/phoedox/internal/botcheck"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"strconv"
@@ -306,6 +307,7 @@ func (a *api) routes(r chi.Router) {
 			r.Post("/users/{id}/link", a.userLink)
 			r.Post("/users/{id}/reset-2fa", a.reset2FA)
 			r.Get("/events", a.adminEvents)
+			r.Get("/events/export", a.auditExport)
 			r.Get("/audit/verify", a.verifyAudit)
 			r.Get("/plugins", a.listPlugins)
 			r.Post("/plugins", a.uploadPlugin)
@@ -328,6 +330,8 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/{o}/domain", a.orgDomain)
 			r.Get("/{o}/features", a.orgFeatures)
 			r.Get("/{o}/ai-chat", a.orgAIChat)
+			r.Get("/{o}/events", a.orgEvents)
+			r.Get("/{o}/events/export", a.auditExport)
 			r.Get("/{o}/usage", a.orgUsage)
 			r.Get("/{o}/ai/members", a.memberBudgets)
 			r.Put("/{o}/ai/members/{user}", a.setMemberLimit)
@@ -707,6 +711,7 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/entities/{e}/diagnose", a.diagnose)
 			r.Get("/entities/{e}/tree", a.softwareTree)
 			r.Get("/events", a.projectEvents)
+			r.Get("/events/export", a.auditExport)
 			r.Get("/topology", a.topology)
 			r.Get("/graph-views", a.graphViews)
 			r.Get("/duplicates", a.duplicates)
@@ -1517,6 +1522,44 @@ func (a *api) adminEvents(w http.ResponseWriter, r *http.Request) {
 func (a *api) projectEvents(w http.ResponseWriter, r *http.Request) {
 	out, err := a.core.AuditLog(r.Context(), actorOf(r), chi.URLParam(r, "p"), core.ParseAuditQuery(r.URL.Query().Get))
 	respond(w, out, err)
+}
+
+func (a *api) orgEvents(w http.ResponseWriter, r *http.Request) {
+	out, err := a.core.OrgAuditLog(r.Context(), actorOf(r), chi.URLParam(r, "o"), core.ParseAuditQuery(r.URL.Query().Get))
+	respond(w, out, err)
+}
+
+// auditExport downloads a filtered log as CSV or JSON (ADR-0093): of the
+// instance, a project ({p}) or an organization ({o}).
+func (a *api) auditExport(w http.ResponseWriter, r *http.Request) {
+	scope := core.AuditScope{Project: chi.URLParam(r, "p"), Org: chi.URLParam(r, "o")}
+	q := core.ParseAuditQuery(r.URL.Query().Get)
+	format := r.URL.Query().Get("format")
+	if format == "" {
+		format = "csv"
+	}
+	if err := a.core.AuditExportCheck(r.Context(), actorOf(r), scope, q, format); err != nil {
+		writeErr(w, err)
+		return
+	}
+	name := "audit"
+	switch {
+	case scope.Project != "":
+		name += "-" + scope.Project
+	case scope.Org != "":
+		name += "-" + scope.Org
+	}
+	name += "-" + time.Now().UTC().Format("2006-01-02") + "." + format
+	if format == "csv" {
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	} else {
+		w.Header().Set("Content-Type", "application/json")
+	}
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := a.core.AuditExport(r.Context(), actorOf(r), scope, q, format, w); err != nil {
+		slog.Warn("audit export", "err", err)
+	}
 }
 
 func (a *api) softwareTree(w http.ResponseWriter, r *http.Request) {

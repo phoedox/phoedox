@@ -224,11 +224,15 @@ type Event struct {
 // EventFilter selects audit log entries; Before pages backwards by id.
 type EventFilter struct {
 	ProjectID string
-	Actor     string // prefix, e.g. "mcp:" or "user:<id>"
-	Kind      string // prefix, e.g. "document."
-	Subject   string // exact
-	Since     Time
-	Before    int64
+	// OrgID limits the log to the projects of an organization.
+	OrgID   string
+	Actor   string // prefix, e.g. "mcp:" or "user:<id>"
+	Kind    string // prefix, e.g. "document."
+	Subject string // exact
+	Since   Time
+	// Until leaves out entries from this moment on.
+	Until  Time
+	Before int64
 	// After lists entries after this id, oldest first.
 	After int64
 	Limit int
@@ -241,6 +245,10 @@ func (d *DB) Events(ctx context.Context, f EventFilter) ([]Event, error) {
 	if f.ProjectID != "" {
 		q += ` AND project_id = ?`
 		args = append(args, f.ProjectID)
+	}
+	if f.OrgID != "" {
+		q += ` AND project_id IN (SELECT id FROM projects WHERE org_id = ?)`
+		args = append(args, f.OrgID)
 	}
 	if f.Actor != "" {
 		q += ` AND actor LIKE ? ESCAPE '\'`
@@ -257,6 +265,10 @@ func (d *DB) Events(ctx context.Context, f EventFilter) ([]Event, error) {
 	if !f.Since.IsZero() {
 		q += ` AND created_at >= ?`
 		args = append(args, f.Since)
+	}
+	if !f.Until.IsZero() {
+		q += ` AND created_at < ?`
+		args = append(args, f.Until)
 	}
 	if f.Before > 0 {
 		q += ` AND id < ?`

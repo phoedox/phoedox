@@ -2,15 +2,19 @@ import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
 import { formatDate, t } from "../i18n";
 import { icon } from "../icon";
+import { currentUser } from "../state";
 import { base } from "./shared";
+import { toast } from "./toasts";
 
 interface AuditEntry { id: number; actor: string; kind: string; subject: string; projectId?: string; payload: unknown; createdAt: string; who: string; via: string; detail?: string; provider?: string }
 
 const VIA_ICON: Record<string, string> = { web: "UserRound", mcp: "Bot", token: "KeyRound", plugin: "Puzzle", agent: "Server", cli: "SquareCode", oauth: "Link" };
 
-/** Audit log of the instance (admins) or of one project (owners). */
+/** Audit log of the instance (admins), an organization (its admins) or one
+ * project (owners), with a CSV/JSON export (ADR-0093, enterprise feature). */
 export class PhxAuditLog extends LitElement {
-  static properties = { project: {}, page: { type: Boolean }, events: { state: true }, chain: { state: true }, more: { state: true }, error: { state: true }, open: { state: true } };
+  static properties = { project: {}, org: {}, page: { type: Boolean }, events: { state: true }, chain: { state: true }, more: { state: true }, error: { state: true }, open: { state: true },
+    busy: { state: true }, licenseHint: { state: true } };
   static styles = [base, css`
     :host { display: block; }
     :host([page]) { max-width: 1000px; margin: 0 auto; padding: 28px 16px; }
@@ -24,8 +28,14 @@ export class PhxAuditLog extends LitElement {
     code { font-size: 12px; }
     pre { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; word-break: break-all; background: var(--surface2); padding: 6px 8px; border-radius: 6px; }
     button.small { padding: 2px 8px; font-size: 12px; }
+    .export { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: -4px 0 12px; font-size: 13px; }
+    .export .muted { margin-right: 4px; }
+    .hint { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--surface2); margin: 0 0 12px; }
   `];
   project = "";
+  org = "";
+  busy = false;
+  licenseHint = false;
   page = false;
   chain?: { ok: boolean; checked: number; head: string; headSeq: number; broken?: number; reason?: string };
 
@@ -47,10 +57,42 @@ export class PhxAuditLog extends LitElement {
     void this.load();
   }
 
+  private get base() {
+    return this.project ? `/projects/${this.project}` : this.org ? `/orgs/${this.org}` : "/admin";
+  }
+
   private url(before?: number) {
     const q = new URLSearchParams({ ...this.filter, limit: "50" });
     if (before) q.set("before", String(before));
-    return `${this.project ? `/projects/${this.project}` : "/admin"}/events?${q}`;
+    return `${this.base}/events?${q}`;
+  }
+
+  /** Downloads the filtered log (all pages, up to 100,000 entries). */
+  private async download(format: "csv" | "json") {
+    const q = new URLSearchParams({ ...this.filter, format });
+    this.busy = true;
+    this.licenseHint = false;
+    try {
+      const res = await fetch(`/api/v1${this.base}/events/export?${q}`, { credentials: "same-origin", headers: { "X-Phoedox": "1" } });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        if (body.key === "validation.enterprise_feature") this.licenseHint = true;
+        else this.error = body.key ? t(body.key, body.params) : t("error.unknown");
+        return;
+      }
+      const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? `audit.${format}`;
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      toast(t("audit.exported"));
+    } catch {
+      this.error = t("error.unknown");
+    } finally {
+      this.busy = false;
+    }
   }
 
   private async load(append = false) {
@@ -80,8 +122,17 @@ export class PhxAuditLog extends LitElement {
           <datalist id="audit-kinds">${["document.", "entity.", "edge.", "task.", "project.", "agent.", "plugin.", "auth.", "suggestion."].map((k) => html`<option value=${k}></option>`)}</datalist></label>
         <label class="field">${t("audit.period")}<select name="days"><option value="">${t("audit.any")}</option>
           ${[1, 7, 30, 90].map((d) => html`<option value=${d}>${t("audit.days", { days: d })}</option>`)}</select></label>
+        <label class="field">${t("audit.from")}<input type="date" name="from"></label>
+        <label class="field">${t("audit.to")}<input type="date" name="to"></label>
         <button type="submit" class="ghost">${icon("Search", 14)} ${t("audit.filter")}</button>
       </form>
+      <div class="export" role="group" aria-label=${t("audit.export")}>
+        <span class="muted">${t("audit.export")}</span>
+        <button class="ghost small" ?disabled=${this.busy} @click=${() => this.download("csv")}>${icon("Download", 12)} CSV</button>
+        <button class="ghost small" ?disabled=${this.busy} @click=${() => this.download("json")}>${icon("Download", 12)} JSON</button>
+      </div>
+      ${this.licenseHint ? html`<p class="hint" role="status">${icon("Lock", 13)} ${t("audit.export_license")}
+        ${currentUser.get()?.isAdmin ? html` <a href="/admin/license">${t("audit.export_license_link")}</a>` : ""}</p>` : ""}
       ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ""}
       ${this.events.length ? html`<table>
         <thead><tr><th>${t("audit.when")}</th><th>${t("audit.who")}</th><th>${t("audit.what")}</th><th></th></tr></thead>

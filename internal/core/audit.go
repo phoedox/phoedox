@@ -4,7 +4,6 @@ import (
 	"context"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/phoedox/phoedox/internal/store"
 )
@@ -32,6 +31,8 @@ type AuditQuery struct {
 	User   string // user id
 	Kind   string // prefix
 	Days   int
+	From   string // YYYY-MM-DD (UTC), inclusive
+	To     string // YYYY-MM-DD (UTC), inclusive
 	Before int64
 	Limit  int
 }
@@ -39,35 +40,9 @@ type AuditQuery struct {
 // AuditLog returns the log of a project (owners) or, with ref "", of the
 // whole instance (admins).
 func (s *Service) AuditLog(ctx context.Context, a Actor, ref string, q AuditQuery) ([]AuditEvent, error) {
-	if a.Via == "mcp" || a.Plugin != "" {
-		return nil, ErrForbidden
-	}
-	f := store.EventFilter{Kind: q.Kind, Before: q.Before, Limit: q.Limit}
-	if ref == "" {
-		if !a.User.IsAdmin {
-			return nil, ErrForbidden
-		}
-	} else {
-		p, err := s.project(ctx, a, ref, store.RoleOwner)
-		if err != nil {
-			return nil, err
-		}
-		f.ProjectID = p.ID
-	}
-	switch q.Via {
-	case "web":
-		f.Actor = "user:" + q.User
-	case "mcp", "token", "plugin":
-		f.Actor = q.Via + ":" + q.User
-	case "agent", "cli", "oauth":
-		f.Actor = q.Via
-	case "":
-		if q.User != "" {
-			f.Actor = "user:" + q.User
-		}
-	}
-	if q.Days > 0 {
-		f.Since = store.Time{Time: time.Now().AddDate(0, 0, -q.Days)}
+	f, _, err := s.auditFilter(ctx, a, AuditScope{Project: ref}, q)
+	if err != nil {
+		return nil, err
 	}
 	events, err := s.DB.Events(ctx, f)
 	if err != nil {
@@ -132,5 +107,5 @@ func (s *Service) describeEvents(ctx context.Context, events []store.Event) []Au
 func ParseAuditQuery(get func(string) string) AuditQuery {
 	atoi := func(k string) int { n, _ := strconv.Atoi(get(k)); return n }
 	before, _ := strconv.ParseInt(get("before"), 10, 64)
-	return AuditQuery{Via: get("via"), User: get("user"), Kind: get("kind"), Days: atoi("days"), Before: before, Limit: atoi("limit")}
+	return AuditQuery{Via: get("via"), User: get("user"), Kind: get("kind"), Days: atoi("days"), From: get("from"), To: get("to"), Before: before, Limit: atoi("limit")}
 }

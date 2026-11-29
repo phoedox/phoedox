@@ -11,6 +11,7 @@ import { t } from "../i18n";
 import { icon } from "../icon";
 import { currentProject, currentUser, navigate, singleOrg } from "../state";
 import { base } from "./shared";
+import "./audit-log";
 import { toast } from "./toasts";
 import "./org-domain";
 
@@ -236,6 +237,8 @@ export class PhxOrg extends SignalWatcher(LitElement) {
 
       <h2 id="dpa">${icon("FileSignature", 16)} ${t("dpa.title")}</h2>
       <phx-org-dpa .org=${this.slug}></phx-org-dpa>
+      ${admin ? html`<h2 id="audit">${icon("ScrollText", 16)} ${t("audit.org_title")}</h2>
+        <phx-audit-log .org=${this.slug}></phx-audit-log>` : ""}
 
       <h2>${t("orgs.members")}</h2>
       <table>${o.members.map((m) => html`<tr><td>${m.name}</td><td class="muted">${m.email}</td>
