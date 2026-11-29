@@ -27,7 +27,7 @@ type opPayload struct {
 // maybeSuggest stores a suggestion instead of applying the change when an
 // AI client writes to a project in "suggest" mode.
 func (s *Service) maybeSuggest(ctx context.Context, a Actor, p store.Project, op, summary string, payload opPayload) (*store.Suggestion, bool, error) {
-	if a.Via != "mcp" || p.AIWriteMode != "suggest" {
+	if a.Via != "mcp" || (p.AIWriteMode != "suggest" && !s.fourEyes(ctx, p)) {
 		return nil, false, nil
 	}
 	b, err := json.Marshal(payload)
@@ -66,6 +66,10 @@ func (s *Service) DecideSuggestion(ctx context.Context, a Actor, id string, acce
 	}
 	if sug.Status != "pending" {
 		return nil, invalid("validation.suggestion_decided", map[string]any{"status": sug.Status}, "suggestion is already %s", sug.Status)
+	}
+	if accept && store.ActorUserID(sug.Actor) == a.User.ID && s.fourEyes(ctx, p) {
+		// Four-eyes approval: a second person accepts what one's own AI client wrote.
+		return nil, invalid("validation.four_eyes_suggestion", nil, "a second person has to accept changes of your own AI client")
 	}
 	if !accept {
 		if err := s.DB.DecideSuggestion(ctx, id, "rejected", a.User.ID); err != nil {

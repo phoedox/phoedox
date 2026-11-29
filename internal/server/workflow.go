@@ -30,6 +30,25 @@ func (a *api) setApproval(w http.ResponseWriter, r *http.Request) {
 	respond(w, in, a.core.SetApproval(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.Enabled))
 }
 
+func (a *api) getFourEyes(w http.ResponseWriter, r *http.Request) {
+	st, err := a.core.FourEyes(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	respond(w, st, err)
+}
+
+func (a *api) setFourEyes(w http.ResponseWriter, r *http.Request) {
+	var in approvalIn
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	if err := a.core.SetFourEyes(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.Enabled); err != nil {
+		writeErr(w, err)
+		return
+	}
+	st, err := a.core.FourEyes(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	respond(w, st, err)
+}
+
 func (a *api) requestReview(w http.ResponseWriter, r *http.Request) {
 	var in noteIn
 	if err := decode(r, &in); err != nil {

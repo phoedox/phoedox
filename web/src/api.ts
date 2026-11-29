@@ -148,6 +148,9 @@ export interface DraftInfo {
   /** Approval workflow (ADR-0042): editors request a review, owners publish. */
   approval?: boolean;
   canPublish?: boolean;
+  /** Four-eyes approval (ADR-0093): a second person publishes; wroteIt = the caller changed the draft. */
+  fourEyes?: boolean;
+  wroteIt?: boolean;
   reviewBy?: DraftParticipant;
   reviewAt?: string | null;
   reviewNote?: string;

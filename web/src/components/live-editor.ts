@@ -907,7 +907,8 @@ export class PhxLiveEditor extends LitElement {
         </div>
       </header>
       ${dr?.approval && dr.reviewNote && !dr.reviewBy ? html`<div class="banner warn" role="note">${icon("MessageSquareWarning", 16)} <span>${t("review.changes_requested", { note: dr.reviewNote })}</span></div>` : ""}
-      ${dr?.approval && !dr.canPublish && !dr.reviewBy ? html`<div class="banner" role="note">${icon("ShieldCheck", 16)} <span>${t("review.hint")}</span></div>` : ""}
+      ${dr?.fourEyes && dr.wroteIt && !dr.reviewBy ? html`<div class="banner" role="note">${icon("ShieldCheck", 16)} <span>${t("foureyes.draft_hint")}</span></div>`
+        : dr?.approval && !dr.canPublish && !dr.reviewBy ? html`<div class="banner" role="note">${icon("ShieldCheck", 16)} <span>${t("review.hint")}</span></div>` : ""}
       ${dr?.outdated ? html`<div class="banner warn" role="note">${icon("TriangleAlert", 16)} <span>${t("draft.outdated")}</span></div>` : ""}
       ${this.source ? html`
         <div class="banner" role="note">${icon("FileCode", 16)} <span>${t("draft.source_mode")}</span></div>

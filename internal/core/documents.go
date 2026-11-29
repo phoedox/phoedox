@@ -753,7 +753,7 @@ func (s *Service) updateDocument(ctx context.Context, a Actor, p store.Project, 
 		return res, err
 	}
 	// Approval projects: editors' changes go into a draft for review (ADR-0042).
-	if hasDrafts(cur.Type) && (patch.Markdown != nil || patch.Floorplan != nil || patch.Title != nil) && s.needsApproval(ctx, p) {
+	if hasDrafts(cur.Type) && (patch.Markdown != nil || patch.Floorplan != nil || patch.Title != nil) && (s.needsApproval(ctx, p) || s.fourEyes(ctx, p)) {
 		if err := s.openDraft(ctx, a, cur); err != nil {
 			return DocResult{}, err
 		}

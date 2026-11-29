@@ -61,7 +61,7 @@ export class PhxReviewActions extends LitElement {
 
   render() {
     const d = this.draft;
-    if (!d?.approval) return "";
+    if (!d?.approval && !d?.fourEyes) return "";
     return html`
       ${d.reviewBy ? html`<span class="badge" role="status">${icon("Hourglass", 14)} ${t("review.waiting", { name: d.reviewBy.name })}</span>` : ""}
       ${!d.canPublish && d.canEnd && !d.reviewBy ? html`<button @click=${() => this.open("review")}>${icon("Send", 15)} ${t("review.request")}</button>` : ""}

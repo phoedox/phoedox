@@ -5888,4 +5888,10 @@ export const de = {
   "validation.enterprise_feature": "Das ist eine Enterprise-Funktion: Sie braucht eine Lizenz oder einen Tarif mit „{feature}“.",
   "validation.audit_date": "Daten im Format JJJJ-MM-TT angeben.",
   "validation.audit_format": "Das Format muss csv oder json sein.",
+  "foureyes.enable": "Vier-Augen-Freigabe",
+  "foureyes.hint": "Jede Seitenänderung landet in einem Entwurf, den eine zweite Person mit Bearbeitungsrechten veröffentlicht (bei Freigabe-Pflicht ein Owner); Änderungen des eigenen KI-Clients nimmt jemand anderes an. Whiteboards, Boards und neue Seiten sind nicht betroffen.",
+  "foureyes.license": "Enterprise-Funktion: braucht eine Lizenz oder einen Tarif mit „four_eyes“ (Administration → Lizenz).",
+  "foureyes.draft_hint": "Vier-Augen-Freigabe: Du hast diesen Entwurf geändert, darum veröffentlicht ihn eine zweite Person. Bitte um eine Prüfung.",
+  "validation.four_eyes": "Vier-Augen-Freigabe: Du hast diesen Entwurf geändert, darum muss ihn eine zweite Person veröffentlichen.",
+  "validation.four_eyes_suggestion": "Vier-Augen-Freigabe: Änderungen deines eigenen KI-Clients nimmt eine zweite Person an.",
 } as const;

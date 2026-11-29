@@ -568,6 +568,8 @@ var apiDocs = map[string]op{
 	"POST /qr":                                               {Tag: "me", Summary: "Render a QR code as SVG (not stored or logged), e.g. for a guest Wi-Fi card.", In: qrIn{}, Out: qrOut{}},
 	"GET /projects/{p}/approval":                             {Tag: "projects", Summary: "Whether page changes need an owner's approval.", Out: approvalIn{}},
 	"PUT /projects/{p}/approval":                             {Tag: "projects", Summary: "Switch the approval workflow (owners).", In: approvalIn{}, Out: approvalIn{}},
+	"GET /projects/{p}/four-eyes":                            {Tag: "projects", Summary: "Four-eyes approval (ADR-0093): whether a second person must publish drafts and accept AI suggestions, and whether it can be switched on here.", Out: core.FourEyesState{}},
+	"PUT /projects/{p}/four-eyes":                            {Tag: "projects", Summary: "Switch four-eyes approval (owners; switching on needs the enterprise feature four_eyes).", In: approvalIn{}, Out: core.FourEyesState{}},
 	"GET /projects/{p}/maintenance":                          {Tag: "tasks", Summary: "Maintenance plans of a project (?entity= for one entry).", Out: []store.MaintenancePlan{}},
 	"POST /projects/{p}/maintenance":                         {Tag: "tasks", Summary: "Create a maintenance plan (editors).", In: core.MaintenanceInput{}, Out: store.MaintenancePlan{}},
 	"PUT /projects/{p}/maintenance/{id}":                     {Tag: "tasks", Summary: "Change a maintenance plan (editors).", In: core.MaintenanceInput{}, Out: store.MaintenancePlan{}},

@@ -38,6 +38,59 @@ func (s *Service) SetApproval(ctx context.Context, a Actor, ref string, on bool)
 }
 
 // needsApproval: in an approval project only owners publish page changes.
+
+// fourEyes tells whether a project needs a second person to publish drafts
+// and accept AI suggestions (ADR-0093).
+func (s *Service) fourEyes(ctx context.Context, p store.Project) bool {
+	on, _ := s.DB.ProjectFourEyes(ctx, p.ID)
+	return on
+}
+
+// FourEyesState is a project's four-eyes setting and whether it can be
+// switched on (enterprise feature four_eyes).
+type FourEyesState struct {
+	Enabled   bool `json:"enabled"`
+	Available bool `json:"available"`
+}
+
+// FourEyes returns the four-eyes setting (readers).
+func (s *Service) FourEyes(ctx context.Context, a Actor, ref string) (FourEyesState, error) {
+	p, err := s.project(ctx, a, ref, store.RoleReader)
+	if err != nil {
+		return FourEyesState{}, err
+	}
+	st := FourEyesState{Enabled: s.fourEyes(ctx, p)}
+	if sub, err := s.projectSubject(ctx, p); err == nil {
+		st.Available = s.enterpriseAllowed(ctx, FeatureFourEyes, &sub)
+	}
+	return st, nil
+}
+
+// SetFourEyes switches four-eyes approval (owners). Switching it on needs
+// the enterprise feature four_eyes; switching it off is always possible.
+func (s *Service) SetFourEyes(ctx context.Context, a Actor, ref string, on bool) error {
+	p, err := s.project(ctx, a, ref, store.RoleOwner)
+	if err != nil {
+		return err
+	}
+	if a.Via == "mcp" || a.Plugin != "" {
+		return ErrForbidden
+	}
+	if on {
+		sub, err := s.projectSubject(ctx, p)
+		if err != nil {
+			return err
+		}
+		if err := s.requireEnterprise(ctx, FeatureFourEyes, &sub); err != nil {
+			return err
+		}
+	}
+	if err := s.DB.SetProjectFourEyes(ctx, p.ID, on); err != nil {
+		return err
+	}
+	s.event(ctx, a, "project.four_eyes", p.ID, map[string]bool{"enabled": on})
+	return nil
+}
 func (s *Service) needsApproval(ctx context.Context, p store.Project) bool {
 	if p.Role == store.RoleOwner {
 		return false
@@ -52,7 +105,7 @@ func (s *Service) openDraft(ctx context.Context, a Actor, doc store.Document) er
 	now := store.Now()
 	d := store.Draft{DocumentID: doc.ID, BaseVersion: doc.Version, Title: doc.Title, Category: doc.Category, Markdown: draftBody(doc),
 		StartedBy: a.String(), StartedAt: now, UpdatedBy: a.String(), UpdatedAt: now}
-	d.AddParticipant(a.String())
+	d.AddWriter(a.String())
 	if err := s.DB.SaveDraft(ctx, d); err != nil {
 		return err
 	}
@@ -82,11 +135,17 @@ func (s *Service) RequestReview(ctx context.Context, a Actor, ref, docRef, note 
 	return s.draftInfo(ctx, a, p, doc, d), nil
 }
 
-// notifyOwners asks the project's owners to approve a draft.
+// notifyOwners asks the project's owners to approve a draft; with four-eyes
+// approval and no owner approval, editors may approve too.
 func (s *Service) notifyOwners(ctx context.Context, a Actor, p store.Project, doc store.Document, note string) {
 	members, _ := s.DB.ListMembers(ctx, p.ID)
+	approval, _ := s.DB.ProjectApproval(ctx, p.ID)
+	need := store.RoleOwner
+	if !approval && s.fourEyes(ctx, p) {
+		need = store.RoleEditor
+	}
 	for _, m := range members {
-		if m.Role != store.RoleOwner || (a.User.ID != "" && m.UserID == a.User.ID) {
+		if rank[m.Role] < rank[need] || (a.User.ID != "" && m.UserID == a.User.ID) {
 			continue
 		}
 		if u, err := s.DB.UserByID(ctx, m.UserID); err == nil {

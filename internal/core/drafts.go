@@ -43,9 +43,13 @@ type DraftInfo struct {
 	CanEnd bool `json:"canEnd"`
 	// Approval: the project requires an owner's approval (ADR-0042);
 	// CanPublish is false for editors there, they request a review.
-	Approval   bool         `json:"approval"`
-	CanPublish bool         `json:"canPublish"`
-	ReviewBy   *Participant `json:"reviewBy,omitempty"`
+	Approval   bool `json:"approval"`
+	CanPublish bool `json:"canPublish"`
+	// FourEyes: a second person publishes (ADR-0093); WroteIt tells that
+	// the caller changed the draft, so someone else has to approve.
+	FourEyes bool         `json:"fourEyes,omitempty"`
+	WroteIt  bool         `json:"wroteIt,omitempty"`
+	ReviewBy *Participant `json:"reviewBy,omitempty"`
 	// Code is the pull request or branch the draft belongs to.
 	Code *DraftCode `json:"code,omitempty"`
 }
@@ -124,6 +128,10 @@ func (s *Service) draftInfo(ctx context.Context, a Actor, p store.Project, doc s
 	info.CanEnd = s.mayEndDraft(a, p, d)
 	info.Approval, _ = s.DB.ProjectApproval(ctx, p.ID)
 	info.CanPublish = info.CanEnd && (!info.Approval || p.Role == store.RoleOwner)
+	if info.FourEyes = s.fourEyes(ctx, p); info.FourEyes {
+		info.WroteIt = d.WrittenBy(a.User.ID)
+		info.CanPublish = !info.WroteIt && a.Via != "mcp" && rank[p.Role] >= rank[store.RoleEditor] && (!info.Approval || p.Role == store.RoleOwner)
+	}
 	if d.ReviewBy != "" {
 		if ps := s.participants(ctx, []string{d.ReviewBy}); len(ps) == 1 {
 			info.ReviewBy = &ps[0]
@@ -266,7 +274,7 @@ func (s *Service) SaveDraft(ctx context.Context, a Actor, ref, docRef string, pa
 	if err := applyDraftPatch(&d, doc.Type, patch); err != nil {
 		return DraftInfo{}, err
 	}
-	d.AddParticipant(a.String())
+	d.AddWriter(a.String())
 	d.UpdatedBy, d.UpdatedAt = a.String(), store.Now()
 	if err := s.DB.SaveDraft(ctx, d); err != nil {
 		return DraftInfo{}, err
@@ -338,7 +346,7 @@ func (s *Service) draftWrite(ctx context.Context, a Actor, p store.Project, cur 
 	if err := applyDraftPatch(&d, cur.Type, DraftPatch{Markdown: patch.Markdown, Floorplan: patch.Floorplan, ADR: patch.ADR, Title: patch.Title, Category: patch.Category}); err != nil {
 		return DocResult{}, true, err
 	}
-	d.AddParticipant(a.String())
+	d.AddWriter(a.String())
 	d.UpdatedBy, d.UpdatedAt = a.String(), store.Now()
 	if err := s.DB.SaveDraft(ctx, d); err != nil {
 		return DocResult{}, true, err
@@ -371,7 +379,16 @@ func (s *Service) PublishDraft(ctx context.Context, a Actor, ref, docRef string)
 	if err != nil {
 		return DocResult{}, err
 	}
-	if !s.mayEndDraft(a, p, d) {
+	if s.fourEyes(ctx, p) {
+		// A second person publishes: someone with edit rights (owners in
+		// approval projects) who did not change the draft.
+		if d.WrittenBy(a.User.ID) {
+			return DocResult{}, invalid("validation.four_eyes", nil, "a second person has to approve your change")
+		}
+		if rank[p.Role] < rank[store.RoleEditor] {
+			return DocResult{}, ErrForbidden
+		}
+	} else if !s.mayEndDraft(a, p, d) {
 		return DocResult{}, ErrForbidden
 	}
 	if s.needsApproval(ctx, p) {

@@ -5890,4 +5890,10 @@ export const en: Record<keyof typeof de, string> = {
   "validation.enterprise_feature": "This is an enterprise feature: it needs a license or plan that includes \"{feature}\".",
   "validation.audit_date": "Dates must be YYYY-MM-DD.",
   "validation.audit_format": "The format must be csv or json.",
+  "foureyes.enable": "Four-eyes approval",
+  "foureyes.hint": "Every page change goes into a draft that a second person with edit rights (owners when approval is on) publishes; changes of your own AI client are accepted by someone else. Whiteboards, boards and new pages are not affected.",
+  "foureyes.license": "Enterprise feature: needs a license or plan that includes \"four_eyes\" (Administration → License).",
+  "foureyes.draft_hint": "Four-eyes approval: you changed this draft, so a second person publishes it. Ask for a review.",
+  "validation.four_eyes": "Four-eyes approval: you changed this draft, so a second person has to publish it.",
+  "validation.four_eyes_suggestion": "Four-eyes approval: changes of your own AI client are accepted by a second person.",
 };

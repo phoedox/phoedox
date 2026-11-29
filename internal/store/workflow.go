@@ -22,6 +22,23 @@ func (d *DB) SetProjectApproval(ctx context.Context, projectID string, on bool) 
 	return err
 }
 
+// ProjectFourEyes tells whether a project needs a second person to publish
+// drafts and accept AI suggestions (ADR-0093).
+func (d *DB) ProjectFourEyes(ctx context.Context, projectID string) (bool, error) {
+	var on bool
+	err := d.QueryRow(ctx, `SELECT four_eyes FROM projects WHERE id = ?`, projectID).Scan(&on)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, ErrNotFound
+	}
+	return on, err
+}
+
+// SetProjectFourEyes switches four-eyes approval.
+func (d *DB) SetProjectFourEyes(ctx context.Context, projectID string, on bool) error {
+	_, err := d.Exec(ctx, `UPDATE projects SET four_eyes = ? WHERE id = ?`, on, projectID)
+	return err
+}
+
 // PageRule holds the review interval and required reading of a page.
 type PageRule struct {
 	DocumentID      string `json:"documentId"`

@@ -17,11 +17,13 @@ type Draft struct {
 	Category     string   `json:"category"`
 	Markdown     string   `json:"markdown"`
 	Participants []string `json:"-"` // actors
-	StartedBy    string   `json:"-"`
-	StartedAt    Time     `json:"startedAt"`
-	UpdatedBy    string   `json:"-"`
-	UpdatedAt    Time     `json:"updatedAt"`
-	RemindedAt   Time     `json:"-"`
+	// Writers are the actors who changed the content (four-eyes approval).
+	Writers    []string `json:"-"`
+	StartedBy  string   `json:"-"`
+	StartedAt  Time     `json:"startedAt"`
+	UpdatedBy  string   `json:"-"`
+	UpdatedAt  Time     `json:"updatedAt"`
+	RemindedAt Time     `json:"-"`
 	// ReviewBy is the actor who asked for approval (approval workflow).
 	ReviewBy   string `json:"-"`
 	ReviewAt   Time   `json:"reviewAt"`
@@ -34,6 +36,21 @@ type Draft struct {
 	CodeBranch string `json:"codeBranch,omitempty"`
 }
 
+// AddWriter records an actor who changed the content (once); writers
+// are participants too.
+func (d *Draft) AddWriter(actor string) {
+	d.AddParticipant(actor)
+	if actor != "" && !slices.Contains(d.Writers, actor) {
+		d.Writers = append(d.Writers, actor)
+	}
+}
+
+// WrittenBy tells whether a user changed the draft (in any way: web, AI
+// client, token).
+func (d Draft) WrittenBy(userID string) bool {
+	return userID != "" && slices.ContainsFunc(d.Writers, func(x string) bool { return ActorUserID(x) == userID })
+}
+
 // AddParticipant records an actor (once).
 func (d *Draft) AddParticipant(actor string) {
 	if actor != "" && !slices.Contains(d.Participants, actor) {
@@ -41,17 +58,20 @@ func (d *Draft) AddParticipant(actor string) {
 	}
 }
 
-const draftCols = `document_id, base_version, title, category, markdown, participants, started_by, started_at, updated_by, updated_at, reminded_at, review_by, review_at, review_note, code_repo, code_pr, code_branch`
+const draftCols = `document_id, base_version, title, category, markdown, participants, started_by, started_at, updated_by, updated_at, reminded_at, review_by, review_at, review_note, code_repo, code_pr, code_branch, writers`
 
 func scanDraft(r interface{ Scan(...any) error }, extra ...any) (Draft, error) {
 	var d Draft
-	var parts string
-	err := r.Scan(append([]any{&d.DocumentID, &d.BaseVersion, &d.Title, &d.Category, &d.Markdown, &parts, &d.StartedBy, &d.StartedAt, &d.UpdatedBy, &d.UpdatedAt, &d.RemindedAt, &d.ReviewBy, &d.ReviewAt, &d.ReviewNote, &d.CodeRepo, &d.CodePR, &d.CodeBranch}, extra...)...)
+	var parts, writers string
+	err := r.Scan(append([]any{&d.DocumentID, &d.BaseVersion, &d.Title, &d.Category, &d.Markdown, &parts, &d.StartedBy, &d.StartedAt, &d.UpdatedBy, &d.UpdatedAt, &d.RemindedAt, &d.ReviewBy, &d.ReviewAt, &d.ReviewNote, &d.CodeRepo, &d.CodePR, &d.CodeBranch, &writers}, extra...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return d, ErrNotFound
 	}
 	if parts != "" {
 		d.Participants = strings.Split(parts, ",")
+	}
+	if writers != "" {
+		d.Writers = strings.Split(writers, ",")
 	}
 	return d, err
 }
@@ -63,14 +83,14 @@ func (d *DB) GetDraft(ctx context.Context, documentID string) (Draft, error) {
 
 // SaveDraft creates or updates a draft.
 func (d *DB) SaveDraft(ctx context.Context, x Draft) error {
-	_, err := d.Exec(ctx, `INSERT INTO drafts (document_id, tenant_id, base_version, title, category, markdown, participants, started_by, started_at, updated_by, updated_at, reminded_at, review_by, review_at, review_note, code_repo, code_pr, code_branch)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	_, err := d.Exec(ctx, `INSERT INTO drafts (document_id, tenant_id, base_version, title, category, markdown, participants, started_by, started_at, updated_by, updated_at, reminded_at, review_by, review_at, review_note, code_repo, code_pr, code_branch, writers)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (document_id) DO UPDATE SET title = excluded.title, category = excluded.category, markdown = excluded.markdown,
 		  participants = excluded.participants, updated_by = excluded.updated_by, updated_at = excluded.updated_at, reminded_at = excluded.reminded_at,
 		  review_by = excluded.review_by, review_at = excluded.review_at, review_note = excluded.review_note,
-		  code_repo = excluded.code_repo, code_pr = excluded.code_pr, code_branch = excluded.code_branch`,
+		  code_repo = excluded.code_repo, code_pr = excluded.code_pr, code_branch = excluded.code_branch, writers = excluded.writers`,
 		x.DocumentID, TenantOf(ctx), x.BaseVersion, x.Title, x.Category, x.Markdown, strings.Join(x.Participants, ","), x.StartedBy, x.StartedAt,
-		x.UpdatedBy, x.UpdatedAt, x.RemindedAt, x.ReviewBy, x.ReviewAt, x.ReviewNote, x.CodeRepo, x.CodePR, x.CodeBranch)
+		x.UpdatedBy, x.UpdatedAt, x.RemindedAt, x.ReviewBy, x.ReviewAt, x.ReviewNote, x.CodeRepo, x.CodePR, x.CodeBranch, strings.Join(x.Writers, ","))
 	return err
 }
 

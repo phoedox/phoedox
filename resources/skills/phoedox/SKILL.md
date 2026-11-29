@@ -70,7 +70,8 @@ examples:
 
 - **Suggestions**: in many projects your writes become suggestions a person accepts
   (`applied: false`, a `suggestion`). That is success – tell the user and **do not
-  retry**. `list_suggestions` shows what is pending.
+  retry**. `list_suggestions` shows what is pending. Projects with four-eyes approval
+  always turn AI writes into suggestions that a second person accepts.
 - **Drafts**: if someone is editing a page, your page writes go into their draft;
   people publish it. Never try to publish yourself.
 - **Actions on real devices never run directly for you**: control tools become

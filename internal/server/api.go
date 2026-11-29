@@ -475,6 +475,8 @@ func (a *api) routes(r chi.Router) {
 			r.Post("/documents/{d}/read", a.confirmRead)
 			r.Get("/approval", a.getApproval)
 			r.Put("/approval", a.setApproval)
+			r.Get("/four-eyes", a.getFourEyes)
+			r.Put("/four-eyes", a.setFourEyes)
 			r.Get("/maintenance", a.listMaintenance)
 			r.Post("/maintenance", a.saveMaintenance)
 			r.Put("/maintenance/{id}", a.saveMaintenance)

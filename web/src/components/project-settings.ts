@@ -34,7 +34,7 @@ type EnvVar = { name: string; value?: string; secret: boolean; vaultRef?: string
 export class PhxProjectSettings extends LitElement {
   static properties = {
     project: {}, section: {}, p: { state: true }, members: { state: true }, env: { state: true }, storage: { state: true }, error: { state: true },
-    deleting: { state: true }, groups: { state: true }, orgGroups: { state: true }, orgs: { state: true }, links: { state: true }, newLink: { state: true }, mainDraft: { state: true }, approval: { state: true },
+    deleting: { state: true }, groups: { state: true }, orgGroups: { state: true }, orgs: { state: true }, links: { state: true }, newLink: { state: true }, mainDraft: { state: true }, approval: { state: true }, fourEyes: { state: true },
   };
   static styles = [base, storageStyles, settingsUI, css`
     :host { display: block; }
@@ -75,12 +75,15 @@ export class PhxProjectSettings extends LitElement {
   deleting: "" | "open" | "busy" = "";
   /** Page changes need an owner's approval (ADR-0042). */
   approval = false;
+  /** A second person publishes drafts and accepts AI suggestions (ADR-0093). */
+  fourEyes: { enabled: boolean; available: boolean } = { enabled: false, available: false };
 
   async connectedCallback() {
     super.connectedCallback();
     this.p = await api<Project>("GET", `/projects/${this.project}`).catch(() => undefined);
     await this.loadEnv();
     this.approval = (await api<{ enabled: boolean }>("GET", `/projects/${this.project}/approval`).catch(() => undefined))?.enabled ?? false;
+    this.fourEyes = (await api<{ enabled: boolean; available: boolean }>("GET", `/projects/${this.project}/four-eyes`).catch(() => undefined)) ?? this.fourEyes;
     this.storage = await api<Storage>("GET", `/projects/${this.project}/storage`).catch(() => undefined);
     await this.loadAccess();
   }
@@ -92,6 +95,16 @@ export class PhxProjectSettings extends LitElement {
       toast(t("admin.saved"), "ok");
     } catch (e) {
       toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+    }
+  }
+
+  private async setFourEyes(on: boolean) {
+    try {
+      this.fourEyes = await api("PUT", `/projects/${this.project}/four-eyes`, { enabled: on });
+      toast(t("admin.saved"), "ok");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+      this.requestUpdate();
     }
   }
 
@@ -343,7 +356,9 @@ export class PhxProjectSettings extends LitElement {
       ${scard(t("settings.ai_mode"), "", html`<div class="choices" role="radiogroup" aria-label=${t("settings.ai_mode")}>
         ${(["off", "read", "suggest", "direct"] as const).map((m) => html`<label class="choice"><input type="radio" name="aimode" value=${m} .checked=${p.aiWriteMode === m} ?disabled=${!owner}
           @change=${() => this.patch({ aiWriteMode: m })}><b>${t(`settings.ai_mode.${m}`)}</b><span>${t(`sx.p.ai.${m}`)}</span></label>`)}</div>`)}
-      ${scard(t("approval.title"), "", srow(t("approval.enable"), t("approval.hint"), sswitch(this.approval, t("approval.enable"), (on) => this.setApproval(on), !owner)))}
+      ${scard(t("approval.title"), "", html`${srow(t("approval.enable"), t("approval.hint"), sswitch(this.approval, t("approval.enable"), (on) => this.setApproval(on), !owner))}
+        ${srow(t("foureyes.enable"), this.fourEyes.available || this.fourEyes.enabled ? t("foureyes.hint") : t("foureyes.license"),
+          sswitch(this.fourEyes.enabled, t("foureyes.enable"), (on) => this.setFourEyes(on), !owner || (!this.fourEyes.available && !this.fourEyes.enabled)))}`)}
       ${scard(t("autolink.title"), "", html`<phx-autolink-rules .project=${p.slug} ?owner=${owner}></phx-autolink-rules>`)}
       ${scard(t("glossary.title"), t("glossary.text"), html`<phx-glossary .project=${p.slug} .mainLocale=${p.mainLocale ?? ""} .locales=${p.locales ?? []} ?canEdit=${["editor", "owner"].includes(p.role ?? "")}></phx-glossary>`)}`;
   }
