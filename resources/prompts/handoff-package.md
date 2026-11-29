@@ -14,10 +14,10 @@ Phoedox replaces this file on every hand-off. Change the source in Phoedox, not 
 {{/notes}}{{#steps}}
 ## Process steps
 
-The steps in order, as modelled in Phoedox. "Next" lists the following steps with the condition of the flow, if any.
+The steps in order, as modelled in Phoedox. "Next" lists the following steps with the condition of the flow, if any; "Screens" the prototype screens that show the step.
 
-| # | Step | Type | Role | Systems | Next |
-|---|---|---|---|---|---|
+| # | Step | Type | Role | Systems | Next | Screens |
+|---|---|---|---|---|---|---|
 {steps}
 {{/steps}}{{#criteria}}
 ## Acceptance criteria
@@ -27,6 +27,8 @@ Each requirement below must be met. Name its number in a test or in the pull req
 {criteria}
 {{/criteria}}{{#screens}}
 ## Screens and prototypes
+
+Build the user interface after the approved prototypes; where none is approved yet, treat the screens as a draft.
 
 {screens}
 {{/screens}}{{#related}}

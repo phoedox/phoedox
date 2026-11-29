@@ -263,3 +263,79 @@ export class PhxHandoffSettings extends LitElement {
   }
 }
 customElements.define("phx-handoff-settings", PhxHandoffSettings);
+
+interface PrototypeInfo {
+  document: string; id: string; title: string; url: string; version: number; screens: number; openComments: number;
+  approval: { status: "none" | "pending" | "approved" | "changes" | "outdated"; version?: number; decision?: string; decisionSlug?: string; comment?: string };
+}
+interface ProcessBrief { steps: { slug: string; name: string }[]; prototypes: PrototypeInfo[]; stepsWithoutScreen?: string[] }
+
+const approvalIcon: Record<PrototypeInfo["approval"]["status"], string> = { none: "CircleDashed", pending: "Hourglass", approved: "BadgeCheck", changes: "MessageSquareWarning", outdated: "TriangleAlert" };
+
+/** Prototypes of a process (ADR-0094, stage 5): screens per step, open comments, approval. */
+export class PhxProcessPrototypes extends LitElement {
+  static properties = { project: {}, entity: {}, kind: {}, canEdit: { type: Boolean }, brief: { state: true }, busy: { state: true } };
+  static styles = [base, css`
+    :host { display: block; }
+    h2 { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 8px; }
+    li { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; font-size: 14px; }
+    li small { grid-column: 2 / -1; color: var(--muted); font-size: 12.5px; }
+    .ap-approved { color: var(--good); } .ap-changes, .ap-outdated { color: var(--signal); } .ap-pending { color: var(--accent); } .ap-none { color: var(--muted); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .gap { margin: 6px 0 0; font-size: 13px; }
+  `];
+  project = "";
+  entity = "";
+  kind = "";
+  canEdit = false;
+  brief?: ProcessBrief;
+  busy = false;
+  private loaded = "";
+
+  willUpdate() {
+    const key = `${this.project}/${this.entity}/${this.kind}`;
+    if (!this.project || !this.entity || key === this.loaded) return;
+    this.loaded = key;
+    this.brief = undefined;
+    if (this.kind === "process") void this.load();
+  }
+
+  private async load() {
+    this.brief = (await api<ProcessBrief>("GET", `/projects/${this.project}/entities/${encodeURIComponent(this.entity)}/process-brief`).catch(() => undefined)) ?? undefined;
+  }
+
+  private async ask(pr: PrototypeInfo) {
+    const note = prompt(t("proto.ask_note"), "");
+    if (note === null) return;
+    this.busy = true;
+    try {
+      await api("POST", `/projects/${this.project}/documents/${pr.document}/prototype-approval`, { note });
+      toast(t("proto.asked"));
+      await this.load();
+    } catch (err) {
+      toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  render() {
+    const b = this.brief;
+    if (!b || (!b.prototypes.length && !(this.kind === "process" && b.steps.length))) return nothing;
+    const missing = (b.stepsWithoutScreen ?? []).map((s) => b.steps.find((x) => x.slug === s)?.name ?? s);
+    return html`<h2 style="margin-top:12px">${icon("Presentation", 16)} ${t("proto.section")}</h2>
+      ${b.prototypes.length ? html`<ul>${b.prototypes.map((pr) => {
+        const ap = pr.approval;
+        const canAsk = this.canEdit && (ap.status === "none" || ap.status === "changes" || ap.status === "outdated" || (ap.status === "pending" && (ap.version ?? 0) < pr.version));
+        return html`<li><span class="ap-${ap.status}">${icon(approvalIcon[ap.status], 15)}</span>
+          <a href="/p/${this.project}/d/${pr.document}">${pr.title}</a>
+          ${canAsk ? html`<button class="ghost" ?disabled=${this.busy} @click=${() => this.ask(pr)}>${t("proto.ask")}</button>` : html`<span></span>`}
+          <small>${t(`proto.status_${ap.status}` as Key, { version: ap.version ?? 0 })}${ap.decisionSlug ? html` · <a href="/p/${this.project}/d/${ap.decisionSlug}">${ap.decision}</a>` : nothing}
+            · ${t("proto.n_screens", { n: pr.screens })}${pr.openComments ? html` · ${t("proto.n_comments", { n: pr.openComments })}` : nothing}
+            ${ap.status === "changes" && ap.comment ? html`<br>„${ap.comment}“` : nothing}</small></li>`;
+      })}</ul>` : html`<p class="muted">${t("proto.none")}</p>`}
+      ${missing.length ? html`<p class="gap muted">${icon("CircleDashed", 13)} ${t("proto.missing", { steps: missing.join(", ") })}</p>` : nothing}`;
+  }
+}
+customElements.define("phx-process-prototypes", PhxProcessPrototypes);

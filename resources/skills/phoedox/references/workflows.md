@@ -98,24 +98,28 @@ reference file (pages, decisions, knowledge graph, tasks, operations).
    import again, or with `format: git` a Git repository with one commit per
    version.
 
-## From process model to code (hand-off to Git)
+## From process model to code (prototype and hand-off to Git)
 
 Imported processes (BPMN plugin), requirements (requirements plugin) and binding
 instructions come together in a hand-off (ADR-0094):
 
-1. Check the process: `bpmn.process` or `get_entity`, then `requirements.coverage` –
-   every step should have a role, every requirement a step that `satisfies` it.
-2. `handoff_package` (project, entity) shows what Phoedox would write: the package
+1. Check the process: `prototype_brief` (or `bpmn.process`), then `requirements.coverage`
+   – every step should have a role, every requirement a step that `satisfies` it.
+2. Prototype it: one screen per step people work in with `draw_screens` (`entity` = the
+   step's slug), then `request_prototype_approval`. People comment, you revise and answer
+   (`reply_comment`), ask again with a `note`; people choose "Approve" or "Needs changes"
+   in the decision. The hand-off lists each prototype with its approval.
+3. `handoff_package` (project, entity) shows what Phoedox would write: the package
    `docs/phoedox/<entry>.md` (steps with roles, systems and flows, requirements as
    acceptance criteria, screens and pages that mention the process), `AGENTS.md`
    with the binding instructions (`get_instructions`), `CLAUDE.md` pointing to it,
    and the issue text. Tell people what is missing before they hand it off.
-3. People start the hand-off on the entry page (Hand off to Git). Phoedox writes the
+4. People start the hand-off on the entry page (Hand off to Git). Phoedox writes the
    files to the branch `phoedox/<entry>` (its own section in existing AGENTS.md and
    CLAUDE.md, between `<!-- phoedox:begin -->` and `<!-- phoedox:end -->`), opens an
    issue with the project's labels, assignees and mention (e.g. `@claude`) and a card.
    A second hand-off updates the same branch and comments on the issue.
-4. The coding agent of their CI opens a pull request that names the issue
+5. The coding agent of their CI opens a pull request that names the issue
    (`Fixes #12`) or uses the branch; Phoedox links it to the card and follows it
    until it is merged. You cannot start a hand-off yourself.
 

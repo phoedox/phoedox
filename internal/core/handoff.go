@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/phoedox/phoedox/internal/store"
@@ -73,6 +72,7 @@ type HandoffPackage struct {
 	Requirements int           `json:"requirements"`
 	Screens      int           `json:"screens"`
 	Binding      int           `json:"binding"`
+	Approved     int           `json:"approved"` // prototypes approved in their current version
 	Hash         string        `json:"hash"`
 }
 
@@ -229,27 +229,6 @@ func (s *Service) Handoffs(ctx context.Context, a Actor, ref, entRef string) ([]
 
 // --- the package -------------------------------------------------------------
 
-// handoffStep is a process step with what the package says about it.
-type handoffStep struct {
-	e       store.Entity
-	order   float64
-	kind    string
-	roles   []string
-	systems []string
-	next    []string
-	reqs    []string
-}
-
-// handoffReq is a requirement that the entry or one of its steps satisfies.
-type handoffReq struct {
-	e          store.Entity
-	number     string
-	text       string
-	level      string
-	regulation string
-	steps      []string
-}
-
 func jsonAttr(attrs store.JSON, key string) string {
 	var m map[string]any
 	if json.Unmarshal(attrs, &m) != nil {
@@ -337,180 +316,84 @@ func (s *Service) handoffPackage(ctx context.Context, p store.Project, e store.E
 		title = e.Name
 	}
 	pkg := HandoffPackage{Entity: e.Slug, Title: title, Branch: "phoedox/" + e.Slug, Base: base, Path: HandoffDir + "/" + e.Slug + ".md"}
-	edges, err := s.DB.EdgesOf(ctx, e.ID)
+	pd, err := s.loadProcess(ctx, p, e)
 	if err != nil {
 		return pkg, err
 	}
-	load := func(id string) (store.Entity, bool) {
-		x, err := s.DB.GetEntity(ctx, p.ID, id)
-		return x, err == nil
+	protos, err := s.prototypes(ctx, p, pd)
+	if err != nil {
+		return pkg, err
 	}
-	// Steps: entries that are step_of the entry.
-	steps := map[string]*handoffStep{}
-	var related []string
-	reqs := map[string]*handoffReq{}
-	addReq := func(id, step string) {
-		r := reqs[id]
-		if r == nil {
-			x, ok := load(id)
-			if !ok {
-				return
-			}
-			r = &handoffReq{e: x, number: jsonAttr(x.Attrs, "number"), text: jsonAttr(x.Attrs, "text"), level: jsonAttr(x.Attrs, "level")}
-			if r.text == "" {
-				r.text = x.Name
-			}
-			if redges, err := s.DB.EdgesOf(ctx, x.ID); err == nil {
-				for _, re := range redges {
-					if re.Rel == relRequirementOf && re.From == x.ID {
-						r.regulation = re.ToName
-					}
-				}
-			}
-			reqs[id] = r
-		}
-		if step != "" && !slices.Contains(r.steps, step) {
-			r.steps = append(r.steps, step)
-		}
-	}
-	for _, ed := range edges {
-		switch {
-		case ed.Rel == relStepOf && ed.To == e.ID:
-			if x, ok := load(ed.From); ok {
-				steps[x.ID] = &handoffStep{e: x, order: jsonAttrNum(x.Attrs, "order"), kind: jsonAttr(x.Attrs, "step_type")}
-			}
-		case ed.Rel == relSatisfies && ed.From == e.ID:
-			addReq(ed.To, "")
-		case ed.From == e.ID:
-			related = append(related, fmt.Sprintf("- %s → %s (%s)", ed.Rel, ed.ToName, ed.ToKind))
-		default:
-			related = append(related, fmt.Sprintf("- %s (%s) %s → this", ed.FromName, ed.FromKind, ed.Rel))
-		}
-	}
-	for id, st := range steps {
-		sedges, err := s.DB.EdgesOf(ctx, id)
-		if err != nil {
-			return pkg, err
-		}
-		for _, ed := range sedges {
-			if ed.From != id {
-				continue
-			}
-			switch ed.Rel {
-			case relPerformedBy:
-				st.roles = append(st.roles, ed.ToName)
-			case relUsesSystem:
-				st.systems = append(st.systems, ed.ToName)
-			case relFlowsTo:
-				n := ed.ToName
-				if c := jsonAttr(ed.Attrs, "label"); c != "" {
-					n += " (" + c + ")"
-				} else if c := jsonAttr(ed.Attrs, "condition"); c != "" {
-					n += " (" + c + ")"
-				}
-				st.next = append(st.next, n)
-			case relSatisfies:
-				addReq(ed.To, st.e.Name)
-			}
-		}
-	}
-	ordered := make([]*handoffStep, 0, len(steps))
-	for _, st := range steps {
-		ordered = append(ordered, st)
-	}
-	slices.SortFunc(ordered, func(a, b *handoffStep) int {
-		if a.order != b.order {
-			if a.order < b.order {
-				return -1
-			}
-			return 1
-		}
-		return strings.Compare(a.e.Name, b.e.Name)
-	})
 	var stepRows []string
-	for i, st := range ordered {
-		stepRows = append(stepRows, fmt.Sprintf("| %d | %s | %s | %s | %s | %s |", i+1, cell(st.e.Name), cell(strings.ReplaceAll(st.kind, "_", " ")),
-			cell(strings.Join(st.roles, ", ")), cell(strings.Join(st.systems, ", ")), cell(strings.Join(st.next, "; "))))
-	}
-	reqList := make([]*handoffReq, 0, len(reqs))
-	for _, r := range reqs {
-		reqList = append(reqList, r)
-	}
-	slices.SortFunc(reqList, func(a, b *handoffReq) int {
-		if c := strings.Compare(a.regulation, b.regulation); c != 0 {
-			return c
+	for i, st := range pd.steps {
+		var next []string
+		for _, n := range st.Next {
+			if n.Label != "" {
+				next = append(next, n.Name+" ("+n.Label+")")
+			} else {
+				next = append(next, n.Name)
+			}
 		}
-		if c := strings.Compare(a.number, b.number); c != 0 {
-			return c
+		var screens []string
+		for _, sc := range st.Screens {
+			screens = append(screens, sc.Screen)
 		}
-		return strings.Compare(a.text, b.text)
-	})
+		stepRows = append(stepRows, fmt.Sprintf("| %d | %s | %s | %s | %s | %s | %s |", i+1, cell(st.Name), cell(strings.ReplaceAll(st.Type, "_", " ")),
+			cell(strings.Join(st.Roles, ", ")), cell(strings.Join(st.Systems, ", ")), cell(strings.Join(next, "; ")), cell(strings.Join(screens, ", "))))
+	}
 	var criteria []string
-	for _, r := range reqList {
+	for _, r := range pd.reqs {
 		line := "- [ ] "
-		if r.number != "" {
-			line += "**" + r.number + "** "
+		if r.Number != "" {
+			line += "**" + r.Number + "** "
 		}
-		line += strings.Join(strings.Fields(r.text), " ")
+		line += r.Text
 		var meta []string
-		for _, m := range []string{r.level, r.regulation} {
+		for _, m := range []string{r.Level, r.Regulation} {
 			if m != "" {
 				meta = append(meta, m)
 			}
 		}
-		if len(r.steps) > 0 {
-			meta = append(meta, "→ "+strings.Join(r.steps, ", "))
+		if len(r.Steps) > 0 {
+			meta = append(meta, "→ "+strings.Join(r.Steps, ", "))
 		}
 		if len(meta) > 0 {
 			line += " _(" + strings.Join(meta, "; ") + ")_"
 		}
 		criteria = append(criteria, line)
 	}
-	// Pages, whiteboards and apps that mention the entry or its steps.
-	seenDoc := map[string]bool{}
+	// Screens: prototypes with their approval, apps as links.
+	approval := resources.Prompt("handoff-approval")
 	var screens, pages []string
-	ids := []string{e.ID}
-	for _, st := range ordered {
-		ids = append(ids, st.e.ID)
-	}
-	for _, id := range ids {
-		docs, err := s.DB.DocumentsMentioning(ctx, id)
-		if err != nil {
-			return pkg, err
-		}
-		for _, d := range docs {
-			if seenDoc[d.ID] {
-				continue
-			}
-			seenDoc[d.ID] = true
-			line := fmt.Sprintf("- [%s](%s)", d.Title, s.absLink("/p/"+p.Slug+"/d/"+d.Slug))
-			switch d.Type {
-			case store.DocWhiteboard, store.DocApp:
-				screens = append(screens, line)
-			case store.DocMarkdown, store.DocADR:
-				pages = append(pages, line)
-			}
+	for _, pr := range protos {
+		state := fillSections(sectionOf(approval, pr.Approval.Status), map[string]string{"version": fmt.Sprint(pr.Approval.Version), "decision": pr.Approval.Decision})
+		screens = append(screens, fmt.Sprintf("- [%s](%s) – %d screens, %s", pr.Title, pr.URL, pr.Screens, strings.TrimSpace(state)))
+		if pr.Approval.Status == "approved" {
+			pkg.Approved++
 		}
 	}
-	slices.Sort(related)
-	if len(related) > 40 {
-		related = related[:40]
+	for _, d := range pd.screens {
+		if d.Type == store.DocApp {
+			screens = append(screens, fmt.Sprintf("- [%s](%s)", d.Title, s.absLink("/p/"+p.Slug+"/d/"+d.Slug)))
+		}
+	}
+	for _, d := range pd.pages {
+		pages = append(pages, fmt.Sprintf("- [%s](%s)", d.Title, s.absLink("/p/"+p.Slug+"/d/"+d.Slug)))
 	}
 	in, err := s.bindingInstructions(ctx, p)
 	if err != nil {
 		return pkg, err
 	}
-	pkg.Steps, pkg.Requirements, pkg.Screens, pkg.Binding = len(ordered), len(reqList), len(screens), len(in.Pages)
+	pkg.Steps, pkg.Requirements, pkg.Screens, pkg.Binding = len(pd.steps), len(pd.reqs), len(screens), len(in.Pages)
 	baseName := base
 	if baseName == "" {
 		baseName = "main"
 	}
 	url := s.absLink("/p/" + p.Slug + "/e/" + e.Slug)
-	goal := jsonAttr(e.Attrs, "description")
 	pkg.Markdown = fillSections(resources.Prompt("handoff-package"), map[string]string{
-		"title": title, "project": p.Name, "url": url, "goal": strings.TrimSpace(goal), "notes": strings.TrimSpace(notes),
+		"title": title, "project": p.Name, "url": url, "goal": strings.TrimSpace(jsonAttr(e.Attrs, "description")), "notes": strings.TrimSpace(notes),
 		"steps": strings.Join(stepRows, "\n"), "criteria": strings.Join(criteria, "\n"), "screens": strings.Join(screens, "\n"),
-		"related": strings.Join(related, "\n"), "pages": strings.Join(pages, "\n"), "base": baseName,
+		"related": strings.Join(pd.related, "\n"), "pages": strings.Join(pages, "\n"), "base": baseName,
 	})
 	pkg.Files = []HandoffFile{
 		{Path: pkg.Path, Content: pkg.Markdown},
@@ -525,6 +408,16 @@ func (s *Service) handoffPackage(ctx context.Context, p store.Project, e store.E
 	pkg.IssueTitle = title
 	pkg.IssueBody = s.handoffIssue(p, pkg, url, strings.Join(criteria, "\n"), "", nil)
 	return pkg, nil
+}
+
+// sectionOf returns the text under "## name" of a template.
+func sectionOf(tpl, name string) string {
+	_, rest, ok := strings.Cut(tpl, "## "+name+"\n")
+	if !ok {
+		return ""
+	}
+	body, _, _ := strings.Cut(rest, "\n## ")
+	return strings.TrimSpace(body)
 }
 
 // handoffIssue writes the issue's text.

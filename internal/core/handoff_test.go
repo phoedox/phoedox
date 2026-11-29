@@ -178,7 +178,7 @@ func TestHandoffToCI(t *testing.T) {
 	}
 	md := res.Package.Markdown
 	for _, want := range []string{"# Implementation package: Claim handling", "Customers report a damage", "Start with the web form.",
-		"| 1 | Report damage | user task |  |  | Check claim (complete) |", "| 2 | Check claim | user task | Clerk | CRM |  |",
+		"| 1 | Report damage | user task |  |  | Check claim (complete) |  |", "| 2 | Check claim | user task | Clerk | CRM |  |  |",
 		"- [ ] **Art. 32** Protect personal data. _(must; GDPR)_", "- [ ] **Art. 5** Collect only the data | needed. _(must; GDPR; → Report damage)_"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("package lacks %q:\n%s", want, md)

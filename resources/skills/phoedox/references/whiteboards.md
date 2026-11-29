@@ -132,6 +132,15 @@ flows and small tools; for a real program write an app (`create_app`).
 - **What people do with it:** play it (▶ on the board), comment on screens while playing
   (the comments are normal board comments – answer them with `reply_comment`), export one
   HTML file, or turn it into an app document to build on.
+- **Screens for a process (ADR-0094):** give a screen `entity` (the slug of the process
+  step it shows) to link it to the step; the step's page, the hand-off to Git and
+  `prototype_brief` then know which screen shows which step. Start with `prototype_brief`
+  (steps, roles, systems, flows, requirements per step, steps without a screen), draw one
+  screen per step people work in, check with `whiteboard_screenshot`, then
+  `request_prototype_approval` (a proposed decision "Approve version N / Needs changes").
+  Review rounds: read the comments (`get_whiteboard`), revise, answer each with
+  `reply_comment`, ask again with a `note` on what changed. Only people decide; any change
+  after approval makes it "outdated" until they approve again. See `workflows.md`.
 
 ```json
 {"project": "shop", "prototype": "Checkout", "device": "phone",

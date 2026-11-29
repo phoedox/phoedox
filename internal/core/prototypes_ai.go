@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/phoedox/phoedox/internal/graph"
 	"github.com/phoedox/phoedox/internal/store"
 )
 
@@ -35,6 +36,9 @@ type ScreenInput struct {
 	// drawn on top of it.
 	HTML  string          `json:"html,omitempty"`
 	Items []ScreenElement `json:"elements,omitempty"`
+	// Entity links the screen to an entry, e.g. the process step it shows
+	// (ADR-0094); the entry's page and the hand-off list the screen.
+	Entity string `json:"entity,omitempty"`
 }
 
 // ScreenBase is a component (comp), a plain element (type: text, rect,
@@ -273,6 +277,12 @@ func (s *Service) DrawScreens(ctx context.Context, a Actor, ref, docRef, title, 
 			} // overlays go under the screen that opens them (below)
 		}
 		f.Text, f.Fill, f.Order = sc.Name, sc.Fill, order()
+		if sc.Entity = strings.TrimPrefix(strings.TrimSpace(sc.Entity), "@"); sc.Entity != "" {
+			if graph.ValidateSlug(sc.Entity) != nil {
+				return ScreensResult{}, badProto("entity of screen " + sc.Name)
+			}
+			f.Entity = sc.Entity
+		}
 		f.Screen = &WBScreen{Proto: protoID, Device: in.Device, Overlay: sc.Overlay, View: view, HTML: strings.TrimSpace(sc.HTML)}
 		if sc.W > 0 || sc.H > 0 {
 			f.Screen.Device = "custom"
