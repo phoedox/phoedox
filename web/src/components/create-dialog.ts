@@ -1,7 +1,7 @@
 import { LitElement, css, html } from "lit";
-import { ApiError, api, hasFeature, type Doc, type Project } from "../api";
-import { t } from "../i18n";
-import { icon } from "../icon";
+import { ApiError, api, hasFeature, type Doc, type PluginPageInfo, type Project } from "../api";
+import { locale, t } from "../i18n";
+import { icon, lucideName } from "../icon";
 import { currentProject, navigate } from "../state";
 import { toast } from "./toasts";
 import { base } from "./shared";
@@ -14,7 +14,7 @@ type Step = "what" | "type" | "folder" | "store";
  * a page then asks for its type with a small preview of each.
  */
 export class PhxCreateDialog extends LitElement {
-  static properties = { project: {}, step: { state: true }, category: { state: true }, folderError: { state: true } };
+  static properties = { project: {}, step: { state: true }, category: { state: true }, folderError: { state: true }, pages: { state: true } };
   static styles = [base, css`
     dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: min(640px, calc(100vw - 32px)); background: var(--bg); color: var(--fg);
       opacity: 1; transform: none; transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
@@ -63,6 +63,7 @@ export class PhxCreateDialog extends LitElement {
     .pv.board i.h { width: 70%; height: 6px; }
     .pv.board b { display: block; height: 12px; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); }
     .pv.board b.ok { background: color-mix(in srgb, var(--good) 20%, var(--surface)); }
+    .pv.plugin { align-items: center; justify-content: center; color: var(--accent); }
     .pv.folder { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 6px; color: var(--muted); }
     form { display: grid; gap: 10px; }
     .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
@@ -72,12 +73,15 @@ export class PhxCreateDialog extends LitElement {
   step: Step = "what";
   category = "";
   folderError = "";
+  /** Page templates of the project's plugins (ADR-0098). */
+  pages: PluginPageInfo[] = [];
 
   /** Opens the dialog for a category ("" = no category); "type" asks for a page's type, "folder" for a folder's name. */
   open(category: string, step: Step = "what") {
     this.category = category;
     this.step = step;
     this.folderError = "";
+    api<PluginPageInfo[]>("GET", `/projects/${this.project}/plugin-pages`).then((p) => (this.pages = p ?? []), () => (this.pages = []));
     this.updateComplete.then(() => this.renderRoot.querySelector("dialog")!.showModal());
   }
 
@@ -184,6 +188,11 @@ export class PhxCreateDialog extends LitElement {
           html`<span class="pv tiles"><b class="ok"></b><b class="ok"></b><b class="bad"></b><b class="ok"></b></span>`, () => this.create("markdown", "dashboard"))}
         ${this.choice("Database", t("create.kind.dbmodel"), t("create.kind.dbmodel_desc"),
           html`<span class="pv er"><span><i class="h"></i><i></i><i></i></span><em></em><span><i class="h"></i><i></i></span></span>`, () => this.create("markdown", "dbmodel"))}
+        ${this.pages.map((pg) => {
+          const tx = pg.i18n?.[locale()] ?? {};
+          return this.choice(lucideName(pg.icon ?? "puzzle"), tx.label || pg.label, tx.description || pg.description || "",
+            html`<span class="pv plugin">${icon(lucideName(pg.icon ?? "puzzle"), 30)}</span>`, () => this.create("markdown", `plugin:${pg.plugin}:${pg.id}`));
+        })}
       </div>
       <div class="row"><button class="ghost" @click=${this.close}>${t("doc.cancel")}</button></div>`;
   }

@@ -12,7 +12,8 @@ import { toast } from "./toasts";
 import { languageName, preferredLocale } from "../languages";
 import { comboFor, comboLabel, onShortcut } from "../shortcuts";
 import { base } from "./shared";
-import "./import-view";
+import "./import-dialog";
+import type { PhxImportDialog } from "./import-dialog";
 import "./topology-view";
 import "./locations";
 import "./entity-table";
@@ -240,7 +241,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
     { path: "files", render: () => this.gated("files", html`<phx-project-files .project=${this.slug}></phx-project-files>`) },
     { path: "graph", render: () => this.knowledge("entries") },
     { path: "graph/map", render: () => this.knowledge("map") },
-    { path: "import", render: () => html`<phx-import-view .project=${this.slug}></phx-import-view>` },
+    { path: "import", render: () => html`<phx-import-dialog inline .project=${this.slug}></phx-import-dialog>` },
     { path: "topology", render: () => this.knowledge("topology") },
     { path: "ipam", render: () => this.knowledge("ipam") },
     { path: "household", render: () => this.gated("household", html`<phx-household .project=${this.slug}></phx-household>`) },
@@ -859,7 +860,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
             ${this.newOpen ? html`<div class="menu" role="menu" @keydown=${(e: KeyboardEvent) => e.key === "Escape" && (this.newOpen = false)}>
               <a role="menuitem" href="#" @click=${(e: Event) => { e.preventDefault(); this.create("", "type"); }}>${icon("FilePlus", 15)} ${t("create.page")}</a>
               <a role="menuitem" href="#" @click=${(e: Event) => { e.preventDefault(); this.create("", "folder"); }}>${icon("FolderPlus", 15)} ${t("create.folder")}</a>
-              <a role="menuitem" href="/p/${this.slug}/import" @click=${() => (this.newOpen = false)}>${icon("Upload", 15)} ${t("import.title")}</a>
+              <a role="menuitem" href="/p/${this.slug}/import" @click=${(e: Event) => { e.preventDefault(); this.newOpen = false; void this.renderRoot.querySelector<PhxImportDialog>("phx-import-dialog:not([inline])")?.open(); }}>${icon("Upload", 15)} ${t("import.title")}</a>
               ${hasFeature(proj, "decisions") ? html`<a role="menuitem" href="/p/${this.slug}/new/adr" @click=${() => (this.newOpen = false)}>${icon("Scale", 15)} ${t("doc.type.adr")}</a>` : ""}
               ${hasFeature(proj, "graph") || hasFeature(proj, "model") ? html`<a role="menuitem" href="/p/${this.slug}/new-entity" @click=${() => (this.newOpen = false)}>${icon("Plus", 15)} ${t("entity.new")}</a>` : ""}
             </div>` : ""}
@@ -886,6 +887,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
           </div>`}
         </div>
         <phx-create-dialog .project=${this.slug}></phx-create-dialog>
+        <phx-import-dialog .project=${this.slug}></phx-import-dialog>
         ${this.ctxMenu()}
       </aside>
       <main>${this.routes.outlet()}</main>

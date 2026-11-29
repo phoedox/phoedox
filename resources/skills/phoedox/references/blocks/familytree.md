@@ -25,3 +25,8 @@ title: Lena's ancestors
 The picture is drawn from the knowledge graph and stays current. Outside the project
 (publications, shared pages, guests) living people appear as "living person" without data,
 or are left out, as the project owner set it. `validate_blocks` checks the block.
+
+People can also create such a page with New → Page → "Family tree" (they pick the person),
+and import a family tree file with New → Import → "Family tree (GEDCOM)" or "Family tree
+(JSON)" (the add_family format, with a preview first). For large files point people to the
+import dialog instead of reading the file into tool calls.

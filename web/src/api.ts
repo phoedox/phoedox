@@ -209,6 +209,20 @@ export interface CatalogEntry {
   channel?: "stable" | "beta";
   permissions: string[]; sha256: string; recall?: string; recallNote?: string; installed?: string;
 }
+/** Label and description of a plugin page or importer in another language. */
+export interface PluginTexts { label?: string; description?: string }
+/** A page template of an active plugin (ADR-0098). */
+export interface PluginPageInfo {
+  plugin: string; id: string; label: string; description?: string; icon?: string; template: string;
+  i18n?: Record<string, PluginTexts>;
+  /** Entry kinds the template asks for ({{entity:<kind>}}). */
+  kinds?: string[];
+}
+/** An import dialog entry of an active plugin (ADR-0098). */
+export interface PluginImporterInfo {
+  plugin: string; id: string; label: string; description?: string; icon?: string; accept?: string[]; sources: string[];
+  i18n?: Record<string, PluginTexts>;
+}
 export interface PluginCollection { slug: string; title: string; description: string; plugins: string[] }
 export interface ProjectPlugin {
   id: string; name: string; version: string; description?: string; enabled: boolean; permissions?: string[];

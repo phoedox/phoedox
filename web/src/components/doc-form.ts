@@ -1,8 +1,9 @@
 import "./folder-pick";
 import { LitElement, css, html } from "lit";
-import { ApiError, api, decisionStatuses, type Decision, type DecisionOption, type Doc, type DraftInfo } from "../api";
+import { ApiError, api, decisionStatuses, type Decision, type DecisionOption, type Doc, type DraftInfo, type PluginPageInfo } from "../api";
 import { icon } from "../icon";
-import { t } from "../i18n";
+import { locale, t } from "../i18n";
+import { kindName, loadModel } from "../model";
 import { docsVersion, navigate } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
@@ -14,7 +15,7 @@ type DocResult = { applied: boolean; document?: Doc };
 /** Built-in app kinds (resources/apps on the server). */
 const APP_KINDS = ["slides", "dashboard", "sheet", "design"];
 export class PhxDocForm extends LitElement {
-  static properties = { project: {}, docSlug: {}, type: {}, doc: { state: true }, decisions: { state: true }, options: { state: true }, error: { state: true }, busy: { state: true }, live: { state: true } };
+  static properties = { project: {}, docSlug: {}, type: {}, plugPage: { state: true }, plugEntities: { state: true }, doc: { state: true }, decisions: { state: true }, options: { state: true }, error: { state: true }, busy: { state: true }, live: { state: true } };
   static styles = [base, css`
     form { display: grid; gap: 12px; max-width: 820px; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -44,6 +45,10 @@ export class PhxDocForm extends LitElement {
   error = "";
   busy = false;
   private loaded = "";
+  /** A plugin's page template (kind plugin:<id>:<page>, ADR-0098) and the entries it may ask for. */
+  plugPage?: PluginPageInfo;
+  plugEntities: Record<string, { slug: string; name: string }[]> = {};
+  private plugKindNames: Record<string, string> = {};
 
   async willUpdate() {
     const key = `${this.project}/${this.docSlug}/${this.type}`;
@@ -59,6 +64,20 @@ export class PhxDocForm extends LitElement {
         this.error = e instanceof ApiError ? e.text : t("error.unknown");
         return;
       }
+    }
+    const kind = new URLSearchParams(location.search).get("kind") ?? "";
+    if (this.type === "markdown" && !this.doc && kind.startsWith("plugin:")) {
+      const [, plugin, id] = kind.split(":");
+      const pages = await api<PluginPageInfo[]>("GET", `/projects/${this.project}/plugin-pages`).catch(() => [] as PluginPageInfo[]);
+      this.plugPage = pages.find((p) => p.plugin === plugin && p.id === id);
+      const ents: Record<string, { slug: string; name: string }[]> = {};
+      for (const k of this.plugPage?.kinds ?? []) {
+        ents[k] = (await api<{ slug: string; name: string }[]>("GET", `/projects/${this.project}/entities?kind=${encodeURIComponent(k)}`).catch(() => [])) ?? [];
+        ents[k].sort((a, b) => a.name.localeCompare(b.name));
+      }
+      const model = this.plugPage?.kinds?.length ? await loadModel(this.project).catch(() => undefined) : undefined;
+      this.plugKindNames = Object.fromEntries((this.plugPage?.kinds ?? []).map((k) => [k, kindName(model?.kinds.find((x) => x.id === k), k)]));
+      this.plugEntities = ents;
     }
     if (this.type === "adr") {
       this.decisions = await api<Decision[]>("GET", `/projects/${this.project}/decisions`).catch(() => []);
@@ -78,6 +97,7 @@ export class PhxDocForm extends LitElement {
       // Page kinds (process, component, dashboard, database model) start from a template.
       const kind = new URLSearchParams(location.search).get("kind") ?? "";
       body.markdown = ["process", "component", "dashboard", "dbmodel"].includes(kind) ? t(`pagetpl.${kind}` as any) : "";
+      if (this.plugPage) body.markdown = this.plugPage.template.replace(/\{\{entity:([^}]*)\}\}/g, (_, k: string) => s(`entity_${k}`));
     }
     if (this.type === "link") body.link = { url: s("url"), description: s("description") };
     if (this.type === "floorplan") {
@@ -118,8 +138,8 @@ export class PhxDocForm extends LitElement {
         navigate(`/p/${this.project}/d/${res.document?.slug ?? res.document?.id ?? ""}/app-edit`);
         return;
       }
-      if (this.type === "markdown" && !this.doc) {
-        // New pages continue in the live editor.
+      if (this.type === "markdown" && !this.doc && !this.plugPage) {
+        // New pages continue in the live editor; pages from a plugin template show their result.
         docsVersion.set(docsVersion.get() + 1);
         navigate(`/p/${this.project}/d/${res.document?.id ?? ""}/edit`);
         return;
@@ -183,11 +203,18 @@ export class PhxDocForm extends LitElement {
     const c = d?.content ?? {};
     const cancel = d ? `/p/${this.project}/d/${d.id}` : `/p/${this.project}`;
     return html`<form class="enter" @submit=${this.submit}>
-      <h1>${d ? d.title : t(`doc.type.${this.type}` as any)}</h1>
+      <h1>${d ? d.title : this.plugPage ? this.plugPage.i18n?.[locale()]?.label || this.plugPage.label : t(`doc.type.${this.type}` as any)}</h1>
       <div class="two">
         <label class="field">${t("doc.title")}<input name="title" .value=${d?.title ?? ""} required /></label>
         <phx-folder-pick .value=${d?.category ?? (new URLSearchParams(location.search).get("category") ?? (this.type === "adr" ? "Entscheidungen" : ""))}></phx-folder-pick>
       </div>
+      ${this.plugPage ? html`${this.plugPage.description ? html`<p class="hint muted">${this.plugPage.i18n?.[locale()]?.description || this.plugPage.description}</p>` : ""}
+        ${(this.plugPage.kinds ?? []).map((k) => html`<label class="field">${(this.plugKindNames[k] ?? k)}
+          <select name=${`entity_${k}`} required>
+            <option value="">${t("doc.plugin_pick", { kind: (this.plugKindNames[k] ?? k) })}</option>
+            ${(this.plugEntities[k] ?? []).map((e) => html`<option value=${e.slug}>${e.name}</option>`)}
+          </select>
+          ${(this.plugEntities[k] ?? []).length ? "" : html`<span class="hint">${t("doc.plugin_none", { kind: (this.plugKindNames[k] ?? k) })}</span>`}</label>`)}` : ""}
 
       ${this.type === "board" || this.type === "floorplan" ? html`
         <label class="field">${t(this.type === "board" ? "board.description" : "plan.description")}<textarea name="description" .value=${c.description ?? ""}></textarea></label>` : ""}

@@ -180,6 +180,29 @@ func (a *api) pluginTool(w http.ResponseWriter, r *http.Request) {
 	respond(w, out, err)
 }
 
+// pluginPages and pluginImporters list the page templates and importers of
+// the project's plugins; runImporter gives a file to one (ADR-0098).
+func (a *api) pluginPages(w http.ResponseWriter, r *http.Request) {
+	out, err := a.core.PluginPages(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	respond(w, out, err)
+}
+
+func (a *api) pluginImporters(w http.ResponseWriter, r *http.Request) {
+	out, err := a.core.PluginImporters(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	respond(w, out, err)
+}
+
+func (a *api) runImporter(w http.ResponseWriter, r *http.Request) {
+	var in core.ImportInput
+	// Up to 8 MB, like plugin tools.
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<20)).Decode(&in); err != nil {
+		writeErr(w, core.Invalid("validation.json", nil, "the body is not JSON"))
+		return
+	}
+	out, err := a.core.RunImporter(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "id"), chi.URLParam(r, "importer"), in)
+	respond(w, out, err)
+}
+
 // pluginFile serves frontend files of a plugin. The version is part of the
 // path, so files can be cached for good.
 func (a *api) pluginFile(w http.ResponseWriter, r *http.Request) {
