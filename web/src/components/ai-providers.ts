@@ -1,12 +1,25 @@
 import { LitElement, css, html, nothing } from "lit";
 import { ApiError, api } from "../api";
-import { t } from "../i18n";
+import { locale, t } from "../i18n";
 import { icon } from "../icon";
 import { base } from "./shared";
 import { toast } from "./toasts";
 
 export interface AIPrice { input: number; output: number; cacheRead: number; cacheWrite: number }
-export interface AIModel extends AIPrice { id: string; label?: string; charge?: AIPrice }
+export interface AIModel extends AIPrice {
+  id: string; label?: string; charge?: AIPrice;
+  /** Own price as a markup on the cost in percent (20 = cost + 20 %); replaces charge when set. */
+  chargePercent?: number;
+}
+
+/** The price Phoedox charges for a model (same rule as the server). */
+export function chargeOf(m: AIModel): AIPrice {
+  if (m.chargePercent != null) {
+    const f = 1 + m.chargePercent / 100;
+    return { input: m.input * f, output: m.output * f, cacheRead: m.cacheRead * f, cacheWrite: m.cacheWrite * f };
+  }
+  return m.charge ?? { input: m.input, output: m.output, cacheRead: m.cacheRead, cacheWrite: m.cacheWrite };
+}
 type PriceKey = keyof AIPrice;
 const PRICE_LABEL = { input: "ai_providers.price_in", output: "ai_providers.price_out", cacheRead: "ai_providers.price_cache_read", cacheWrite: "ai_providers.price_cache_write" } as const;
 export interface AIProvider {
@@ -53,6 +66,19 @@ export class PhxAIProviders extends LitElement {
     .prices { display: grid; grid-template-columns: 110px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: end; }
     .prices .what { font-size: 12px; color: var(--muted); align-self: center; }
     label.price { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
+    .mode { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .mode button { border: 0; border-radius: 0; background: var(--surface); color: var(--fg); padding: 4px 10px; font-size: 12.5px; }
+    .mode button + button { border-left: 1px solid var(--line); }
+    .mode button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .pct { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+    .pct input { width: 90px; }
+    .result { font-size: 12.5px; color: var(--muted); display: grid; grid-template-columns: 110px repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .result .cell { display: grid; gap: 2px; } .result .cell small { font-size: 11px; }
+    .result > span:first-child { align-self: center; font-size: 12px; }
+    .result b { color: var(--fg); font-variant-numeric: tabular-nums; font-weight: 600; }
+    .result .up { color: var(--good); } .result .down { color: var(--bad); }
+    .ownrow { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+    @media (max-width: 600px) { .result { grid-template-columns: repeat(2, minmax(0, 1fr)); } .result > span:first-child { grid-column: 1 / -1; } }
     label.switch.small { font-size: 13px; }
     @media (max-width: 600px) { .prices { grid-template-columns: repeat(2, minmax(0, 1fr)); } .prices .what { grid-column: 1 / -1; } .model .head { grid-template-columns: 1fr auto; } }
     .found { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -167,9 +193,31 @@ export class PhxAIProviders extends LitElement {
         @input=${(e: Event) => set(k, this.num((e.target as HTMLInputElement).value))}></label>`);
   }
 
+  /** The markup in percent that own prices amount to (input price, else output). */
+  private percentOf(m: AIModel) {
+    const c = m.charge;
+    if (!c) return 0;
+    const base = m.input || m.output;
+    const own = m.input ? c.input : c.output;
+    return base ? Math.round((own / base - 1) * 1000) / 10 : 0;
+  }
+
+  /** What Phoedox charges, per price, with the difference to the cost. */
+  private result(m: AIModel) {
+    const c = chargeOf(m);
+    const fmt = (v: number) => `$${v.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`;
+    return html`<div class="result" aria-live="polite"><span>${t("ai_providers.result")}</span>
+      ${(["input", "output", "cacheRead", "cacheWrite"] as const).map((k) => {
+        const diff = m[k] ? Math.round((c[k] / m[k] - 1) * 1000) / 10 : 0;
+        return html`<span class="cell"><small>${t(PRICE_LABEL[k])}</small><span><b>${fmt(c[k])}</b>${m[k] && diff ? html` <span class=${diff > 0 ? "up" : "down"}>${diff > 0 ? "+" : ""}${diff.toLocaleString(locale())} %</span>` : nothing}</span></span>`;
+      })}</div>`;
+  }
+
   private modelRow(m: AIModel, i: number) {
     const d = this.draft!;
     const charge = m.charge;
+    const pct = m.chargePercent != null;
+    const own = pct || !!charge;
     return html`<div class="model">
       <div class="head">
         <input required .value=${m.id} placeholder=${t("ai_providers.model_id")} aria-label=${t("ai_providers.model_id")} @input=${(e: Event) => this.setModel(i, { id: (e.target as HTMLInputElement).value })}>
@@ -177,10 +225,20 @@ export class PhxAIProviders extends LitElement {
         <button type="button" class="ghost" aria-label=${t("ai_providers.remove_model")} @click=${() => (this.draft = { ...d, models: d.models.filter((_, k) => k !== i) })}>${icon("X", 13)}</button>
       </div>
       <div class="prices"><span class="what">${t("ai_providers.cost")}</span>${this.priceInputs(m, m, (k, v) => this.setModel(i, { [k]: v }))}</div>
-      <label class="switch small"><input type="checkbox" .checked=${!!charge}
-        @change=${(e: Event) => this.setModel(i, { charge: (e.target as HTMLInputElement).checked ? { input: m.input, output: m.output, cacheRead: m.cacheRead, cacheWrite: m.cacheWrite } : undefined })}>
+      <label class="switch small"><input type="checkbox" .checked=${own}
+        @change=${(e: Event) => this.setModel(i, (e.target as HTMLInputElement).checked ? { chargePercent: 0, charge: undefined } : { charge: undefined, chargePercent: undefined })}>
         ${t("ai_providers.own_price")}</label>
-      ${charge ? html`<div class="prices"><span class="what">${t("ai_providers.charge")}</span>${this.priceInputs(charge, m, (k, v) => this.setModel(i, { charge: { ...charge, [k]: v } }))}</div>` : nothing}
+      ${own ? html`<div class="ownrow">
+          <span class="mode" role="group" aria-label=${t("ai_providers.own_price_mode")}>
+            <button type="button" aria-pressed=${pct ? "true" : "false"} @click=${() => this.setModel(i, { chargePercent: this.percentOf(m), charge: undefined })}>${t("ai_providers.mode_percent")}</button>
+            <button type="button" aria-pressed=${pct ? "false" : "true"} @click=${() => this.setModel(i, { charge: chargeOf(m), chargePercent: undefined })}>${t("ai_providers.mode_prices")}</button>
+          </span>
+          ${pct ? html`<label class="pct">${t("ai_providers.markup")}
+            <input type="number" step="1" min="-100" max="1000" .value=${String(m.chargePercent)} aria-label=${t("ai_providers.markup")}
+              @input=${(e: Event) => { const v = Number((e.target as HTMLInputElement).value.replace(",", ".")); this.setModel(i, { chargePercent: Number.isFinite(v) ? Math.max(-100, Math.min(1000, v)) : 0 }); }}> %</label>` : nothing}
+        </div>
+        ${pct ? nothing : html`<div class="prices"><span class="what">${t("ai_providers.charge")}</span>${this.priceInputs(charge, m, (k, v) => this.setModel(i, { charge: { ...(charge ?? chargeOf(m)), [k]: v } }))}</div>`}
+        ${this.result(m)}` : nothing}
     </div>`;
   }
 
@@ -231,7 +289,7 @@ export class PhxAIProviders extends LitElement {
             <button class="danger" aria-label=${t("ai_providers.delete", { name: p.name })} @click=${() => this.removeProvider(p)}>${icon("Trash2", 13)}</button>`}
         </header>
         <div class="meta">${p.baseUrl || (p.kind === "anthropic" ? "api.anthropic.com" : "")} · ${p.hasKey ? t("ai_providers.key_set") : t("ai_providers.key_missing")}</div>
-        <div class="models">${p.models.length ? p.models.map((m) => html`<span class="chip" title=${t("ai_providers.price_title", { in: (m.charge ?? m).input, out: (m.charge ?? m).output })}>${m.label || m.id}${m.charge ? html` ${icon("Tag", 11)}` : nothing}</span>`)
+        <div class="models">${p.models.length ? p.models.map((m) => html`<span class="chip" title=${t("ai_providers.price_title", { in: chargeOf(m).input, out: chargeOf(m).output })}>${m.label || m.id}${m.charge || m.chargePercent != null ? html` ${icon("Tag", 11)}` : nothing}</span>`)
           : html`<span class="meta">${t("ai_providers.no_models")}</span>`}</div>
       </div>`)}
       ${this.draft ? this.form() : html`<div class="row">

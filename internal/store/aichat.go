@@ -254,6 +254,23 @@ type AIModel struct {
 	CacheRead  float64  `json:"cacheRead"`
 	CacheWrite float64  `json:"cacheWrite"`
 	Charge     *AIPrice `json:"charge,omitempty"`
+	// ChargePercent sets the own price as a markup on the provider's cost
+	// (20 = cost + 20 %, -10 = 10 % below); it replaces Charge when set.
+	ChargePercent *float64 `json:"chargePercent,omitempty"`
+}
+
+// ChargeOf is the price Phoedox charges for a model: the markup on the
+// cost, the own prices, or the cost itself.
+func (m AIModel) ChargeOf() AIPrice {
+	cost := AIPrice{Input: m.Input, Output: m.Output, CacheRead: m.CacheRead, CacheWrite: m.CacheWrite}
+	switch {
+	case m.ChargePercent != nil:
+		f := 1 + *m.ChargePercent/100
+		return AIPrice{Input: cost.Input * f, Output: cost.Output * f, CacheRead: cost.CacheRead * f, CacheWrite: cost.CacheWrite * f}
+	case m.Charge != nil:
+		return *m.Charge
+	}
+	return cost
 }
 
 // AIPrice is a price in US dollars per million tokens.

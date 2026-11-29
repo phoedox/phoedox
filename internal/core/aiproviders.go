@@ -68,10 +68,8 @@ func modelsOf(ps []store.AIProvider, own bool) []ChatModel {
 		}
 		for _, m := range p.Models {
 			cost := ai.Price{Input: m.Input, Output: m.Output, CacheRead: m.CacheRead, CacheWrite: m.CacheWrite}
-			charge := cost
-			if m.Charge != nil {
-				charge = ai.Price{Input: m.Charge.Input, Output: m.Charge.Output, CacheRead: m.Charge.CacheRead, CacheWrite: m.Charge.CacheWrite}
-			}
+			c := m.ChargeOf()
+			charge := ai.Price{Input: c.Input, Output: c.Output, CacheRead: c.CacheRead, CacheWrite: c.CacheWrite}
 			cm := ChatModel{Ref: p.ID + "/" + m.ID, ProviderID: p.ID, Provider: p.Name, Model: m.ID, Label: m.Label, Own: own,
 				Price: store.AIPrice{Input: charge.Input, Output: charge.Output, CacheRead: charge.CacheRead, CacheWrite: charge.CacheWrite},
 				cost:  cost, charge: charge, source: p}
@@ -284,6 +282,9 @@ func validProvider(in AIProviderInput) error {
 			if p < 0 || p > 10_000 {
 				return invalid("validation.ai_model_price", nil, "prices must be between 0 and 10000 dollars per million tokens")
 			}
+		}
+		if m.ChargePercent != nil && (*m.ChargePercent < -100 || *m.ChargePercent > 1000) {
+			return invalid("validation.ai_model_percent", nil, "the markup must be between -100 and 1000 percent")
 		}
 	}
 	if len(in.Models) > 100 {

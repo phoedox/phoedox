@@ -5849,4 +5849,10 @@ export const de = {
   "import.builtin": "In Phoedox enthalten",
   "import.search": "Importe suchen, z. B. GEDCOM, Notion, .json …",
   "import.no_match": "Kein Import passt. Plugins aus dem Store können weitere hinzufügen.",
+  "ai_providers.own_price_mode": "Wie der eigene Preis festgelegt wird",
+  "ai_providers.mode_percent": "Aufschlag in %",
+  "ai_providers.mode_prices": "Eigene Preise",
+  "ai_providers.markup": "Aufschlag auf die Kosten",
+  "ai_providers.result": "Phoedox berechnet (pro Million Tokens)",
+  "validation.ai_model_percent": "Der Aufschlag muss zwischen -100 und 1000 Prozent liegen.",
 } as const;

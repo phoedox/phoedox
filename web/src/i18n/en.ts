@@ -5851,4 +5851,10 @@ export const en: Record<keyof typeof de, string> = {
   "import.builtin": "Built into Phoedox",
   "import.search": "Search imports, e.g. GEDCOM, Notion, .json …",
   "import.no_match": "No import matches. Plugins from the store can add more.",
+  "ai_providers.own_price_mode": "How the own price is set",
+  "ai_providers.mode_percent": "Markup in %",
+  "ai_providers.mode_prices": "Own prices",
+  "ai_providers.markup": "Markup on the cost",
+  "ai_providers.result": "Phoedox charges (per million tokens)",
+  "validation.ai_model_percent": "The markup must be between -100 and 1000 percent.",
 };
