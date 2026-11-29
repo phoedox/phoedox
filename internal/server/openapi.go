@@ -463,6 +463,10 @@ var apiDocs = map[string]op{
 	"GET /projects/{p}/plugins":                     {Tag: "plugins", Summary: "Plugins of a project (owners see all installed ones with settings).", Out: []core.ProjectPluginInfo{}},
 	"GET /projects/{p}/instructions":                {Tag: "projects", Summary: "Binding AI instructions of the project and its organization (ADR-0094): the pages and their text.", Out: core.Instructions{}},
 	"GET /projects/{p}/instructions/agents.md":      {Tag: "projects", Summary: "The binding instructions as AGENTS.md for a code repository.", Raw: true},
+	"GET /projects/{p}/handoff-settings":            {Tag: "code", Summary: "How the project hands work to Git (ADR-0094): mode, repository, base branch, labels, assignees, mention, board for the card.", Out: core.HandoffSettingsV{}},
+	"PUT /projects/{p}/handoff-settings":            {Tag: "code", Summary: "Change the hand-off settings (owners, not AI clients).", In: core.HandoffSettingsInput{}, Out: core.HandoffSettingsV{}},
+	"GET /projects/{p}/handoffs":                    {Tag: "code", Summary: "Hand-offs of the project, or of one entry (?entity=slug), with issue, pull request and status.", Query: []string{"entity"}, Out: []store.Handoff{}},
+	"POST /projects/{p}/handoffs":                   {Tag: "code", Summary: "Hand an entry (a process) off to the customer's CI: branch with the implementation package, AGENTS.md and CLAUDE.md, an issue for the coding agent and a card. dryRun returns the package only; AI clients may only do dry runs.", In: core.HandoffInput{}, Out: core.HandoffResult{}},
 	"GET /projects/{p}/plugin-doc-types":            {Tag: "plugins", Summary: "Document types the project's plugins add (ADR-0087): label, icon, the element that shows them and its module.", Out: []core.PluginDocType{}},
 	"GET /projects/{p}/plugin-blocks":               {Tag: "plugins", Summary: "Content block kinds the project's plugins add (ADR-0086).", Out: []core.PluginBlockInfo{}},
 	"POST /projects/{p}/plugin-blocks/{kind}/render": {Tag: "plugins", Summary: "Draw a plugin block: SVG picture and problems of its source.", In: struct {

@@ -453,6 +453,8 @@ func (s *Service) HandleCodeWebhook(ctx context.Context, repoID, event, signatur
 	if event != "pull_request" {
 		return nil // ping and other events
 	}
+	// Hand-offs learn their pull request (ADR-0094).
+	defer s.checkHandoffs(ctx, r)
 	var ev struct {
 		Action      string `json:"action"`
 		Number      int    `json:"number"`

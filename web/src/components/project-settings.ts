@@ -27,6 +27,7 @@ import { toast } from "./toasts";
 import type { VisibilityView } from "../api";
 import { loadRoles, type CustomRole } from "./org-roles";
 import "./code-repos";
+import "./handoff";
 import { contentLocales, languageName } from "../languages";
 import "./picture-picker";
 import { projectBadge } from "../pictures";
@@ -438,6 +439,7 @@ export class PhxProjectSettings extends LitElement {
       case "env": return html`${pageHead(t("sx.p.env"), t("env.intro"))}${this.envSection(owner, canEdit)}`;
       case "code": return canEdit ? html`${pageHead(t("sx.p.code"), t("sx.p.code_text"))}
         ${card(t("code.title"), "", html`<phx-code-repos .project=${this.project} ?owner=${owner}></phx-code-repos>`)}
+        ${card(t("handoff.settings"), t("handoff.settings_text"), html`<phx-handoff-settings .project=${this.project} ?owner=${owner}></phx-handoff-settings>`)}
         ${owner ? card(t("git.title"), t("git.hint"), html`<phx-project-transfer .project=${this.project}></phx-project-transfer>`) : ""}` : "";
       case "calendars": return canEdit ? html`${pageHead(t("cal.settings"), t("cal.settings_text"))}
         ${card(t("cal.external"), t("cal.external_text"), html`<phx-calendar-settings .project=${this.project} ?owner=${owner}></phx-calendar-settings>`)}` : "";

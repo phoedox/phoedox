@@ -687,6 +687,14 @@ type instructionsIn struct {
 	Format  string `json:"format,omitempty" jsonschema:"empty: pages and text; agents: as AGENTS.md for a repository"`
 }
 
+type handoffIn struct {
+	Project string `json:"project" jsonschema:"project slug"`
+	Entity  string `json:"entity" jsonschema:"slug of the entry to hand off, usually a process (kind process of the BPMN plugin)"`
+	Notes   string `json:"notes,omitempty" jsonschema:"notes for the coding agent, written into the package (Markdown)"`
+	Title   string `json:"title,omitempty" jsonschema:"title of the issue; default: the entry's name"`
+	Repo    string `json:"repo,omitempty" jsonschema:"repository id or owner/name; default from the project's hand-off settings"`
+}
+
 type projectOverview struct {
 	Project            store.Project           `json:"project"`
 	Categories         map[string][]docSummary `json:"documentsByCategory,omitempty"`
@@ -809,6 +817,9 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 			return svc.AgentsFile(ctx, a, in.Project)
 		}
 		return svc.ProjectInstructions(ctx, a, in.Project)
+	})
+	tool(s, "handoff_package", "Prepare a hand-off to Git (ADR-0094) without starting it: the implementation package Phoedox would write for an entry (usually a process) – steps with roles, systems and flows, requirements as acceptance criteria, screens, related pages, AGENTS.md with the binding instructions and the issue text – plus earlier hand-offs of the entry with their issue, pull request and status. Use it to check the package and to tell people what is missing (steps without roles, requirements no step satisfies). A person starts the hand-off in Phoedox (entry page → Hand off to Git); AI clients cannot.", func(ctx context.Context, a core.Actor, in handoffIn) (any, error) {
+		return svc.CreateHandoff(ctx, a, in.Project, core.HandoffInput{Entity: in.Entity, Notes: in.Notes, Title: in.Title, Repo: in.Repo, DryRun: true})
 	})
 	tool(s, "get_project", "Overview of a project: settings, documents grouped by category, entity kinds, pending suggestions. Start here. Projects with many documents get only the number of documents per category; list them with list_documents (category) or set documents: full.", func(ctx context.Context, a core.Actor, in getProjectIn) (any, error) {
 		p, err := svc.Project(ctx, a, in.Project)
