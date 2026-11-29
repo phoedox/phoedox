@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"math"
 	"net/url"
 	"slices"
 	"strings"
@@ -57,7 +58,7 @@ func (s *Service) envProvider() (store.AIProvider, bool) {
 	}
 	price := ai.PriceOf(model, s.AIPrice)
 	return store.AIProvider{ID: EnvProviderID, Name: "PHOEDOX_AI_*", Kind: ai.KindAnthropic, HasKey: true, Enabled: true, BuiltIn: true,
-		Models: []store.AIModel{{ID: model, Input: price.Input, Output: price.Output, CacheRead: price.CacheRead, CacheWrite: price.CacheWrite}}}, true
+		Models: []store.AIModel{{ID: model, Input: price.Input, Output: price.Output, CacheRead: price.CacheRead, CacheWrite: price.CacheWrite, CacheWrite1h: price.CacheWrite1h, Tiers: price.Tiers}}}, true
 }
 
 func modelsOf(ps []store.AIProvider, own bool) []ChatModel {
@@ -67,12 +68,9 @@ func modelsOf(ps []store.AIProvider, own bool) []ChatModel {
 			continue
 		}
 		for _, m := range p.Models {
-			cost := ai.Price{Input: m.Input, Output: m.Output, CacheRead: m.CacheRead, CacheWrite: m.CacheWrite}
-			c := m.ChargeOf()
-			charge := ai.Price{Input: c.Input, Output: c.Output, CacheRead: c.CacheRead, CacheWrite: c.CacheWrite}
+			charge := m.ChargeOf()
 			cm := ChatModel{Ref: p.ID + "/" + m.ID, ProviderID: p.ID, Provider: p.Name, Model: m.ID, Label: m.Label, Own: own,
-				Price: store.AIPrice{Input: charge.Input, Output: charge.Output, CacheRead: charge.CacheRead, CacheWrite: charge.CacheWrite},
-				cost:  cost, charge: charge, source: p}
+				Price: charge, cost: m.Cost(), charge: charge, source: p}
 			cm.Label = cm.name()
 			out = append(out, cm)
 		}
@@ -274,13 +272,12 @@ func validProvider(in AIProviderInput) error {
 			return invalid("validation.ai_model_id", nil, "every model needs its own id")
 		}
 		seen[id] = true
-		prices := []float64{m.Input, m.Output, m.CacheRead, m.CacheWrite}
-		if m.Charge != nil {
-			prices = append(prices, m.Charge.Input, m.Charge.Output, m.Charge.CacheRead, m.Charge.CacheWrite)
+		if err := validPrice(m.Cost()); err != nil {
+			return err
 		}
-		for _, p := range prices {
-			if p < 0 || p > 10_000 {
-				return invalid("validation.ai_model_price", nil, "prices must be between 0 and 10000 dollars per million tokens")
+		if m.Charge != nil {
+			if err := validPrice(*m.Charge); err != nil {
+				return err
 			}
 		}
 		if m.ChargePercent != nil && (*m.ChargePercent < -100 || *m.ChargePercent > 1000) {
@@ -289,6 +286,31 @@ func validProvider(in AIProviderInput) error {
 	}
 	if len(in.Models) > 100 {
 		return invalid("validation.ai_model_id", nil, "at most 100 models")
+	}
+	return nil
+}
+
+// maxTiers is the most price tiers a model may have.
+const maxTiers = 10
+
+// validPrice checks a price and its tiers (ADR-0099).
+func validPrice(p store.AIPrice) error {
+	prices := []float64{p.Input, p.Output, p.CacheRead, p.CacheWrite, p.CacheWrite1h}
+	seen := map[int64]bool{}
+	for _, t := range p.Tiers {
+		if t.MinInput < 1 || t.MinInput > 1_000_000_000 || seen[t.MinInput] {
+			return invalid("validation.ai_model_tier", nil, "every price tier needs its own number of input tokens (1 to 10^9)")
+		}
+		seen[t.MinInput] = true
+		prices = append(prices, t.Input, t.Output, t.CacheRead, t.CacheWrite, t.CacheWrite1h)
+	}
+	if len(p.Tiers) > maxTiers {
+		return invalid("validation.ai_model_tier", nil, "at most %d price tiers", maxTiers)
+	}
+	for _, v := range prices {
+		if v < 0 || v > 10_000 || math.IsNaN(v) {
+			return invalid("validation.ai_model_price", nil, "prices must be between 0 and 10000 dollars per million tokens")
+		}
 	}
 	return nil
 }

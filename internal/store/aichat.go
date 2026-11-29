@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	"github.com/phoedox/phoedox/internal/ai"
 )
 
 // AIChat is a conversation of one user with the AI in a project (ADR-0066).
@@ -55,6 +57,7 @@ type AIUsage struct {
 	OutputTokens int64
 	CacheRead    int64
 	CacheWrite   int64
+	CacheWrite1h int64 // cache writes that last one hour
 	CostMicros   int64 // what the provider charges, US dollars × 10⁶
 	ChargeMicros int64 // what counts against budgets (in-app price)
 	// ListMicros is the in-app price before an organization's own prices.
@@ -201,9 +204,9 @@ func (d *DB) AIProposals(ctx context.Context, chatID string) (map[string]AIPropo
 
 // AddAIUsage writes one entry of the usage ledger.
 func (d *DB) AddAIUsage(ctx context.Context, u AIUsage) error {
-	_, err := d.Exec(ctx, `INSERT INTO ai_usage (id, tenant_id, org_id, user_id, project_id, chat_id, provider_id, own_key, model, input_tokens, output_tokens, cache_read, cache_write, cost_micros, charge_micros, list_micros, credit_micros, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		u.ID, TenantOf(ctx), u.OrgID, u.UserID, u.ProjectID, u.ChatID, u.ProviderID, u.OwnKey, u.Model, u.InputTokens, u.OutputTokens, u.CacheRead, u.CacheWrite, u.CostMicros, u.ChargeMicros, u.ListMicros, u.CreditMicros, u.CreatedAt)
+	_, err := d.Exec(ctx, `INSERT INTO ai_usage (id, tenant_id, org_id, user_id, project_id, chat_id, provider_id, own_key, model, input_tokens, output_tokens, cache_read, cache_write, cache_write_1h, cost_micros, charge_micros, list_micros, credit_micros, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.ID, TenantOf(ctx), u.OrgID, u.UserID, u.ProjectID, u.ChatID, u.ProviderID, u.OwnKey, u.Model, u.InputTokens, u.OutputTokens, u.CacheRead, u.CacheWrite, u.CacheWrite1h, u.CostMicros, u.ChargeMicros, u.ListMicros, u.CreditMicros, u.CreatedAt)
 	return err
 }
 
@@ -247,39 +250,48 @@ func (d *DB) AIChargedTotalSince(ctx context.Context, since time.Time) (int64, e
 // million tokens (0 = free, e.g. a local model): what the provider charges,
 // and optionally an own price in Phoedox (Charge, nil = the provider's).
 type AIModel struct {
-	ID         string   `json:"id"`
-	Label      string   `json:"label,omitempty"`
-	Input      float64  `json:"input"`
-	Output     float64  `json:"output"`
-	CacheRead  float64  `json:"cacheRead"`
-	CacheWrite float64  `json:"cacheWrite"`
-	Charge     *AIPrice `json:"charge,omitempty"`
+	ID           string        `json:"id"`
+	Label        string        `json:"label,omitempty"`
+	Input        float64       `json:"input"`
+	Output       float64       `json:"output"`
+	CacheRead    float64       `json:"cacheRead"`
+	CacheWrite   float64       `json:"cacheWrite"`
+	CacheWrite1h float64       `json:"cacheWrite1h,omitempty"`
+	Tiers        []AIPriceTier `json:"tiers,omitempty"`
+	Charge       *AIPrice      `json:"charge,omitempty"`
 	// ChargePercent sets the own price as a markup on the provider's cost
 	// (20 = cost + 20 %, -10 = 10 % below); it replaces Charge when set.
 	ChargePercent *float64 `json:"chargePercent,omitempty"`
 }
 
+// Cost is what the provider charges for the model.
+func (m AIModel) Cost() AIPrice {
+	return AIPrice{Input: m.Input, Output: m.Output, CacheRead: m.CacheRead, CacheWrite: m.CacheWrite, CacheWrite1h: m.CacheWrite1h, Tiers: m.Tiers}
+}
+
+// SetCost replaces what the provider charges.
+func (m *AIModel) SetCost(p AIPrice) {
+	m.Input, m.Output, m.CacheRead, m.CacheWrite, m.CacheWrite1h, m.Tiers = p.Input, p.Output, p.CacheRead, p.CacheWrite, p.CacheWrite1h, p.Tiers
+}
+
 // ChargeOf is the price Phoedox charges for a model: the markup on the
-// cost, the own prices, or the cost itself.
+// cost (tiers included), the own prices, or the cost itself.
 func (m AIModel) ChargeOf() AIPrice {
-	cost := AIPrice{Input: m.Input, Output: m.Output, CacheRead: m.CacheRead, CacheWrite: m.CacheWrite}
 	switch {
 	case m.ChargePercent != nil:
-		f := 1 + *m.ChargePercent/100
-		return AIPrice{Input: cost.Input * f, Output: cost.Output * f, CacheRead: cost.CacheRead * f, CacheWrite: cost.CacheWrite * f}
+		return m.Cost().Scale(1 + *m.ChargePercent/100)
 	case m.Charge != nil:
 		return *m.Charge
 	}
-	return cost
+	return m.Cost()
 }
 
-// AIPrice is a price in US dollars per million tokens.
-type AIPrice struct {
-	Input      float64 `json:"input"`
-	Output     float64 `json:"output"`
-	CacheRead  float64 `json:"cacheRead"`
-	CacheWrite float64 `json:"cacheWrite"`
-}
+// AIPrice is a price in US dollars per million tokens, with tiers by
+// input size (ADR-0099).
+type AIPrice = ai.Price
+
+// AIPriceTier is the price from a number of input tokens on.
+type AIPriceTier = ai.Tier
 
 // AIProvider is a model API set up by system admins (OrgID "") or an
 // organization (ADR-0067). APIKey is sealed and never leaves the server.

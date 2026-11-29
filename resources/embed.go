@@ -325,3 +325,10 @@ func WriteSkill(w io.Writer) error {
 	}
 	return z.Close()
 }
+
+//go:embed prices/ai-models.json
+var aiPrices []byte
+
+// AIPrices is the AI price list shipped with Phoedox (ADR-0099), kept with
+// `go run ./internal/ai/pricesgen`.
+func AIPrices() []byte { return aiPrices }

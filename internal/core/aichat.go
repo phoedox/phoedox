@@ -399,7 +399,7 @@ func (s *Service) RecordAIUsage(ctx context.Context, a Actor, cs ChatStatus, cha
 	}
 	_ = s.DB.AddAIUsage(ctx, store.AIUsage{ID: newID(), OrgID: cs.OrgID, UserID: a.User.ID, ProjectID: cs.ProjectID, ChatID: chatID,
 		ProviderID: m.ProviderID, OwnKey: m.Own, Model: u.Model,
-		InputTokens: u.Input, OutputTokens: u.Output, CacheRead: u.CacheRead, CacheWrite: u.CacheWrite, CostMicros: cost, ChargeMicros: charge, ListMicros: list,
+		InputTokens: u.Input, OutputTokens: u.Output, CacheRead: u.CacheRead, CacheWrite: u.CacheWrite, CacheWrite1h: u.CacheWrite1h, CostMicros: cost, ChargeMicros: charge, ListMicros: list,
 		CreditMicros: credit, CreatedAt: now})
 	s.warnBudgets(ctx, a, cs)
 	return charge

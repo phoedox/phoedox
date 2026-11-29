@@ -69,6 +69,7 @@ type AIUsageRow struct {
 	OutputTokens int64
 	CacheRead    int64
 	CacheWrite   int64
+	CacheWrite1h int64
 	ListMicros   int64
 	ChargeMicros int64
 	CreatedAt    Time
@@ -76,7 +77,7 @@ type AIUsageRow struct {
 
 // AIUsageRows lists an organization's ledger entries since a time.
 func (d *DB) AIUsageRows(ctx context.Context, orgID string, since time.Time) ([]AIUsageRow, error) {
-	rows, err := d.Query(ctx, `SELECT id, user_id, model, own_key, input_tokens, output_tokens, cache_read, cache_write, list_micros, charge_micros, created_at
+	rows, err := d.Query(ctx, `SELECT id, user_id, model, own_key, input_tokens, output_tokens, cache_read, cache_write, cache_write_1h, list_micros, charge_micros, created_at
 		FROM ai_usage WHERE org_id = ? AND created_at >= ? ORDER BY created_at`, orgID, Time{since})
 	if err != nil {
 		return nil, err
@@ -85,7 +86,7 @@ func (d *DB) AIUsageRows(ctx context.Context, orgID string, since time.Time) ([]
 	out := []AIUsageRow{}
 	for rows.Next() {
 		var r AIUsageRow
-		if err := rows.Scan(&r.ID, &r.UserID, &r.Model, &r.OwnKey, &r.InputTokens, &r.OutputTokens, &r.CacheRead, &r.CacheWrite, &r.ListMicros, &r.ChargeMicros, &r.CreatedAt); err != nil {
+		if err := rows.Scan(&r.ID, &r.UserID, &r.Model, &r.OwnKey, &r.InputTokens, &r.OutputTokens, &r.CacheRead, &r.CacheWrite, &r.CacheWrite1h, &r.ListMicros, &r.ChargeMicros, &r.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

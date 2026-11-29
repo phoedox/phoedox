@@ -149,7 +149,8 @@ func (p *Provider) Stream(ctx context.Context, req ai.Request, emit func(ai.Even
 	}
 	turn := ai.Turn{Message: raw, Stop: string(msg.StopReason), Usage: ai.Usage{
 		Model: string(params.Model), Input: msg.Usage.InputTokens, Output: msg.Usage.OutputTokens,
-		CacheRead: msg.Usage.CacheReadInputTokens, CacheWrite: msg.Usage.CacheCreationInputTokens,
+		CacheRead: msg.Usage.CacheReadInputTokens, CacheWrite: msg.Usage.CacheCreationInputTokens - msg.Usage.CacheCreation.Ephemeral1hInputTokens,
+		CacheWrite1h: msg.Usage.CacheCreation.Ephemeral1hInputTokens,
 	}}
 	for _, b := range msg.Content {
 		if tu, ok := b.AsAny().(sdk.ToolUseBlock); ok {

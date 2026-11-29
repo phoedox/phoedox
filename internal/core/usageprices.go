@@ -155,7 +155,7 @@ func validPrices(in OrgPriceInput) error {
 		return invalid("validation.price_percent", nil, "the percentage must be between -100 and 1000")
 	}
 	for m, p := range in.Models {
-		if strings.TrimSpace(m) == "" || p.Input < 0 || p.Output < 0 || p.CacheRead < 0 || p.CacheWrite < 0 || p.Input > 10_000 || p.Output > 10_000 {
+		if strings.TrimSpace(m) == "" || validPrice(p) != nil {
 			return invalid("validation.price_model", map[string]any{"model": m}, "invalid price for %q", m)
 		}
 	}
@@ -178,7 +178,7 @@ func orgCharge(p *store.OrgAIPrice, model string, u ai.Usage, list int64) int64 
 		return list
 	}
 	if mp, ok := p.Models[model]; ok {
-		return ai.CostMicros(u, ai.Price{Input: mp.Input, Output: mp.Output, CacheRead: mp.CacheRead, CacheWrite: mp.CacheWrite})
+		return ai.CostMicros(u, mp)
 	}
 	if p.Percent == 0 {
 		return list
@@ -187,7 +187,7 @@ func orgCharge(p *store.OrgAIPrice, model string, u ai.Usage, list int64) int64 
 }
 
 func rowUsage(r store.AIUsageRow) ai.Usage {
-	return ai.Usage{Model: r.Model, Input: r.InputTokens, Output: r.OutputTokens, CacheRead: r.CacheRead, CacheWrite: r.CacheWrite}
+	return ai.Usage{Model: r.Model, Input: r.InputTokens, Output: r.OutputTokens, CacheRead: r.CacheRead, CacheWrite: r.CacheWrite, CacheWrite1h: r.CacheWrite1h}
 }
 
 // chargeFor applies the organization's prices to a new call.

@@ -281,7 +281,7 @@ func (s *Service) BackgroundAsk(ctx context.Context, p store.Project, job string
 	charge := s.chargeFor(ctx, p.OrgID, m.Own, turn.Usage.Model, turn.Usage, list, now.Time)
 	_ = s.DB.AddAIUsage(ctx, store.AIUsage{ID: newID(), OrgID: p.OrgID, UserID: owner, ProjectID: p.ID, ChatID: bgChatID(job),
 		ProviderID: m.ProviderID, OwnKey: m.Own, Model: turn.Usage.Model, InputTokens: turn.Usage.Input, OutputTokens: turn.Usage.Output,
-		CacheRead: turn.Usage.CacheRead, CacheWrite: turn.Usage.CacheWrite, CostMicros: cost, ChargeMicros: charge, ListMicros: list, CreatedAt: now})
+		CacheRead: turn.Usage.CacheRead, CacheWrite: turn.Usage.CacheWrite, CacheWrite1h: turn.Usage.CacheWrite1h, CostMicros: cost, ChargeMicros: charge, ListMicros: list, CreatedAt: now})
 	s.warnBackground(ctx, p)
 	var text strings.Builder
 	for _, part := range ai.Parts(turn.Message) {

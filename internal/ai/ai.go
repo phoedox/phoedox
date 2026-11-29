@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -41,7 +42,9 @@ type Usage struct {
 	Input      int64
 	Output     int64
 	CacheRead  int64
-	CacheWrite int64
+	CacheWrite int64 // cache writes that last 5 minutes
+	// CacheWrite1h counts cache writes that last one hour.
+	CacheWrite1h int64
 }
 
 // Message is a stored message and the model that wrote it ("" for the
@@ -108,18 +111,85 @@ const (
 // ErrNotConfigured means no provider is set up on this instance.
 var ErrNotConfigured = errors.New("ai: no provider configured")
 
-// Price is the cost of a model in US dollars per million tokens.
+// Price is the cost of a model in US dollars per million tokens (ADR-0099).
 type Price struct {
-	Input, Output, CacheRead, CacheWrite float64
+	Input      float64 `json:"input"`
+	Output     float64 `json:"output"`
+	CacheRead  float64 `json:"cacheRead"`
+	CacheWrite float64 `json:"cacheWrite"` // cache writes that last 5 minutes
+	// CacheWrite1h is the price of cache writes that last one hour; 0 means
+	// twice the input price (Anthropic's rule).
+	CacheWrite1h float64 `json:"cacheWrite1h,omitempty"`
+	// Tiers are other prices from a number of input tokens on, e.g. for
+	// calls with more than 100,000 input tokens.
+	Tiers []Tier `json:"tiers,omitempty"`
 }
 
-// Prices of known models (USD per million tokens); cache writes cost 1.25×
-// the input price (5-minute cache).
-var Prices = map[string]Price{
-	"claude-opus-5-5":   {Input: 4, Output: 20, CacheRead: 0.20, CacheWrite: 5},
-	"claude-sonnet-5-5": {Input: 2, Output: 10, CacheRead: 0.10, CacheWrite: 2.5},
-	"claude-haiku-5-5":  {Input: 0.10, Output: 0.50, CacheRead: 0.01, CacheWrite: 0.125},
+// Tier is the price of calls with at least MinInput input tokens (input,
+// cache reads and cache writes together).
+type Tier struct {
+	MinInput     int64   `json:"minInput"`
+	Input        float64 `json:"input"`
+	Output       float64 `json:"output"`
+	CacheRead    float64 `json:"cacheRead"`
+	CacheWrite   float64 `json:"cacheWrite"`
+	CacheWrite1h float64 `json:"cacheWrite1h,omitempty"`
 }
+
+// At is the flat price of a call with the given input tokens: the tier
+// with the highest MinInput the call reaches, else the base price.
+func (p Price) At(input int64) Price {
+	best := -1
+	for i, t := range p.Tiers {
+		if input >= t.MinInput && (best < 0 || t.MinInput > p.Tiers[best].MinInput) {
+			best = i
+		}
+	}
+	if best < 0 {
+		return Price{Input: p.Input, Output: p.Output, CacheRead: p.CacheRead, CacheWrite: p.CacheWrite, CacheWrite1h: p.CacheWrite1h}
+	}
+	t := p.Tiers[best]
+	return Price{Input: t.Input, Output: t.Output, CacheRead: t.CacheRead, CacheWrite: t.CacheWrite, CacheWrite1h: t.CacheWrite1h}
+}
+
+// Scale multiplies every price (base and tiers) by f, rounded to 10⁻⁹
+// dollars per million tokens (1.1 × 2 is 2.2, not 2.2000000000000002).
+func (p Price) Scale(f float64) Price {
+	m := func(v float64) float64 { return math.Round(v*f*1e9) / 1e9 }
+	out := Price{Input: m(p.Input), Output: m(p.Output), CacheRead: m(p.CacheRead), CacheWrite: m(p.CacheWrite), CacheWrite1h: m(p.CacheWrite1h)}
+	for _, t := range p.Tiers {
+		out.Tiers = append(out.Tiers, Tier{MinInput: t.MinInput, Input: m(t.Input), Output: m(t.Output), CacheRead: m(t.CacheRead), CacheWrite: m(t.CacheWrite), CacheWrite1h: m(t.CacheWrite1h)})
+	}
+	return out
+}
+
+// Equal tells whether two prices are the same (tiers in any order).
+func (p Price) Equal(q Price) bool {
+	flat := func(x Price) [5]float64 {
+		return [5]float64{x.Input, x.Output, x.CacheRead, x.CacheWrite, x.CacheWrite1h}
+	}
+	if flat(p) != flat(q) || len(p.Tiers) != len(q.Tiers) {
+		return false
+	}
+	for _, t := range p.Tiers {
+		if !slices.Contains(q.Tiers, t) {
+			return false
+		}
+	}
+	return true
+}
+
+// Prices of known models (USD per million tokens), from the price list
+// shipped with Phoedox (resources/prices/ai-models.json).
+var Prices = func() map[string]Price {
+	out := map[string]Price{}
+	for _, m := range PriceList().Models {
+		if _, ok := out[m.ID]; !ok {
+			out[m.ID] = m.Price
+		}
+	}
+	return out
+}()
 
 // PriceOf returns the price of a model; unknown models cost like the most
 // expensive known one, so budgets never run over.
@@ -133,11 +203,22 @@ func PriceOf(model string, override *Price) Price {
 	return Prices["claude-opus-5-5"]
 }
 
+// InputTokens are all input tokens of a call (they choose the price tier).
+func (u Usage) InputTokens() int64 {
+	return u.Input + u.CacheRead + u.CacheWrite + u.CacheWrite1h
+}
+
 // CostMicros returns the cost of a call in US dollars × 10⁶ (a price in
 // dollars per million tokens is micro-dollars per token).
 func CostMicros(u Usage, p Price) int64 {
-	c := float64(u.Input)*p.Input + float64(u.Output)*p.Output + float64(u.CacheRead)*p.CacheRead + float64(u.CacheWrite)*p.CacheWrite
-	return int64(math.Ceil(c))
+	q := p.At(u.InputTokens())
+	w1h := q.CacheWrite1h
+	if w1h == 0 {
+		w1h = 2 * q.Input
+	}
+	c := float64(u.Input)*q.Input + float64(u.Output)*q.Output + float64(u.CacheRead)*q.CacheRead + float64(u.CacheWrite)*q.CacheWrite + float64(u.CacheWrite1h)*w1h
+	// Round away float noise before rounding up to whole micro-dollars.
+	return int64(math.Ceil(math.Round(c*1e3) / 1e3))
 }
 
 // StripReasoning removes reasoning blocks (thinking) from an assistant
