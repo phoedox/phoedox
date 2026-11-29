@@ -234,6 +234,7 @@ func (s *Service) model(ctx context.Context, projectID string) (Model, error) {
 		}
 		m.Kinds = append(m.Kinds, pk)
 	}
+	s.crossRelations(ctx, projectID, &m)
 	if rules, err := s.DB.KindRules(ctx, projectID); err == nil {
 		for i := range m.Kinds {
 			if raw, ok := rules[m.Kinds[i].ID]; ok {

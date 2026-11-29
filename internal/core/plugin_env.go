@@ -210,8 +210,16 @@ func (e *pluginEnv) GraphApply(ctx context.Context, ops plugins.Ops, allow func(
 			if err != nil {
 				return res, err
 			}
+			// A plugin links entries it may change, and links other entries
+			// to its own kinds (e.g. a step that satisfies a requirement).
 			if !allow(src.Kind) {
-				return res, fmt.Errorf("%w: graph:write:%s", plugins.ErrDenied, src.Kind)
+				dst, err := e.s.DB.GetEntity(ctx, e.p.ID, to)
+				if err != nil {
+					return res, err
+				}
+				if !allow(dst.Kind) {
+					return res, fmt.Errorf("%w: graph:write:%s", plugins.ErrDenied, src.Kind)
+				}
 			}
 			in := EdgeInput{From: from, Rel: o.Rel, To: to, Attrs: o.Attrs}
 			var r EntityResult

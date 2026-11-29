@@ -648,3 +648,38 @@ func TestPluginDocTypes(t *testing.T) {
 		t.Fatalf("changes need the plugin: %v", err)
 	}
 }
+
+// Plugin relations may start at kinds the plugin does not own ("*" or other
+// kinds), e.g. anything satisfies a requirement.
+func TestPluginCrossRelations(t *testing.T) {
+	ctx := context.Background()
+	s, owner, _, _, priv := pluginSetup(t)
+	admin := owner
+	admin.User.IsAdmin = true
+	m := strings.Replace(plugintest.Manifest, `{ "id": "powers", "from": ["ups"], "to": ["*"] }`,
+		`{ "id": "powers", "from": ["ups"], "to": ["*"] }, { "id": "backed_by", "from": ["*"], "to": ["ups"] }, { "id": "fed_by", "from": ["server"], "to": ["ups"] }`, 1)
+	data := plugintest.Package(t, m)
+	if _, err := s.InstallPlugin(ctx, admin, data, signed(t, priv, data), "upload"); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := s.CreateProject(ctx, owner, ProjectInput{Name: "Haus"})
+	for _, e := range []EntityInput{{Kind: "server", Slug: "nas", Name: "NAS"}, {Kind: "router", Slug: "fritz", Name: "Router"}} {
+		if _, err := s.UpsertEntity(ctx, owner, p.Slug, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.SetProjectPlugin(ctx, owner, p.Slug, "de.example.ups", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UpsertEntity(ctx, owner, p.Slug, EntityInput{Kind: "ups", Slug: "usv", Name: "USV", Attrs: map[string]any{"kapazitaet": 900}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, in := range []EdgeInput{{From: "nas", Rel: "backed_by", To: "usv"}, {From: "fritz", Rel: "backed_by", To: "usv"}, {From: "nas", Rel: "fed_by", To: "usv"}} {
+		if _, err := s.Link(ctx, owner, p.Slug, in); err != nil {
+			t.Fatalf("%+v: %v", in, err)
+		}
+	}
+	if _, err := s.Link(ctx, owner, p.Slug, EdgeInput{From: "fritz", Rel: "fed_by", To: "usv"}); invalidKey(err) != "validation.rel_not_allowed" {
+		t.Fatalf("fed_by only from servers: %v", err)
+	}
+}

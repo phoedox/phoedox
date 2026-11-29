@@ -1276,6 +1276,38 @@ func (s *Service) pluginKinds(ctx context.Context, projectID string) []Kind {
 	return out
 }
 
+// crossRelations adds plugin relations that start at kinds the plugin does
+// not own: other plugins' kinds, core and project kinds, or every kind
+// ("*"), e.g. anything satisfies a requirement.
+func (s *Service) crossRelations(ctx context.Context, projectID string, m *Model) {
+	list, err := s.activePlugins(ctx, projectID)
+	if err != nil {
+		return
+	}
+	for _, ap := range list {
+		own := map[string]bool{}
+		for _, kd := range ap.pkg.Manifest.Contributes.Kinds {
+			own[kd.ID] = true
+		}
+		for _, r := range ap.pkg.Manifest.Contributes.Relations {
+			for _, from := range r.From {
+				if own[from] {
+					continue
+				}
+				for i := range m.Kinds {
+					k := &m.Kinds[i]
+					if from != "*" && k.ID != from {
+						continue
+					}
+					if !slices.ContainsFunc(k.Relations, func(x Relation) bool { return x.Rel == r.ID }) {
+						k.Relations = append(k.Relations, Relation{Rel: r.ID, To: r.To})
+					}
+				}
+			}
+		}
+	}
+}
+
 // pascalIcon turns a Lucide name ("battery-charging") into the export name.
 func pascalIcon(name string) string {
 	if name == "" {
