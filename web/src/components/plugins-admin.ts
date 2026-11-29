@@ -17,6 +17,8 @@ export class PhxPluginsAdmin extends LitElement {
   static properties = {
     list: { state: true }, error: { state: true }, busy: { state: true }, catalog: { state: true }, catalogError: { state: true },
     collections: { state: true }, collection: { state: true },
+    q: { state: true }, cat: { state: true }, sort: { state: true }, hideInstalled: { state: true }, grouped: { state: true },
+    page: { state: true }, openId: { state: true }, groupsOpen: { state: true },
     confirming: { state: true }, logs: { state: true }, logsFor: { state: true }, removing: { state: true },
     request: { state: true }, requested: { state: true }, installedReq: { state: true }, ownProjects: { state: true },
   };
@@ -50,6 +52,49 @@ export class PhxPluginsAdmin extends LitElement {
     .upload { display: grid; gap: 8px; max-width: 560px; }
     .upload label { display: grid; gap: 4px; font-size: 14px; }
     textarea { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; }
+    /* Store: one compact list (ADR on the Roadmap card "Browse the store"). */
+    .updates { display: grid; gap: 8px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .updates header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .updates header b { flex: 1; }
+    .urow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+    .urow .t { flex: 1; min-width: 160px; }
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .tools .search { flex: 1 1 220px; min-width: 0; }
+    .tools select { width: auto; max-width: 100%; }
+    .tools label.tg { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; white-space: nowrap; }
+    .tools label.tg input { width: auto; margin: 0; }
+    .count { margin-left: auto; font: 12.5px var(--font-mono); color: var(--muted); }
+    .slist { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+    .srow { display: grid; grid-template-columns: 30px minmax(0, 190px) minmax(0, 150px) minmax(0, 1fr) auto 20px; gap: 12px; align-items: center;
+      padding: 8px 12px; border-top: 1px solid var(--line); cursor: pointer; }
+    .slist > .srow:first-child { border-top: 0; }
+    @media (hover: hover) and (pointer: fine) { .srow:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); } }
+    .srow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .srow .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .srow .nm small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+    .srow .cat { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .srow .sum { font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .srow .chev { color: var(--muted); transition: transform var(--dur-fast) var(--ease-out); }
+    .srow[aria-expanded="true"] .chev { transform: rotate(90deg); }
+    .srow .act button { padding: 3px 10px; font-size: 13px; }
+    .sexp { display: grid; gap: 10px; padding: 6px 14px 14px 54px; background: color-mix(in srgb, var(--surface2) 45%, var(--surface)); font-size: 14px; }
+    .sexp p { margin: 0; }
+    .meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--muted); }
+    .meta span { display: inline-flex; gap: 4px; align-items: center; }
+    .slist.grp .srow { grid-template-columns: 30px minmax(0, 190px) minmax(0, 1fr) auto 20px; }
+    .slist.grp .srow .cat { display: none; }
+    .group { display: grid; gap: 6px; margin-bottom: 14px; }
+    .group h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: baseline; }
+    .group h3 span { font: 12.5px var(--font-mono); color: var(--muted); font-weight: 400; }
+    .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; font-size: 13.5px; }
+    .more { justify-self: start; }
+    @media (max-width: 760px) {
+      .srow, .slist.grp .srow { grid-template-columns: 30px minmax(0, 1fr) auto 20px; }
+      .srow .cat, .srow .sum { display: none; }
+      .sexp { padding-left: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .srow .chev { transition: none; } }
   `];
   list?: List;
   error = "";
@@ -59,6 +104,16 @@ export class PhxPluginsAdmin extends LitElement {
   collections: PluginCollection[] = [];
   /** The collection chosen as filter ("" = all). */
   collection = "";
+  /** Store list: search, category, sort, hide installed, group by category, page, expanded row. */
+  q = "";
+  cat = "";
+  sort: "name" | "rating" | "new" = "name";
+  hideInstalled = false;
+  grouped = false;
+  page = 0;
+  openId = "";
+  /** Categories whose group shows all plugins, not only the first ones. */
+  groupsOpen = new Set<string>();
   confirming = "";
   logs: PluginLog[] = [];
   logsFor = "";
@@ -73,6 +128,8 @@ export class PhxPluginsAdmin extends LitElement {
   async connectedCallback() {
     super.connectedCallback();
     await this.load();
+    // The catalog loads with the page: updates are shown on top.
+    if (this.list?.store && !this.request) void this.loadCatalog();
     if (this.request && this.list?.store) {
       await this.loadCatalog();
       this.requested = this.catalog?.find((c) => c.id === this.request) ?? null;
@@ -339,33 +396,119 @@ export class PhxPluginsAdmin extends LitElement {
     </article>`;
   }
 
-  /** The catalog, filtered and ordered by the chosen collection. */
+  /** The catalog, filtered by collection, search, category and "hide installed", then sorted. */
   private shown(): CatalogEntry[] {
     const all = this.catalog ?? [];
     const col = this.collections.find((c) => c.slug === this.collection);
-    if (!col) return all;
-    return col.plugins.map((id) => all.find((c) => c.id === id)).filter((c): c is CatalogEntry => !!c);
+    let list = col ? col.plugins.map((id) => all.find((c) => c.id === id)).filter((c): c is CatalogEntry => !!c) : all;
+    const q = this.q.trim().toLowerCase();
+    list = list.filter((c) => (!this.cat || (c.category ?? "other") === this.cat) && (!this.hideInstalled || c.installed !== c.version) &&
+      (!q || `${c.name} ${c.id} ${c.summary} ${c.author} ${categoryLabel(c.category)}`.toLowerCase().includes(q)));
+    if (col && this.sort === "name") return list; // a collection keeps its own order
+    const by = {
+      name: (a: CatalogEntry, b: CatalogEntry) => a.name.localeCompare(b.name, locale()),
+      rating: (a: CatalogEntry, b: CatalogEntry) => (b.rating ?? 0) - (a.rating ?? 0) || (b.ratings ?? 0) - (a.ratings ?? 0) || a.name.localeCompare(b.name, locale()),
+      new: (a: CatalogEntry, b: CatalogEntry) => (b.published ?? "").localeCompare(a.published ?? "") || a.name.localeCompare(b.name, locale()),
+    }[this.sort];
+    return [...list].sort(by);
   }
 
-  private entry(c: CatalogEntry) {
-    const upToDate = c.installed === c.version;
-    return html`<article class="plugin card">
-      <header>${pluginTile(c, 38)}
-        <div class="t"><h3>${c.name} <span class="muted" style="font-weight:400">${c.version}</span>
-            ${c.channel === "beta" ? html`<span class="chip" title=${t("plugins.beta_hint")}>${t("plugins.beta")}</span>` : ""}</h3>
-          <span class="muted" style="font-size:13px">${categoryLabel(c.category)} · ${c.author}${c.verified ? html` · ${icon("BadgeCheck", 12)} ${t("plugins.verified_author")}` : ""}
-            ${c.authorDomain ? html` · <span title=${t("plugins.domain_verified", { domain: c.authorDomain })}>${icon("Globe", 12)} ${c.authorDomain}</span>` : ""}
-            ${c.ratings ? html` · <span title=${t("plugins.rating", { avg: c.rating ?? 0, n: c.ratings })}>${icon("Star", 12)} ${(c.rating ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} (${c.ratings})</span>` : ""}</span>
-          ${c.summary ? html`<p class="muted" style="margin:4px 0 0;font-size:14px">${c.summary}</p>` : ""}</div>
-        ${upToDate ? html`<span class="chip good">${t("plugins.installed_chip")}</span>`
-          : html`<button ?disabled=${this.busy} @click=${() => (this.confirming = this.confirming === c.id ? "" : c.id)}>${icon("Download", 13)} ${t(c.installed ? "plugins.update_now" : "plugins.install")}</button>`}
-      </header>
-      ${c.recall ? html`<p class="warn">${icon("TriangleAlert", 14)} ${t("plugins.recall_warning")} ${c.recallNote ?? ""}</p>` : ""}
-      ${this.confirming === c.id ? html`<div class="warn soft" style="display:grid;gap:8px">
-        <b>${t("plugins.confirm_perms")}</b>${this.perms(c.permissions)}
-        <div><button ?disabled=${this.busy} @click=${() => this.install(c.id, c.version)}>${t("plugins.install_with_perms")}</button>
-          <button class="ghost" @click=${() => (this.confirming = "")}>${t("doc.cancel")}</button></div></div>` : ""}
-    </article>`;
+  private static readonly PAGE = 20;
+  private static readonly GROUP = 8;
+
+  private action(c: CatalogEntry) {
+    if (c.installed === c.version) return html`<span class="chip good">${icon("Check", 12)} ${t("plugins.installed_chip")}</span>`;
+    return html`<button class=${c.installed ? "ghost" : ""} ?disabled=${this.busy} @click=${(e: Event) => { e.stopPropagation(); this.openId = c.id; this.confirming = c.id; }}>
+      ${icon(c.installed ? "RefreshCw" : "Download", 13)} ${t(c.installed ? "plugins.update_now" : "plugins.install")}</button>`;
+  }
+
+  private toggleRow(c: CatalogEntry) {
+    this.openId = this.openId === c.id ? "" : c.id;
+    if (this.confirming && this.confirming !== this.openId) this.confirming = "";
+  }
+
+  private row(c: CatalogEntry) {
+    const open = this.openId === c.id;
+    return html`<div class="srow" role="button" tabindex="0" aria-expanded=${open ? "true" : "false"} @click=${() => this.toggleRow(c)}
+        @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.toggleRow(c); } }}>
+        ${pluginTile(c, 30)}
+        <span class="nm">${c.name} <small>${c.version}${c.channel === "beta" ? ` · ${t("plugins.beta")}` : ""}</small></span>
+        <span class="cat">${categoryLabel(c.category)}</span>
+        <span class="sum">${c.summary ?? ""}</span>
+        <span class="act">${this.action(c)}</span>
+        <span class="chev">${icon("ChevronRight", 15)}</span>
+      </div>
+      ${open ? html`<div class="sexp">
+        <div class="meta"><span>${c.author}</span>${c.verified ? html`<span>${icon("BadgeCheck", 12)} ${t("plugins.verified_author")}</span>` : ""}
+          ${c.authorDomain ? html`<span title=${t("plugins.domain_verified", { domain: c.authorDomain })}>${icon("Globe", 12)} ${c.authorDomain}</span>` : ""}
+          ${c.ratings ? html`<span title=${t("plugins.rating", { avg: c.rating ?? 0, n: c.ratings })}>${icon("Star", 12)} ${(c.rating ?? 0).toLocaleString(locale(), { maximumFractionDigits: 1 })} (${c.ratings})</span>` : ""}
+          ${c.published ? html`<span>${t("plugins.published", { date: formatDate(c.published) })}</span>` : ""}
+          ${c.installed && c.installed !== c.version ? html`<span class="chip">${t("plugins.installed_version", { version: c.installed })}</span>` : ""}</div>
+        ${c.summary ? html`<p>${c.summary}</p>` : ""}
+        ${c.recall ? html`<p class="warn">${icon("TriangleAlert", 14)} ${t("plugins.recall_warning")} ${c.recallNote ?? ""}</p>` : ""}
+        ${this.confirming === c.id ? html`<div class="warn soft" style="display:grid;gap:8px">
+            <b>${t("plugins.confirm_perms")}</b>${this.perms(c.permissions)}
+            <div><button ?disabled=${this.busy} @click=${() => this.install(c.id, c.version)}>${t("plugins.install_with_perms")}</button>
+              <button class="ghost" @click=${() => (this.confirming = "")}>${t("doc.cancel")}</button></div></div>`
+          : html`<div><b style="font-size:13px">${t("plugins.perms_title")}</b>${this.perms(c.permissions)}</div>`}
+      </div>` : ""}`;
+  }
+
+  /** Installed plugins with a newer version in the store. */
+  private updatesBlock() {
+    const ups = (this.catalog ?? []).filter((c) => c.installed && c.installed !== c.version);
+    if (!ups.length) return "";
+    return html`<section class="updates" aria-label=${t("plugins.updates_title", { n: ups.length })}>
+      <header>${icon("CircleArrowUp", 16)}<b>${t("plugins.updates_title", { n: ups.length })}</b></header>
+      ${ups.map((c) => html`<div class="urow">${pluginTile(c, 26)}<span class="t"><b>${c.name}</b> <code>${c.installed} → ${c.version}</code></span>
+        <button class="ghost" @click=${() => { this.openId = c.id; this.confirming = c.id; this.q = c.name; this.cat = ""; this.hideInstalled = false; this.page = 0; }}>${icon("RefreshCw", 13)} ${t("plugins.update_now")}</button></div>`)}
+    </section>`;
+  }
+
+  private storeList() {
+    const list = this.shown();
+    const total = (this.catalog ?? []).length;
+    const counts = new Map<string, number>();
+    for (const c of this.catalog ?? []) counts.set(c.category ?? "other", (counts.get(c.category ?? "other") ?? 0) + 1);
+    const cats = [...counts.keys()].sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b), locale()));
+    const set = (patch: Partial<this>) => { Object.assign(this, patch, { page: 0 }); };
+    const tools = html`<div class="tools">
+      <input class="search" type="search" .value=${this.q} placeholder=${t("plugins.search")} aria-label=${t("plugins.search")} @input=${(e: Event) => set({ q: (e.target as HTMLInputElement).value } as Partial<this>)}>
+      <select aria-label=${t("plugins.category")} @change=${(e: Event) => set({ cat: (e.target as HTMLSelectElement).value } as Partial<this>)}>
+        <option value="" ?selected=${!this.cat}>${t("plugins.all_categories", { n: total })}</option>
+        ${cats.map((k) => html`<option value=${k} ?selected=${this.cat === k}>${categoryLabel(k)} (${counts.get(k)})</option>`)}
+      </select>
+      <select aria-label=${t("plugins.sort")} @change=${(e: Event) => set({ sort: (e.target as HTMLSelectElement).value as "name" } as Partial<this>)}>
+        <option value="name" ?selected=${this.sort === "name"}>${t("plugins.sort_name")}</option>
+        <option value="rating" ?selected=${this.sort === "rating"}>${t("plugins.sort_rating")}</option>
+        <option value="new" ?selected=${this.sort === "new"}>${t("plugins.sort_new")}</option>
+      </select>
+      <label class="tg"><input type="checkbox" .checked=${this.hideInstalled} @change=${(e: Event) => set({ hideInstalled: (e.target as HTMLInputElement).checked } as Partial<this>)}> ${t("plugins.hide_installed")}</label>
+      <label class="tg"><input type="checkbox" .checked=${this.grouped} @change=${(e: Event) => set({ grouped: (e.target as HTMLInputElement).checked } as Partial<this>)}> ${t("plugins.group_by_category")}</label>
+      <span class="count">${t("plugins.shown", { n: list.length, total })}</span>
+    </div>`;
+    if (!list.length) return html`${tools}<p class="muted">${t(total ? "plugins.store_no_match" : "plugins.store_empty")}</p>`;
+    if (this.grouped) {
+      const groups = cats.map((k) => [k, list.filter((c) => (c.category ?? "other") === k)] as const).filter(([, l]) => l.length);
+      return html`${tools}${groups.map(([k, l]) => {
+        const all = this.groupsOpen.has(k);
+        const rows = all ? l : l.slice(0, PhxPluginsAdmin.GROUP);
+        return html`<section class="group"><h3>${categoryLabel(k)} <span>${l.length}</span></h3>
+          <div class="slist grp">${rows.map((c) => this.row(c))}</div>
+          ${l.length > rows.length ? html`<button class="ghost more" @click=${() => { this.groupsOpen = new Set([...this.groupsOpen, k]); }}>${t("plugins.show_all", { n: l.length })}</button>` : ""}</section>`;
+      })}`;
+    }
+    const pages = Math.max(1, Math.ceil(list.length / PhxPluginsAdmin.PAGE));
+    const page = Math.min(this.page, pages - 1);
+    const from = page * PhxPluginsAdmin.PAGE;
+    const rows = list.slice(from, from + PhxPluginsAdmin.PAGE);
+    return html`${tools}<div class="slist">${rows.map((c) => this.row(c))}</div>
+      ${pages > 1 ? html`<nav class="pager" aria-label=${t("plugins.pages")}>
+        <span class="muted">${t("plugins.range", { from: from + 1, to: from + rows.length, total: list.length })}</span>
+        <button class="ghost" ?disabled=${page === 0} @click=${() => (this.page = page - 1)} aria-label=${t("plugins.prev")}>${icon("ChevronLeft", 14)}</button>
+        <span>${page + 1} / ${pages}</span>
+        <button class="ghost" ?disabled=${page >= pages - 1} @click=${() => (this.page = page + 1)} aria-label=${t("plugins.next")}>${icon("ChevronRight", 14)}</button>
+      </nav>` : ""}`;
   }
 
   render() {
@@ -381,12 +524,12 @@ export class PhxPluginsAdmin extends LitElement {
         ${l.plugins.length ? l.plugins.map((p) => this.card(p)) : html`<p class="muted">${t("plugins.none")}</p>`}
         ${l.store ? html`<h2>${icon("Store", 16)} ${t("plugins.store")}</h2>
           ${this.catalog && this.collections.length ? html`<div class="row" role="group" aria-label=${t("plugins.collections")} style="margin-bottom:10px">
-            <button class="ghost" aria-pressed=${this.collection ? "false" : "true"} @click=${() => (this.collection = "")}>${t("plugins.all")}</button>
+            <button class="ghost" aria-pressed=${this.collection ? "false" : "true"} @click=${() => { this.collection = ""; this.page = 0; }}>${t("plugins.all")}</button>
             ${this.collections.map((col) => html`<button class="ghost" aria-pressed=${this.collection === col.slug ? "true" : "false"} title=${col.description}
-              @click=${() => (this.collection = col.slug)}>${col.title}</button>`)}</div>
+              @click=${() => { this.collection = col.slug; this.page = 0; }}>${col.title}</button>`)}</div>
             ${this.collection ? html`<p class="muted">${this.collections.find((col) => col.slug === this.collection)?.description ?? ""}</p>` : ""}` : ""}
-          ${this.catalog ? (this.shown().length ? this.shown().map((c) => this.entry(c)) : html`<p class="muted">${t("plugins.store_empty")}</p>`)
-            : html`<button class="ghost" @click=${this.loadCatalog}>${icon("Store", 14)} ${t("plugins.browse")}</button>`}
+          ${this.catalog ? html`${this.updatesBlock()}${this.storeList()}`
+            : this.catalogError ? html`<button class="ghost" @click=${this.loadCatalog}>${icon("Store", 14)} ${t("plugins.browse")}</button>` : html`<p class="muted">${t("app.loading")}</p>`}
           ${this.catalogError ? html`<p class="error">${this.catalogError}</p>` : ""}` : ""}
         <h2>${icon("Upload", 16)} ${t("plugins.upload")}</h2>
         <form class="upload" @submit=${this.upload}>

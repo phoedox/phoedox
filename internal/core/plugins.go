@@ -94,6 +94,8 @@ type CatalogEntry struct {
 	RecallNote  string          `json:"recallNote,omitempty"`
 	// Engines is the Phoedox version range of this version.
 	Engines string `json:"engines,omitempty"`
+	// Published is when the store approved this version (RFC 3339).
+	Published string `json:"published,omitempty"`
 	// Rating is the average of the store's ratings (1–5), Ratings their number.
 	Rating  float64 `json:"rating,omitempty"`
 	Ratings int     `json:"ratings,omitempty"`

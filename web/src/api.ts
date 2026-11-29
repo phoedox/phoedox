@@ -207,6 +207,8 @@ export interface CatalogEntry {
   rating?: number;
   ratings?: number;
   channel?: "stable" | "beta";
+  /** When the store approved this version (RFC 3339). */
+  published?: string;
   permissions: string[]; sha256: string; recall?: string; recallNote?: string; installed?: string;
 }
 /** Label and description of a plugin page or importer in another language. */
