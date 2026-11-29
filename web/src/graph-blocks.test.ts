@@ -1,38 +1,9 @@
 import { expect, test } from "bun:test";
 import { blockDef } from "./blocks";
 import { findRoom, parsePlanBlock, planDevices, planSVG } from "./blocks/floorplanblock";
-import { parseRack } from "./blocks/rackblock";
-import { buildTree, layoutTree, parseTree, treeSVG } from "./blocks/tree";
 import { normalizePlan } from "./floorplan";
 
-test("tree: source, building from hops, layout", () => {
-  expect(parseTree("root: @router\nrelation: uplink\ndirection: in\ndepth: 3").model).toEqual({ root: "router", relation: "uplink", direction: "in", depth: 3, title: "" });
-  expect(parseTree("@oma\nrelation: parent_of\nrichtung: out").model?.direction).toBe("out");
-  expect(parseTree("relation: x").problems[0].key).toBe("tree.err_root");
-  expect(parseTree("root: @a\ndirection: sideways").problems[0].key).toBe("tree.err_direction");
-  const e = (id: string, name: string) => ({ id, slug: id, name, kind: "device" });
-  const root = buildTree(e("r", "Router"), [
-    { entity: e("s1", "Switch Keller"), parent: "r" }, { entity: e("s2", "Switch Büro"), parent: "r" },
-    { entity: e("a", "NAS"), parent: "s1" }, { entity: e("b", "Drucker"), parent: "s2" }, { entity: e("c", "Laptop"), parent: "s2" },
-  ]);
-  expect(root.children.map((c) => c.name)).toEqual(["Switch Büro", "Switch Keller"]);
-  const { boxes } = layoutTree(root);
-  for (const a of boxes) for (const b of boxes) {
-    if (a === b) continue;
-    expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(false);
-  }
-  // Parents sit centred over their children.
-  const buero = boxes.find((b) => b.node.name === "Switch Büro")!;
-  const kids = boxes.filter((b) => b.parent === buero);
-  expect(buero.x).toBe((kids[0].x + kids[1].x) / 2);
-  expect(treeSVG(root, "haus", new Map([["a", { status: "down" }]]), true)).toContain('href="/p/haus/e/a"');
-});
-
-test("rack and floor plan sources", () => {
-  expect(parseRack("@rack-keller").model?.rack).toBe("rack-keller");
-  expect(parseRack("rack: rack-keller\ntitle: Keller").model).toEqual({ rack: "rack-keller", title: "Keller" });
-  expect(parseRack("").problems[0].key).toBe("rack.err_missing");
-  expect(parseRack("Rack im Keller").problems[0].key).toBe("rack.err_line");
+test("floor plan sources", () => {
   expect(parsePlanBlock("plan: erdgeschoss\nroom: Küche\ndevices: nein").model).toEqual({ plan: "erdgeschoss", room: "Küche", title: "", devices: false });
   expect(parsePlanBlock("erdgeschoss").model?.plan).toBe("erdgeschoss");
   expect(parsePlanBlock("room: Küche").problems[0].key).toBe("floorplan.err_plan");
@@ -49,7 +20,10 @@ test("rack and floor plan sources", () => {
   const svg = planSVG(plan, { room: kitchen, project: "haus", interactive: true, label: "Küche" });
   expect(svg).toContain('href="/p/haus/e/herd"');
   expect(svg).not.toContain("waschmaschine");
-  for (const k of ["tree", "rack", "floorplan"]) {
+  // tree and rack moved into the plugins com.phoedox.tree and com.phoedox.rack (ADR-0087).
+  expect(blockDef("tree")).toBeUndefined();
+  expect(blockDef("rack")).toBeUndefined();
+  for (const k of ["floorplan"]) {
     const d = blockDef(k)!;
     const { model } = d.parse(d.example);
     expect(model).toBeTruthy();

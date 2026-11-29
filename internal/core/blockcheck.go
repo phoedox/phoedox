@@ -393,33 +393,19 @@ func (s *Service) ValidateBlocks(ctx context.Context, a Actor, ref, docRef strin
 	return out, nil
 }
 
-// checkGraphBlocks warns about tree, rack and floor plan blocks that name
-// entries, floor plans or rooms the project does not have.
+// checkGraphBlocks warns about floor plan blocks that name floor plans or
+// rooms the project does not have (the tree and rack plugins warn about
+// missing entries themselves).
 func (s *Service) checkGraphBlocks(ctx context.Context, a Actor, ref, md string) []BlockProblem {
 	var out []BlockProblem
-	p, err := s.project(ctx, a, ref, store.RoleReader)
-	if err != nil {
+	if _, err := s.project(ctx, a, ref, store.RoleReader); err != nil {
 		return nil
 	}
 	warn := func(i int, b fencedBlock, f string, args ...any) {
 		out = append(out, BlockProblem{Kind: b.Lang, Block: i + 1, Line: b.Line + 1, Severity: "warning", Message: fmt.Sprintf(f, args...)})
 	}
-	entity := func(i int, b fencedBlock, slug string) {
-		if slug == "" {
-			return
-		}
-		if _, err := s.DB.GetEntity(ctx, p.ID, slug); err != nil {
-			warn(i, b, "there is no entry %q in this project", slug)
-		}
-	}
 	for i, b := range fencedBlocks(md) {
 		switch b.Lang {
-		case "tree":
-			t, _ := blocks.ParseTree([]byte(b.Body))
-			entity(i, b, t.Root)
-		case "rack":
-			r, _ := blocks.ParseRack([]byte(b.Body))
-			entity(i, b, r)
 		case "floorplan":
 			plan, room, _ := blocks.ParsePlan([]byte(b.Body))
 			if plan == "" {

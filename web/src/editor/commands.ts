@@ -54,8 +54,6 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: "chart", group: "blocks", icon: "ChartSpline", words: "chart diagramm graph kurve curve verlauf timeline zeitstrahl linie line balken bar plot daten data", run: "fence:chart" },
   { id: "beforeafter", group: "blocks", icon: "SquareSplitHorizontal", words: "vorher nachher before after vergleich foto bild slider renovierung", run: "fence:beforeafter" },
   { id: "annotate", group: "blocks", icon: "MapPinned", words: "bild markierungen annotate annotation foto nummern punkte sicherungskasten beschriften", run: "fence:annotate" },
-  { id: "tree", group: "blocks", icon: "ListTree", words: "baum tree stammbaum organigramm org chart hierarchie netz topologie family", run: "fence:tree" },
-  { id: "rack", group: "blocks", icon: "Server", words: "rack serverschrank schrank höheneinheiten units server 19 zoll", run: "fence:rack" },
   { id: "floorplan", group: "blocks", icon: "LandPlot", words: "grundriss floorplan raum room plan etage geräte devices", run: "fence:floorplan" },
   { id: "dbmodel", group: "blocks", icon: "Database", words: "datenbank database schema sql er tabelle table model modell", run: "fence:dbmodel" },
   { id: "status", group: "blocks", icon: "Activity", words: "status dashboard kacheln tiles monitoring überwachung zustand", run: "fence:status" },

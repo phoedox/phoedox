@@ -30,6 +30,8 @@ var movedBlocks = map[string]MovedBlock{
 	"poll":    {Plugin: "com.phoedox.poll", Label: "Poll"},
 	"quiz":    {Plugin: "com.phoedox.quiz", Label: "Quiz"},
 	"mindmap": {Plugin: "com.phoedox.mindmap", Label: "Mind map"},
+	"tree":    {Plugin: "com.phoedox.tree", Label: "Tree"},
+	"rack":    {Plugin: "com.phoedox.rack", Label: "Rack"},
 }
 
 // MissingPlugin tells a client which plugin a block needs.

@@ -97,8 +97,8 @@ whiteboards and published pages) – read the one you are about to write.
 | ```familytree | ancestors or descendants of a relative (plugin `com.phoedox.genealogy`) | `blocks/familytree.md` |
 | ```beforeafter | two photos with a slider | `blocks/beforeafter.md` |
 | ```annotate | a photo with numbered markers | `blocks/annotate.md` |
-| ```tree | a tree of entries along one relation | `blocks/tree.md` |
-| ```rack | a rack by height unit with its devices | `blocks/rack.md` |
+| ```tree | a tree of entries along one relation (plugin `com.phoedox.tree`) | `blocks/tree.md` |
+| ```rack | a rack by height unit with its devices (plugin `com.phoedox.rack`) | `blocks/rack.md` |
 | ```floorplan | a floor plan or one room of it | `blocks/floorplan.md` |
 
 **Blocks from plugins** (e.g. ```gantt schedules from `com.phoedox.gantt`): `get_project`

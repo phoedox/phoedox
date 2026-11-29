@@ -2,7 +2,5 @@
 import "./chart";
 import "./beforeafter";
 import "./annotate";
-import "./tree";
-import "./rackblock";
 import "./floorplanblock";
 export * from "./registry";

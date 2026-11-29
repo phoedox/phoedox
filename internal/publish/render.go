@@ -313,6 +313,14 @@ func (r fenceRenderer) render(w util.BufWriter, src []byte, n ast.Node, entering
 		_, _ = w.WriteString(mapList(text))
 	case "query":
 		// Live queries need the app; published pages leave them out.
+	case "tree", "rack":
+		// Moved into plugins (ADR-0087). Their entries stay private: the
+		// plugin draws what may be shown; without it the block is left out.
+		if r.links.PluginBlock != nil {
+			if svg := r.links.PluginBlock(lang, text); svg != "" {
+				r.trust(w, `<figure class="plugin-block">`+svg+`</figure>`)
+			}
+		}
 	default:
 		if lang != "" && r.links.PluginBlock != nil {
 			if svg := r.links.PluginBlock(lang, text); svg != "" {
