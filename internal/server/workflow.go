@@ -49,6 +49,30 @@ func (a *api) setFourEyes(w http.ResponseWriter, r *http.Request) {
 	respond(w, st, err)
 }
 
+func (a *api) folderRules(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.FolderRules(r.Context(), actorOf(r), chi.URLParam(r, "p"), r.URL.Query().Get("folder"))
+	respond(w, v, err)
+}
+
+func (a *api) setFolderRule(w http.ResponseWriter, r *http.Request) {
+	var in core.FolderRuleInput
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	if _, err := a.core.SetFolderRule(r.Context(), actorOf(r), chi.URLParam(r, "p"), in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	v, err := a.core.FolderRules(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.Folder)
+	respond(w, v, err)
+}
+
+func (a *api) deleteFolderRule(w http.ResponseWriter, r *http.Request) {
+	err := a.core.DeleteFolderRule(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "id"))
+	respond(w, map[string]bool{"ok": err == nil}, err)
+}
+
 func (a *api) requestReview(w http.ResponseWriter, r *http.Request) {
 	var in noteIn
 	if err := decode(r, &in); err != nil {

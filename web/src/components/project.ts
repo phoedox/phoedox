@@ -14,6 +14,8 @@ import { comboFor, comboLabel, onShortcut } from "../shortcuts";
 import { base } from "./shared";
 import "./import-dialog";
 import type { PhxImportDialog } from "./import-dialog";
+import "./folder-perms";
+import type { PhxFolderPerms } from "./folder-perms";
 import "./topology-view";
 import "./locations";
 import "./entity-table";
@@ -739,6 +741,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
         ${canEdit ? html`${item("FilePlus", t("ctx.new_page"), () => { this.closeCtx(); this.create(path, "type"); })}
           ${item("FolderPlus", t("ctx.new_folder"), () => { this.closeCtx(); this.create(path, "folder"); })}` : ""}
         ${path ? item(open ? "ChevronsDownUp" : "ChevronsUpDown", t(open ? "ctx.collapse" : "ctx.expand"), () => { this.closeCtx(true); this.toggleCategory(path); }) : ""}
+        ${path && currentProject.get()?.role === "owner" ? html`<hr>${item("FolderLock", t("ctx.folder_perms"), () => { this.closeCtx(); void this.renderRoot.querySelector<PhxFolderPerms>("phx-folder-perms")?.open(path); })}` : ""}
         ${canEdit && path ? html`<hr>${item("Pencil", t("ctx.rename_folder"), () => this.renameFolder(path))}
           ${currentProject.get()?.locales?.length ? item("Languages", t("ctx.folder_names"), () => void this.folderNames(path)) : ""}
           ${this.emptyFolder(path) ? html`<hr>${item("FolderMinus", t("ctx.delete_folder"), () => this.removeFolder(path), "danger")}` : ""}` : ""}`;
@@ -899,6 +902,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
         </div>
         <phx-create-dialog .project=${this.slug}></phx-create-dialog>
         <phx-import-dialog .project=${this.slug}></phx-import-dialog>
+        <phx-folder-perms .project=${currentProject.get()}></phx-folder-perms>
         ${this.ctxMenu()}
       </aside>
       <main>${this.routes.outlet()}</main>

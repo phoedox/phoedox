@@ -371,8 +371,9 @@ func (s *Service) copyTemplateProject(ctx context.Context, a Actor, dst store.Pr
 	if err != nil {
 		return
 	}
+	closed := s.closedFolder(ctx, src.ID)
 	for _, d := range docs {
-		if d.Restricted {
+		if d.Restricted || closed(d.Category) {
 			continue
 		}
 		in := DocumentInput{Type: d.Type, Title: d.Title, Category: d.Category, Slug: d.Slug}

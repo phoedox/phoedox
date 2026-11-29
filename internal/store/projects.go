@@ -84,12 +84,14 @@ func (d *DB) rankExpr() string {
 			AND (pl.projects = '' OR ',' || pl.projects || ',' LIKE '%,' || p.id || ',%')), 0),
 		CASE WHEN EXISTS (SELECT 1 FROM document_grants dg JOIN documents dd ON dd.id = dg.document_id
 			WHERE dd.project_id = p.id AND dd.deleted_at IS NULL
-			AND (dg.user_id = ? OR dg.group_id IN (SELECT group_id FROM group_members WHERE user_id = ?))) THEN 1 ELSE 0 END)`
+			AND (dg.user_id = ? OR dg.group_id IN (SELECT group_id FROM group_members WHERE user_id = ?))) THEN 1 ELSE 0 END,
+		CASE WHEN EXISTS (SELECT 1 FROM folder_grants fg WHERE fg.project_id = p.id AND fg.role <> 'none'
+			AND (fg.user_id = ? OR fg.group_id IN (SELECT group_id FROM group_members WHERE user_id = ?))) THEN 1 ELSE 0 END)`
 }
 
 func rankArgs(userID string) []any {
 	now := Now()
-	return []any{userID, now, userID, userID, userID, now, userID, userID}
+	return []any{userID, now, userID, userID, userID, now, userID, userID, userID, userID}
 }
 
 func scanProject(r interface{ Scan(...any) error }, withRole bool) (Project, error) {

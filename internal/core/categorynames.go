@@ -83,6 +83,10 @@ func (s *Service) RenameCategoryNames(ctx context.Context, a Actor, ref, from, t
 		}
 		s.event(ctx, a, "project.folder_renamed", p.ID, map[string]string{"from": from, "to": to})
 	}
+	// Folder rules follow the folder (ADR-0093).
+	if err := s.DB.MoveFolderGrants(ctx, p.ID, from, to); err != nil {
+		return err
+	}
 	if len(p.CategoryNames) == 0 {
 		return nil
 	}

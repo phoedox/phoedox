@@ -332,8 +332,9 @@ func (s *Service) SiteAt(ctx context.Context, p store.Publication, release *stor
 			return nil, err
 		}
 		pub := docs[:0]
+		closed := s.closedFolder(ctx, pr.ID)
 		for _, d := range docs {
-			if !d.Restricted && (len(p.Pages) == 0 || slices.Contains(p.Pages, d.ID)) {
+			if !d.Restricted && !closed(d.Category) && (len(p.Pages) == 0 || slices.Contains(p.Pages, d.ID)) {
 				pub = append(pub, d)
 			}
 		}

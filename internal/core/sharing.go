@@ -145,7 +145,7 @@ func (s *Service) CreateShareLink(ctx context.Context, a Actor, ref string, in S
 		if p, doc, err = s.docAccess(ctx, a, ref, in.Document, store.RoleEditor); err != nil {
 			return NewShareLink{}, err
 		}
-		if doc.Restricted && p.Role != store.RoleOwner {
+		if (doc.Restricted || s.closedFolder(ctx, p.ID)(doc.Category)) && p.Role != store.RoleOwner {
 			return NewShareLink{}, ErrForbidden
 		}
 		docID = doc.ID
@@ -243,8 +243,9 @@ func (s *Service) sharedDocs(ctx context.Context, l store.ShareLink) ([]store.Do
 		return nil, err
 	}
 	out := ds[:0]
+	closed := s.closedFolder(ctx, l.ProjectID)
 	for _, d := range ds {
-		if !d.Restricted {
+		if !d.Restricted && !closed(d.Category) {
 			out = append(out, d)
 		}
 	}

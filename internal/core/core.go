@@ -280,6 +280,18 @@ func (s *Service) docRole(ctx context.Context, a Actor, p store.Project, doc sto
 	if doc.Restricted || base == store.RoleDoc {
 		base = ""
 	}
+	if !doc.Restricted {
+		// Folder rules (ADR-0093) refine the project role for the folder's pages.
+		rules, err := s.folderRules(ctx, a, p)
+		if err != nil {
+			return "", err
+		}
+		if p.Role == store.RoleDoc {
+			base = folderRole(rules, doc.Category, "")
+		} else {
+			base = folderRole(rules, doc.Category, base)
+		}
+	}
 	return maxRole(base, grants[doc.ID]), nil
 }
 
@@ -316,11 +328,31 @@ func (s *Service) docFilter(ctx context.Context, a Actor, p store.Project) (func
 	if err != nil {
 		return nil, err
 	}
+	rules, err := s.folderRules(ctx, a, p)
+	if err != nil {
+		return nil, err
+	}
+	var cats map[string]string
+	if len(rules) > 0 {
+		if cats, err = s.DB.DocCategories(ctx, p.ID); err != nil {
+			return nil, err
+		}
+	}
 	return func(id string, restricted bool) bool {
 		if grants[id] != "" {
 			return true
 		}
-		return p.Role != store.RoleDoc && !restricted
+		if restricted {
+			return false
+		}
+		base := ""
+		if p.Role != store.RoleDoc {
+			base = p.Role
+		}
+		if len(rules) > 0 {
+			base = folderRole(rules, cats[id], base)
+		}
+		return base != ""
 	}, nil
 }
 

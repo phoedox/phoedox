@@ -457,6 +457,9 @@ func (s *Service) CreateDocument(ctx context.Context, a Actor, ref string, in Do
 	if err != nil {
 		return DocResult{}, err
 	}
+	if err := s.folderEditable(ctx, a, p, in.Category); err != nil {
+		return DocResult{}, err
+	}
 	in.Title = strings.TrimSpace(in.Title)
 	if in.Title == "" {
 		return DocResult{}, invalid("validation.title_required", nil, "title is required")
@@ -577,6 +580,16 @@ func (s *Service) UpdateDocument(ctx context.Context, a Actor, ref, docRef strin
 	p, cur, err := s.docAccess(ctx, a, ref, docRef, store.RoleEditor)
 	if err != nil {
 		return DocResult{}, err
+	}
+	if patch.Category != nil && strings.Trim(*patch.Category, "/ ") != cur.Category {
+		// Moving a page needs edit rights in the target folder (ADR-0093).
+		pp, err := s.project(ctx, a, ref, store.RoleDoc)
+		if err != nil {
+			return DocResult{}, err
+		}
+		if err := s.folderEditable(ctx, a, pp, *patch.Category); err != nil {
+			return DocResult{}, err
+		}
 	}
 	if err := s.resolveEdits(ctx, cur, &patch); err != nil {
 		return DocResult{}, err
