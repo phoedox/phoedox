@@ -79,16 +79,21 @@ export interface Project {
   categoryNames?: Record<string, Record<string, string>>;
   /** Folders created without pages (empty folders); folders with pages come from the pages. */
   folders?: string[];
-  /** owner | editor | reader | doc (only single documents shared) */
+  /** owner | editor | reader | visitor (public project, not a member, ADR-0100) | doc (only single documents shared) */
   role: string;
+  /** private | org | public (ADR-0100); maxVisibility is the organization's cap. */
+  visibility?: string; maxVisibility?: string;
   /** Rights only from being a system admin, not from a membership. */
   adminAccess?: boolean;
   orgId?: string; orgName?: string;
 }
-export interface Org { id: string; slug: string; name: string; usageType: "commercial" | "noncommercial"; aiEnabled: boolean; quotaMb: number; createdAt: string; role?: "admin" | "member"; discoveryOff?: boolean; appDomainAllowed?: boolean }
+export interface Org { id: string; slug: string; name: string; usageType: "commercial" | "noncommercial"; aiEnabled: boolean; quotaMb: number; createdAt: string; role?: "admin" | "member"; discoveryOff?: boolean; appDomainAllowed?: boolean; maxVisibility?: "public" | "org" }
 export interface OrgMember { userId: string; email: string; name: string; role: string }
 export interface Group { id: string; orgId: string; name: string; oidcGroup: string; members: OrgMember[] }
 export interface OrgDetail extends Org { members: OrgMember[]; groups: Group[] }
+/** Who can read a project (ADR-0100). */
+export interface VisibilityView { visibility: string; effective: string; choices: string[]; capped?: boolean; publicOff?: boolean }
+
 export interface Member { userId: string; email: string; name: string; role: string; expiresAt: string | null; customRole?: string; customRoleName?: string }
 export interface ProjectGroup { groupId: string; name: string; role: string; customRole?: string; customRoleName?: string }
 export interface DocGrant { id: string; userId?: string; groupId?: string; name: string; email?: string; role: "reader" | "editor"; createdAt: string }

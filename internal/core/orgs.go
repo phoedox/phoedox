@@ -20,8 +20,11 @@ type OrgInput struct {
 	// AppDomainAllowed allows the app on an own domain (system admins).
 	AppDomainAllowed *bool `json:"appDomainAllowed,omitempty"`
 	// DiscoveryOff forbids network discovery in all projects (org admins).
-	DiscoveryOff *bool  `json:"discoveryOff,omitempty"`
-	AdminEmail   string `json:"adminEmail,omitempty"` // first admin when creating (default: creator)
+	DiscoveryOff *bool `json:"discoveryOff,omitempty"`
+	// MaxVisibility caps project visibility (org admins, ADR-0100): public,
+	// or org (public projects are then readable by all members only).
+	MaxVisibility *string `json:"maxVisibility,omitempty"`
+	AdminEmail    string  `json:"adminEmail,omitempty"` // first admin when creating (default: creator)
 	// AI chat (ADR-0066): switch and budgets in cents per month; a negative
 	// budget goes back to the default. AIChatCap is for system admins.
 	AIChat           *bool `json:"aiChat,omitempty"`
@@ -188,6 +191,12 @@ func (s *Service) UpdateOrg(ctx context.Context, a Actor, ref string, in OrgInpu
 	}
 	if in.DiscoveryOff != nil {
 		o.DiscoveryOff = *in.DiscoveryOff
+	}
+	if in.MaxVisibility != nil {
+		if *in.MaxVisibility != store.VisibilityPublic && *in.MaxVisibility != store.VisibilityOrg {
+			return o, invalid("validation.max_visibility", nil, "the cap must be public or org")
+		}
+		o.MaxVisibility = *in.MaxVisibility
 	}
 	if in.QuotaMB != nil {
 		max := s.instanceQuotaMB(ctx)

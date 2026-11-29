@@ -440,7 +440,7 @@ export function settingsDialog(c: SettingsCtx): TemplateResult {
  * viewer's rights and comments land on the board; in share links the
  * sample data plays and there are no comments. */
 export class PhxProtoPlay extends LitElement {
-  static properties = { project: {}, doc: {}, board: { attribute: false }, version: { type: Number }, proto: {}, start: {}, token: {}, canComment: { type: Boolean } };
+  static properties = { project: {}, doc: {}, board: { attribute: false }, version: { type: Number }, proto: {}, start: {}, token: {}, canComment: { type: Boolean }, filesBase: {} };
   static styles = css`
     :host { position: fixed; inset: 0; z-index: 1000; display: block; background: var(--canvas, var(--bg)); }
     .root { position: absolute; inset: 0; outline: none; }
@@ -454,6 +454,8 @@ export class PhxProtoPlay extends LitElement {
   proto = "";
   start = "";
   token = "";
+  /** Where files load from in the public view of a project (ADR-0100). */
+  filesBase = "";
   canComment = false;
   private ctl?: PlayerController;
   private data: Record<string, unknown[]> = {};
@@ -479,13 +481,13 @@ export class PhxProtoPlay extends LitElement {
     this.ctl = globalThis.PhxProto.mount(root, this.model(), {
       start: this.start || undefined,
       onClose: () => this.dispatchEvent(new CustomEvent("close")),
-      fileURL: (id) => (this.token ? `/api/v1/shared/${this.token}/files/${encodeURIComponent(id)}` : `/api/v1/files/${encodeURIComponent(id)}`),
-      onComment: this.canComment && !this.token
+      fileURL: (id) => (this.filesBase ? `${this.filesBase}/${encodeURIComponent(id)}` : this.token ? `/api/v1/shared/${this.token}/files/${encodeURIComponent(id)}` : `/api/v1/files/${encodeURIComponent(id)}`),
+      onComment: this.canComment && !this.token && !this.filesBase
         ? (c) => api<WBComment>("POST", `/projects/${this.project}/documents/${this.doc}/whiteboard/comments`, c)
         : undefined,
     });
     root.focus();
-    if (!this.token && this.project) {
+    if (!this.token && !this.filesBase && this.project) {
       void api<Record<string, unknown[]>>("GET", `/projects/${this.project}/documents/${this.doc}/prototypes/${encodeURIComponent(this.proto)}/data`)
         .then((d) => { this.data = d ?? this.data; this.ctl?.update(this.model()); }).catch(() => {});
     }

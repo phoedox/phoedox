@@ -51,6 +51,22 @@ func (s *Service) folderRules(ctx context.Context, a Actor, p store.Project) (ma
 	if a.User.ID == "" {
 		return nil, nil
 	}
+	if p.Role == store.RoleVisitor {
+		// Visitors are not in the project: folders closed for everyone stay
+		// closed, other rules do not raise them (ADR-0100).
+		closed, err := s.DB.ClosedFolders(ctx, p.ID)
+		if err != nil || len(closed) == 0 {
+			return nil, err
+		}
+		rules := map[string]string{}
+		for f, c := range closed {
+			rules[f] = store.RoleVisitor
+			if c {
+				rules[f] = "none"
+			}
+		}
+		return rules, nil
+	}
 	return s.DB.FolderRules(ctx, p.ID, a.User.ID, p.Role != store.RoleDoc)
 }
 

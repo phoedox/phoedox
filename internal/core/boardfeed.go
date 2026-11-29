@@ -69,7 +69,7 @@ type ProjectChange struct {
 
 // WatchProject subscribes to changes of a project the actor can read.
 func (s *Service) WatchProject(ctx context.Context, a Actor, ref string) (<-chan ProjectChange, func(), error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -87,7 +87,7 @@ func (s *Service) projectChanged(a Actor, project, kind, subject string) {
 // WatchBoard subscribes to changes of a board the actor can read. Call the
 // returned function to stop.
 func (s *Service) WatchBoard(ctx context.Context, a Actor, ref, boardRef string) (<-chan BoardChange, func(), error) {
-	_, doc, err := s.boardAccess(ctx, a, ref, boardRef, store.RoleReader)
+	_, doc, err := s.boardAccess(ctx, a, ref, boardRef, store.RoleVisitor)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -32,7 +32,7 @@ type TreeNode struct {
 
 // SoftwareTree returns what runs on an entry, as a tree.
 func (s *Service) SoftwareTree(ctx context.Context, a Actor, ref, entRef string) (TreeNode, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return TreeNode{}, err
 	}

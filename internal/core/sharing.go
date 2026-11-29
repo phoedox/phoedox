@@ -231,25 +231,80 @@ func (s *Service) shareLink(ctx context.Context, token string) (store.ShareLink,
 // sharedDocs are the documents a link opens: its document, or all
 // unrestricted documents of the project.
 func (s *Service) sharedDocs(ctx context.Context, l store.ShareLink) ([]store.Document, error) {
-	if l.DocumentID != "" {
-		d, err := s.DB.GetDocument(ctx, l.ProjectID, l.DocumentID)
+	return s.openDocs(ctx, l.ProjectID, l.DocumentID)
+}
+
+// openDocs are the documents shown outside the project (share links and
+// public projects): one document, or all unrestricted documents outside
+// folders closed for everyone.
+func (s *Service) openDocs(ctx context.Context, projectID, documentID string) ([]store.Document, error) {
+	if documentID != "" {
+		d, err := s.DB.GetDocument(ctx, projectID, documentID)
 		if err != nil {
 			return nil, err
 		}
 		return []store.Document{d}, nil
 	}
-	ds, err := s.DB.ListDocuments(ctx, l.ProjectID, store.DocFilter{})
+	ds, err := s.DB.ListDocuments(ctx, projectID, store.DocFilter{})
 	if err != nil {
 		return nil, err
 	}
 	out := ds[:0]
-	closed := s.closedFolder(ctx, l.ProjectID)
+	closed := s.closedFolder(ctx, projectID)
 	for _, d := range ds {
 		if !d.Restricted && !closed(d.Category) {
 			out = append(out, d)
 		}
 	}
 	return out, nil
+}
+
+// openDocument returns one of the open documents with content.
+func (s *Service) openDocument(ctx context.Context, projectID, documentID, docRef string) (store.Document, error) {
+	docs, err := s.openDocs(ctx, projectID, documentID)
+	if err != nil {
+		return store.Document{}, err
+	}
+	for _, d := range docs {
+		if d.ID == docRef || d.Slug == docRef {
+			full, err := s.DB.GetDocument(ctx, projectID, d.ID)
+			full.CreatedBy = ""
+			return full, err
+		}
+	}
+	return store.Document{}, ErrNotFound
+}
+
+// openDocFile serves a file attached to one of the open documents.
+func (s *Service) openDocFile(ctx context.Context, projectID, documentID, id string, preview bool) (FileContent, error) {
+	f, err := s.DB.GetFile(ctx, id)
+	if err != nil || f.ProjectID != projectID || f.DocumentID == "" {
+		return FileContent{}, ErrNotFound
+	}
+	docs, err := s.openDocs(ctx, projectID, documentID)
+	if err != nil {
+		return FileContent{}, err
+	}
+	ok := false
+	for _, d := range docs {
+		ok = ok || d.ID == f.DocumentID
+	}
+	if !ok || s.Blobs == nil {
+		return FileContent{}, ErrNotFound
+	}
+	out := FileContent{File: f, Mime: f.Mime, SHA256: f.SHA256}
+	if preview {
+		if f.ThumbSHA256 == "" {
+			return out, ErrNotFound
+		}
+		out.SHA256, out.Mime = f.ThumbSHA256, ""
+	}
+	rc, err := s.Blobs.Open(ctx, out.SHA256)
+	if errors.Is(err, blob.ErrNotFound) {
+		return out, ErrNotFound
+	}
+	out.Reader = rc
+	return out, err
 }
 
 // Shared opens a share link (no account needed).
@@ -279,18 +334,7 @@ func (s *Service) SharedDocument(ctx context.Context, token, docRef string) (sto
 	if err != nil {
 		return store.Document{}, err
 	}
-	docs, err := s.sharedDocs(ctx, l)
-	if err != nil {
-		return store.Document{}, err
-	}
-	for _, d := range docs {
-		if d.ID == docRef || d.Slug == docRef {
-			full, err := s.DB.GetDocument(ctx, l.ProjectID, d.ID)
-			full.CreatedBy = ""
-			return full, err
-		}
-	}
-	return store.Document{}, ErrNotFound
+	return s.openDocument(ctx, l.ProjectID, l.DocumentID, docRef)
 }
 
 // SharedFile serves a file attached to a document of the share link.
@@ -299,32 +343,5 @@ func (s *Service) SharedFile(ctx context.Context, token, id string, preview bool
 	if err != nil {
 		return FileContent{}, err
 	}
-	f, err := s.DB.GetFile(ctx, id)
-	if err != nil || f.ProjectID != l.ProjectID || f.DocumentID == "" {
-		return FileContent{}, ErrNotFound
-	}
-	docs, err := s.sharedDocs(ctx, l)
-	if err != nil {
-		return FileContent{}, err
-	}
-	ok := false
-	for _, d := range docs {
-		ok = ok || d.ID == f.DocumentID
-	}
-	if !ok || s.Blobs == nil {
-		return FileContent{}, ErrNotFound
-	}
-	out := FileContent{File: f, Mime: f.Mime, SHA256: f.SHA256}
-	if preview {
-		if f.ThumbSHA256 == "" {
-			return out, ErrNotFound
-		}
-		out.SHA256, out.Mime = f.ThumbSHA256, ""
-	}
-	rc, err := s.Blobs.Open(ctx, out.SHA256)
-	if errors.Is(err, blob.ErrNotFound) {
-		return out, ErrNotFound
-	}
-	out.Reader = rc
-	return out, err
+	return s.openDocFile(ctx, l.ProjectID, l.DocumentID, id, preview)
 }

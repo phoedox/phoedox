@@ -24,7 +24,7 @@ var locationOrder = map[string]int{"site": 0, "building": 1, "floor": 2, "room":
 // Locations returns the location hierarchy of a project; places without a
 // parent are roots (readers).
 func (s *Service) Locations(ctx context.Context, a Actor, ref string) ([]*LocationNode, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}

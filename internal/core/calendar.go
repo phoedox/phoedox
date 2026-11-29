@@ -167,7 +167,7 @@ func CalendarRange(from, to string, now time.Time) (time.Time, time.Time, error)
 
 // Calendar returns the events of a project in [from, to) (readers).
 func (s *Service) Calendar(ctx context.Context, a Actor, ref string, from, to time.Time, spec *CalendarSpec) (CalendarView, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return CalendarView{}, err
 	}

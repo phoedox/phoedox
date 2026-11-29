@@ -29,7 +29,7 @@ var networkKinds = []string{"device", "router", "repeater", "access_point", "swi
 
 // EntityContext returns the context pack of an entry as Markdown.
 func (s *Service) EntityContext(ctx context.Context, a Actor, ref, slug string) (string, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return "", err
 	}

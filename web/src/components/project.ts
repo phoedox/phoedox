@@ -305,7 +305,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
         const ai = await api<{ available: boolean; reason?: string }>("GET", `/projects/${this.slug}/ai/status`).catch(() => undefined);
         // Hidden where the chat is switched off; shown with a notice when a budget is used up.
         this.aiChat = !!ai && (ai.available || /budget$/.test(ai.reason ?? ""));
-        if (p.role !== "doc") void this.loadCounts();
+        if (p.role !== "doc" && p.role !== "visitor") void this.loadCounts();
       } catch {
         this.error = t("error.not_found");
       }
@@ -511,7 +511,8 @@ export class PhxProject extends SignalWatcher(LitElement) {
       <h1>${p.name}</h1>
       ${p.description ? html`<p class="muted">${p.description}</p>` : ""}
       <p class="row"><span class="chip">${t("project.documents", { count: this.docs.length })}</span>
-        ${p.aiWriteMode === "suggest" ? html`<span class="chip">${icon("Bot", 12)} ${t("project.suggest_hint")}</span>` : ""}</p>
+        ${p.aiWriteMode === "suggest" && p.role !== "visitor" ? html`<span class="chip">${icon("Bot", 12)} ${t("project.suggest_hint")}</span>` : ""}
+        ${p.role === "visitor" ? html`<span class="chip">${icon("Globe", 12)} ${t("visibility.visitor")}</span>` : ""}</p>
       ${this.docs.length === 0 ? html`<p class="muted">${t("project.empty")}</p>` : ""}
     </div>`;
   }
@@ -838,13 +839,16 @@ export class PhxProject extends SignalWatcher(LitElement) {
     const canEdit = ["editor", "owner"].includes(currentProject.get()?.role ?? "");
     // Only single pages are shared with this person: no project-wide views.
     const docOnly = currentProject.get()?.role === "doc";
+    // Visitors of a public project (ADR-0100) read; tools for members stay hidden.
+    const visitor = currentProject.get()?.role === "visitor";
+    const member = !docOnly && !visitor;
     const at = (r: string) => here === `/p/${this.slug}/${r}` || here.startsWith(`/p/${this.slug}/${r}/`);
     const { failing, gaps, pending, portals, newTopics } = this.counts;
     return html`
       <div class="mbar">
         <button class="ghost" aria-expanded=${this.menuOpen} aria-controls="nav" @click=${() => this.setMenu(!this.menuOpen)}>${icon("Menu", 16)} ${t("nav.menu")}</button>
         <span class="where">${this.where(here)}</span>
-        ${this.aiChat && !docOnly ? html`<button class="ghost chatbtn" aria-label=${t("ai_chat.title")} aria-pressed=${this.chatOpen ? "true" : "false"} @click=${() => this.setChat(!this.chatOpen)}>${icon("BotMessageSquare", 16)}</button>` : ""}
+        ${this.aiChat && member ? html`<button class="ghost chatbtn" aria-label=${t("ai_chat.title")} aria-pressed=${this.chatOpen ? "true" : "false"} @click=${() => this.setChat(!this.chatOpen)}>${icon("BotMessageSquare", 16)}</button>` : ""}
       </div>
       <div class=${this.menuOpen ? "scrim open" : "scrim"} @click=${() => this.setMenu(false, true)}></div>
       <button class="reopen" aria-controls="nav" aria-expanded="false" title=${`${t("nav.sidebar_show")}${comboFor("sidebar") ? ` (${comboLabel(comboFor("sidebar"))})` : ""}`}
@@ -860,11 +864,11 @@ export class PhxProject extends SignalWatcher(LitElement) {
               ${decisions ? html`<span class="num">${decisions}</span>` : ""}</a>`}
             ${docOnly || !hasFeature(proj, "graph") ? "" : html`<a href="/p/${this.slug}/graph" class=${this.inKnowledge(here) ? "on" : ""}>${icon("Waypoints", 15)} ${t("nav.graph")}</a>`}
             ${docOnly || !hasFeature(proj, "files") ? "" : html`<a href="/p/${this.slug}/files" class=${here === `/p/${this.slug}/files` ? "on" : ""}>${icon("Paperclip", 15)} ${t("nav.files")}</a>`}
-            ${docOnly ? "" : html`<a href="/p/${this.slug}/health" class=${at("health") || at("monitoring") || at("insights") ? "on" : ""}>${icon("HeartPulse", 15)} ${t("health.title")}
+            ${!member ? "" : html`<a href="/p/${this.slug}/health" class=${at("health") || at("monitoring") || at("insights") ? "on" : ""}>${icon("HeartPulse", 15)} ${t("health.title")}
               ${failing ? html`<span class="num bad" title=${t("health.failing", { count: failing })}>${failing}</span>` : gaps ? html`<span class="num" title=${t("health.gaps", { count: gaps })}>${gaps}</span>` : ""}</a>`}
             ${docOnly || !hasFeature(proj, "calendar") ? "" : html`<a href="/p/${this.slug}/calendar" class=${at("calendar") ? "on" : ""}>${icon("CalendarDays", 15)} ${t("cal.title")}</a>`}
-            ${docOnly || !hasFeature(proj, "household") ? "" : html`<a href="/p/${this.slug}/household" class=${at("household") ? "on" : ""}>${icon("House", 15)} ${t("house.title")}</a>`}
-            ${docOnly || !portals ? "" : html`<a href="/p/${this.slug}/feedback" class=${at("feedback") ? "on" : ""}>${icon("MessageSquareText", 15)} ${t("fb.nav")}
+            ${!member || !hasFeature(proj, "household") ? "" : html`<a href="/p/${this.slug}/household" class=${at("household") ? "on" : ""}>${icon("House", 15)} ${t("house.title")}</a>`}
+            ${!member || !portals ? "" : html`<a href="/p/${this.slug}/feedback" class=${at("feedback") ? "on" : ""}>${icon("MessageSquareText", 15)} ${t("fb.nav")}
               ${newTopics ? html`<span class="num" title=${t("fb.new_topics", { n: newTopics })}>${newTopics}</span>` : ""}</a>`}</div>
           ${this.tree(here, canEdit)}
         </div>
@@ -879,7 +883,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
               ${hasFeature(proj, "graph") || hasFeature(proj, "model") ? html`<a role="menuitem" href="/p/${this.slug}/new-entity" @click=${() => (this.newOpen = false)}>${icon("Plus", 15)} ${t("entity.new")}</a>` : ""}
             </div>` : ""}
           </div>` : ""}
-          ${docOnly ? "" : html`<div class="irow">
+          ${!member ? "" : html`<div class="irow">
             ${this.aiChat && !chatTab.get() ? html`<button class="ib" aria-pressed=${this.chatOpen ? "true" : "false"} title=${t("ai_chat.title")} aria-label=${t("ai_chat.title")}
               @click=${() => this.setChat(!this.chatOpen)}>${icon("BotMessageSquare", 16)}</button>` : ""}
             <a class=${at("suggestions") ? "ib on" : "ib"} href="/p/${this.slug}/suggestions" title=${pending ? t("nav.suggestions_n", { count: pending }) : t("nav.suggestions")}
@@ -906,9 +910,9 @@ export class PhxProject extends SignalWatcher(LitElement) {
         ${this.ctxMenu()}
       </aside>
       <main>${this.routes.outlet()}</main>
-      ${this.aiChat && !this.chatOpen && !docOnly && chatTab.get() ? html`<button class="chattab" aria-label=${t("ai_chat.open")} title=${t("ai_chat.open")}
+      ${this.aiChat && !this.chatOpen && member && chatTab.get() ? html`<button class="chattab" aria-label=${t("ai_chat.open")} title=${t("ai_chat.open")}
         @click=${() => this.setChat(true)}>${icon("BotMessageSquare", 16)}<span>${t("ai_chat.title")}</span></button>` : ""}
-      ${this.aiChat && this.chatOpen && !docOnly ? html`<phx-ai-chat .project=${this.slug} .doc=${this.openDoc(here)} @close=${() => this.setChat(false)}></phx-ai-chat>` : ""}
+      ${this.aiChat && this.chatOpen && member ? html`<phx-ai-chat .project=${this.slug} .doc=${this.openDoc(here)} @close=${() => this.setChat(false)}></phx-ai-chat>` : ""}
     `;
   }
 }

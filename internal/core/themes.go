@@ -494,7 +494,7 @@ func (s *Service) Themes(ctx context.Context, a Actor, projectRef string) (Theme
 		}
 	}
 	if projectRef != "" {
-		if p, err := s.project(ctx, a, projectRef, store.RoleReader); err == nil {
+		if p, err := s.project(ctx, a, projectRef, store.RoleVisitor); err == nil {
 			s.themesOf(ctx, "project", p.ID, p.Slug, p.Name, p.Role == store.RoleOwner, &out.Available)
 			out.ProjectTheme, _ = s.DB.ProjectThemeID(ctx, p.ID)
 		}
@@ -539,7 +539,7 @@ func (s *Service) effectiveTheme(ctx context.Context, a Actor, projectRef string
 func (s *Service) resolveTheme(ctx context.Context, a Actor, projectRef string, mine store.UserTheme) EffectiveTheme {
 	var proj *store.Project
 	if projectRef != "" {
-		if p, err := s.project(ctx, a, projectRef, store.RoleReader); err == nil {
+		if p, err := s.project(ctx, a, projectRef, store.RoleVisitor); err == nil {
 			proj = &p
 		}
 	}

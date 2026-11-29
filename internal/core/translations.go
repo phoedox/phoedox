@@ -196,7 +196,7 @@ func outdated(doc store.Document, t store.Translation) bool { return t.SourceVer
 // there is one (marked when the main language changed since), otherwise the
 // main language. An empty locale returns the main language.
 func (s *Service) LocalizedDocument(ctx context.Context, a Actor, ref, docRef, locale string) (store.Document, error) {
-	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleReader)
+	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return doc, err
 	}
@@ -237,7 +237,7 @@ type TranslationInfo struct {
 
 // Translation returns one translation with its text.
 func (s *Service) Translation(ctx context.Context, a Actor, ref, docRef, locale string) (TranslationInfo, error) {
-	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleReader)
+	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return TranslationInfo{}, err
 	}

@@ -61,6 +61,8 @@ type InstanceSettings struct {
 	PluginBeta bool `json:"pluginBeta"`
 	// Signup lets anyone register with a confirmed e-mail address (ADR-0057).
 	Signup bool `json:"signup"`
+	// PublicProjects lets project owners make projects public (ADR-0100).
+	PublicProjects bool `json:"publicProjects"`
 	// Vault is the external vault for environment secrets.
 	Vault VaultConfig `json:"vault"`
 	// AIChat holds switch and budgets of the AI chat (ADR-0066).
@@ -76,6 +78,7 @@ type SettingsPatch struct {
 	VulnCheck      *bool        `json:"vulnCheck,omitempty"`
 	PluginBeta     *bool        `json:"pluginBeta,omitempty"`
 	Signup         *bool        `json:"signup,omitempty"`
+	PublicProjects *bool        `json:"publicProjects,omitempty"`
 	VaultKind      *string      `json:"vaultKind,omitempty"`
 	VaultURL       *string      `json:"vaultUrl,omitempty"`
 	VaultToken     *string      `json:"vaultToken,omitempty"` // write-only
@@ -107,7 +110,7 @@ func (s *Service) settings(ctx context.Context) InstanceSettings {
 	tools := s.Preview.Available()
 	tools["virus_scan"] = s.Scanner != nil
 	vault, _ := s.vaultConfig(ctx)
-	return InstanceSettings{AIEnabled: s.AIEnabled(ctx), QuotaProjectMB: s.instanceQuotaMB(ctx), VulnCheck: s.vulnCheckOn(ctx), PluginBeta: s.pluginChannel(ctx) == "beta", Signup: s.SignupOpen(ctx), Vault: vault, AIChat: s.aiChatSettings(ctx), Tools: tools}
+	return InstanceSettings{AIEnabled: s.AIEnabled(ctx), QuotaProjectMB: s.instanceQuotaMB(ctx), VulnCheck: s.vulnCheckOn(ctx), PluginBeta: s.pluginChannel(ctx) == "beta", Signup: s.SignupOpen(ctx), PublicProjects: s.publicProjectsOn(ctx), Vault: vault, AIChat: s.aiChatSettings(ctx), Tools: tools}
 }
 
 // Settings returns the instance settings (admins only).
@@ -146,6 +149,11 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, in SettingsPatch)
 	}
 	if in.Signup != nil {
 		if err := s.DB.SetSetting(ctx, settingSignup, strconv.FormatBool(*in.Signup), a.String()); err != nil {
+			return InstanceSettings{}, err
+		}
+	}
+	if in.PublicProjects != nil {
+		if err := s.DB.SetSetting(ctx, settingPublicProjects, strconv.FormatBool(*in.PublicProjects), a.String()); err != nil {
 			return InstanceSettings{}, err
 		}
 	}

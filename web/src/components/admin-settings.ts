@@ -11,7 +11,7 @@ import type { AIProvider } from "./ai-providers";
 import { toast } from "./toasts";
 
 interface AIChat { enabled: boolean; configured: boolean; defaultModel: string; orgBudget: number; userBudget: number; instanceCap: number; usedCents: number; chargedCents?: number; pricesHiddenPersonal?: boolean }
-interface Settings { aiChat: AIChat; aiEnabled: boolean; quotaProjectMb: number; vulnCheck: boolean; pluginBeta: boolean; signup: boolean; vault: { kind: string; url: string; connected: boolean }; tools?: Record<string, boolean> }
+interface Settings { aiChat: AIChat; aiEnabled: boolean; quotaProjectMb: number; vulnCheck: boolean; pluginBeta: boolean; signup: boolean; publicProjects: boolean; vault: { kind: string; url: string; connected: boolean }; tools?: Record<string, boolean> }
 
 /** Instance settings for system admins, one section per page of the
  * administration (ADR-0070): sign-up, ai, storage, security, plugins. */
@@ -106,7 +106,8 @@ export class PhxAdminSettings extends SignalWatcher(LitElement) {
     switch (this.section) {
       case "signup":
         return html`${pageHead(t("sx.admin.signup"), t("sx.admin.signup_text"))}
-          ${scard(t("sx.admin.signup_card"), "", srow(t("admin.signup"), t("admin.signup_hint"), sswitch(s.signup, t("admin.signup"), (on) => this.set({ signup: on }))))}
+          ${scard(t("sx.admin.signup_card"), "", html`${srow(t("admin.signup"), t("admin.signup_hint"), sswitch(s.signup, t("admin.signup"), (on) => this.set({ signup: on })))}
+            ${srow(t("admin.public_projects"), t("admin.public_projects_hint"), sswitch(s.publicProjects, t("admin.public_projects"), (on) => this.set({ publicProjects: on })))}`)}
           ${scard(t("sx.admin.mail"), t("sx.admin.mail_text"), html`<div class="body"><code class="mono">phx admin test-mail --email you@example.org</code></div>`)}`;
       case "ai":
         return html`${pageHead(t("sx.admin.ai"), t("sx.admin.ai_text"))}

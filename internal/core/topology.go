@@ -39,7 +39,7 @@ type Topology struct {
 // Topology returns the network plan of a project.
 func (s *Service) Topology(ctx context.Context, a Actor, ref string) (Topology, error) {
 	out := Topology{Nodes: []TopoNode{}, Edges: []TopoEdge{}}
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return out, err
 	}

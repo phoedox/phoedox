@@ -51,7 +51,7 @@ func (c ChangeSummary) Empty() bool {
 
 // Changes summarizes a project's changes since a time (readers).
 func (s *Service) Changes(ctx context.Context, a Actor, ref string, since time.Time) (ChangeSummary, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return ChangeSummary{}, err
 	}

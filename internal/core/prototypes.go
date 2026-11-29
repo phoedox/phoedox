@@ -389,7 +389,7 @@ func flatRow(m map[string]any) map[string]any {
 // rights: live sources from the project, sample rows where the live
 // source cannot be read.
 func (s *Service) PrototypeData(ctx context.Context, a Actor, ref, docRef, protoID string) (map[string][]map[string]any, error) {
-	p, _, wb, err := s.whiteboardDoc(ctx, a, ref, docRef, store.RoleReader)
+	p, _, wb, err := s.whiteboardDoc(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}
@@ -474,7 +474,7 @@ const MaxExportImages = 8 << 20
 // the player, the screens, the data as of now (live data with the
 // viewer's rights) and the images inline.
 func (s *Service) PrototypeHTML(ctx context.Context, a Actor, ref, docRef, protoID, lang string, imageBytes int) ([]byte, string, error) {
-	p, _, wb, err := s.whiteboardDoc(ctx, a, ref, docRef, store.RoleReader)
+	p, _, wb, err := s.whiteboardDoc(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return nil, "", err
 	}

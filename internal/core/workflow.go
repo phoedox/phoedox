@@ -17,7 +17,7 @@ import (
 
 // Approval returns whether a project requires approval (readers).
 func (s *Service) Approval(ctx context.Context, a Actor, ref string) (bool, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return false, err
 	}
@@ -55,7 +55,7 @@ type FourEyesState struct {
 
 // FourEyes returns the four-eyes setting (readers).
 func (s *Service) FourEyes(ctx context.Context, a Actor, ref string) (FourEyesState, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return FourEyesState{}, err
 	}
@@ -244,7 +244,7 @@ func (s *Service) pageRule(ctx context.Context, p store.Project, doc store.Docum
 
 // PageRules returns review date and required reading of a page (readers).
 func (s *Service) PageRules(ctx context.Context, a Actor, ref, docRef string) (PageRuleInfo, error) {
-	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleReader)
+	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return PageRuleInfo{}, err
 	}

@@ -42,18 +42,21 @@ type Org struct {
 	// AIRequests lets members ask for more AI usage.
 	AIRequests bool `json:"aiRequests"`
 	// AppDomainAllowed: a system admin allowed the app on an own domain.
-	AppDomainAllowed bool   `json:"appDomainAllowed"`
-	CreatedAt        Time   `json:"createdAt"`
-	Role             string `json:"role,omitempty"` // role of the requesting user
+	AppDomainAllowed bool `json:"appDomainAllowed"`
+	// MaxVisibility caps the visibility of the organization's projects
+	// (ADR-0100): public, or org (public means all members at most).
+	MaxVisibility string `json:"maxVisibility"`
+	CreatedAt     Time   `json:"createdAt"`
+	Role          string `json:"role,omitempty"` // role of the requesting user
 }
 
-const orgCols = `o.id, o.slug, o.name, o.usage_type, o.ai_enabled, o.quota_mb, o.ai_chat_enabled, o.ai_chat_budget_cents, o.ai_chat_cap_cents, o.ai_chat_user_budget_cents, o.ai_chat_model, o.discovery_off, o.ai_prices_hidden_admin, o.ai_prices_hidden, o.ai_included_tokens, o.ai_warn, o.ai_requests, o.created_at, o.app_domain_allowed`
+const orgCols = `o.id, o.slug, o.name, o.usage_type, o.ai_enabled, o.quota_mb, o.ai_chat_enabled, o.ai_chat_budget_cents, o.ai_chat_cap_cents, o.ai_chat_user_budget_cents, o.ai_chat_model, o.discovery_off, o.ai_prices_hidden_admin, o.ai_prices_hidden, o.ai_included_tokens, o.ai_warn, o.ai_requests, o.created_at, o.app_domain_allowed, o.max_visibility`
 
 func scanOrg(r interface{ Scan(...any) error }, withRole bool) (Org, error) {
 	var o Org
 	var role sql.NullString
 	var budget, cap, user sql.NullInt64
-	dest := []any{&o.ID, &o.Slug, &o.Name, &o.UsageType, &o.AIEnabled, &o.QuotaMB, &o.AIChat, &budget, &cap, &user, &o.AIChatModel, &o.DiscoveryOff, &o.PricesHiddenAdmin, &o.PricesHidden, &o.IncludedTokens, &o.Warn, &o.AIRequests, &o.CreatedAt, &o.AppDomainAllowed}
+	dest := []any{&o.ID, &o.Slug, &o.Name, &o.UsageType, &o.AIEnabled, &o.QuotaMB, &o.AIChat, &budget, &cap, &user, &o.AIChatModel, &o.DiscoveryOff, &o.PricesHiddenAdmin, &o.PricesHidden, &o.IncludedTokens, &o.Warn, &o.AIRequests, &o.CreatedAt, &o.AppDomainAllowed, &o.MaxVisibility}
 	if withRole {
 		dest = append(dest, &role)
 	}
@@ -92,7 +95,7 @@ func (d *DB) CreateOrg(ctx context.Context, o Org, adminID string) (Org, error) 
 		_, err := tx.Exec(ctx, `INSERT INTO org_members (org_id, user_id, tenant_id, role, created_at) VALUES (?, ?, ?, 'admin', ?)`, o.ID, adminID, TenantOf(ctx), o.CreatedAt)
 		return err
 	})
-	o.AIEnabled, o.AIChat, o.Role, o.Warn = true, true, OrgAdmin, "admins"
+	o.AIEnabled, o.AIChat, o.Role, o.Warn, o.MaxVisibility = true, true, OrgAdmin, "admins", VisibilityPublic
 	return o, err
 }
 
@@ -127,8 +130,8 @@ func (d *DB) ListOrgs(ctx context.Context, userID string, all bool) ([]Org, erro
 
 // UpdateOrg stores name, usage type, AI switch and quota.
 func (d *DB) UpdateOrg(ctx context.Context, o Org) error {
-	res, err := d.Exec(ctx, `UPDATE organizations SET name = ?, usage_type = ?, ai_enabled = ?, quota_mb = ?, ai_chat_enabled = ?, ai_chat_budget_cents = ?, ai_chat_cap_cents = ?, ai_chat_user_budget_cents = ?, ai_chat_model = ?, discovery_off = ?, ai_prices_hidden_admin = ?, ai_prices_hidden = ?, ai_included_tokens = ?, ai_warn = ?, ai_requests = ?, app_domain_allowed = ? WHERE id = ?`,
-		o.Name, o.UsageType, o.AIEnabled, o.QuotaMB, o.AIChat, intOrNull(o.AIChatBudget), intOrNull(o.AIChatCap), intOrNull(o.AIChatUserBudget), o.AIChatModel, o.DiscoveryOff, o.PricesHiddenAdmin, o.PricesHidden, o.IncludedTokens, orDefault(o.Warn, "admins"), o.AIRequests, o.AppDomainAllowed, o.ID)
+	res, err := d.Exec(ctx, `UPDATE organizations SET name = ?, usage_type = ?, ai_enabled = ?, quota_mb = ?, ai_chat_enabled = ?, ai_chat_budget_cents = ?, ai_chat_cap_cents = ?, ai_chat_user_budget_cents = ?, ai_chat_model = ?, discovery_off = ?, ai_prices_hidden_admin = ?, ai_prices_hidden = ?, ai_included_tokens = ?, ai_warn = ?, ai_requests = ?, app_domain_allowed = ?, max_visibility = ? WHERE id = ?`,
+		o.Name, o.UsageType, o.AIEnabled, o.QuotaMB, o.AIChat, intOrNull(o.AIChatBudget), intOrNull(o.AIChatCap), intOrNull(o.AIChatUserBudget), o.AIChatModel, o.DiscoveryOff, o.PricesHiddenAdmin, o.PricesHidden, o.IncludedTokens, orDefault(o.Warn, "admins"), o.AIRequests, o.AppDomainAllowed, orDefault(o.MaxVisibility, "public"), o.ID)
 	return affected(res, err)
 }
 

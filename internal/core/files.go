@@ -464,7 +464,7 @@ func (s *Service) fileIn(ctx context.Context, a Actor, ref, id, need string) (st
 	if err != nil {
 		return store.File{}, err
 	}
-	if a.Via == "mcp" && need != store.RoleReader {
+	if a.Via == "mcp" && rank[need] > rank[store.RoleReader] {
 		return store.File{}, ErrForbidden
 	}
 	f, err := s.DB.GetFile(ctx, id)
@@ -506,7 +506,7 @@ type FileText struct {
 
 // FileText returns the extracted text of a file (readers of the file).
 func (s *Service) FileText(ctx context.Context, a Actor, ref, id string) (FileText, error) {
-	f, err := s.fileIn(ctx, a, ref, id, store.RoleReader)
+	f, err := s.fileIn(ctx, a, ref, id, store.RoleVisitor)
 	if err != nil {
 		return FileText{}, err
 	}

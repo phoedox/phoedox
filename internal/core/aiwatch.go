@@ -45,7 +45,7 @@ var watchKinds = []string{"document.", "comment.", "whiteboard.comment", "decisi
 // only, if any. Without a cursor it returns the current one. With wait > 0
 // it waits up to that many seconds (at most 50) for the first change.
 func (s *Service) WaitForChanges(ctx context.Context, a Actor, ref string, docs []string, cursor int64, wait int) (Changes, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return Changes{}, err
 	}
@@ -123,7 +123,7 @@ func (s *Service) changesAfter(ctx context.Context, a Actor, p store.Project, id
 		it := ChangeItem{Cursor: e.ID, Kind: e.Kind, At: e.CreatedAt.UTC().Format(time.RFC3339)}
 		doc, ok := docs[docID]
 		if !ok {
-			if _, d, err := s.docAccess(ctx, a, p.Slug, docID, store.RoleReader); err == nil {
+			if _, d, err := s.docAccess(ctx, a, p.Slug, docID, store.RoleVisitor); err == nil {
 				doc = d
 			}
 			docs[docID] = doc

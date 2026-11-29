@@ -52,7 +52,7 @@ func (s *Service) glossaryOf(ctx context.Context, projectID string) []GlossaryEn
 
 // Glossary returns a project's glossary (readers).
 func (s *Service) Glossary(ctx context.Context, a Actor, ref string) ([]GlossaryEntry, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +193,7 @@ func (s *Service) GlossaryCheck(ctx context.Context, a Actor, ref, docRef, lang 
 // GlossaryForDocument returns the glossary terms that occur in a document
 // (for translating it).
 func (s *Service) GlossaryForDocument(ctx context.Context, a Actor, ref, docRef string) ([]GlossaryEntry, error) {
-	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleReader)
+	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}

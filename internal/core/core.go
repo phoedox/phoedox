@@ -211,7 +211,7 @@ func New(db *store.DB) *Service {
 	return s
 }
 
-var rank = map[string]int{store.RoleDoc: 0, store.RoleReader: 1, store.RoleEditor: 2, store.RoleOwner: 3}
+var rank = map[string]int{store.RoleDoc: 0, store.RoleVisitor: 1, store.RoleReader: 2, store.RoleEditor: 3, store.RoleOwner: 4}
 
 // project loads a project and checks that the actor has at least role need.
 // need may be store.RoleDoc for functions that also serve people who only
@@ -235,6 +235,9 @@ func (s *Service) project(ctx context.Context, a Actor, ref, need string) (store
 	if a.User.IsAdmin {
 		adminRole(&p)
 		return p, nil
+	}
+	if rank[p.Role] < rank[store.RoleVisitor] && s.openToVisitors(ctx, p) {
+		p.Role = store.RoleVisitor // public project (ADR-0100)
 	}
 	if p.Role == "" {
 		return p, ErrNotFound

@@ -493,7 +493,7 @@ func (s *Service) activePlugin(ctx context.Context, projectID, id string) (activ
 // ProjectPlugins lists the plugins a project can use. Owners see all
 // installed plugins with their settings; others see the enabled ones.
 func (s *Service) ProjectPlugins(ctx context.Context, a Actor, ref string) ([]ProjectPluginInfo, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}

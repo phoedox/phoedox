@@ -74,7 +74,7 @@ func (in *EntityInput) normalize() error {
 
 // Entities lists entities of a project.
 func (s *Service) Entities(ctx context.Context, a Actor, ref, kind string) ([]store.Entity, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +83,7 @@ func (s *Service) Entities(ctx context.Context, a Actor, ref, kind string) ([]st
 
 // Entity returns an entity with edges and mentioning documents.
 func (s *Service) Entity(ctx context.Context, a Actor, ref, entRef string) (EntityDetail, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return EntityDetail{}, err
 	}
@@ -253,7 +253,7 @@ func (s *Service) Unlink(ctx context.Context, a Actor, ref string, in EdgeInput)
 
 // Traverse follows edges from an entity up to depth (capped by MaxDepth).
 func (s *Service) Traverse(ctx context.Context, a Actor, ref, entRef, rel, dir string, depth int) ([]store.Hop, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}
@@ -363,7 +363,7 @@ func (s *Service) Search(ctx context.Context, a Actor, query, ref string, limit 
 				out = append(out, h)
 			}
 		default:
-			if rank[p.Role] >= rank[store.RoleReader] {
+			if rank[p.Role] >= rank[store.RoleVisitor] {
 				out = append(out, h)
 			}
 		}
@@ -379,7 +379,7 @@ type Graph struct {
 
 // ProjectGraph returns all entities and edges of a project.
 func (s *Service) ProjectGraph(ctx context.Context, a Actor, ref string) (Graph, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return Graph{}, err
 	}

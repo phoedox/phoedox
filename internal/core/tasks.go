@@ -218,7 +218,7 @@ func (s *Service) boardAccess(ctx context.Context, a Actor, ref, boardRef, need 
 	if doc.Type != store.DocBoard {
 		return p, doc, invalid("validation.not_a_board", nil, "this document is not a board")
 	}
-	if need != store.RoleReader && a.Via == "mcp" && p.AIWriteMode != AIDirect {
+	if rank[need] > rank[store.RoleReader] && a.Via == "mcp" && p.AIWriteMode != AIDirect {
 		// Tasks have no suggestions; AI clients change them only when allowed to write directly.
 		return p, doc, invalid("validation.ai_tasks_direct", nil, "AI clients change tasks only in projects where AI writes directly")
 	}
@@ -294,7 +294,7 @@ func (s *Service) Tasks(ctx context.Context, a Actor, ref string, boardRef, colu
 	var err error
 	if boardRef != "" {
 		var doc store.Document
-		if p, doc, err = s.boardAccess(ctx, a, ref, boardRef, store.RoleReader); err != nil {
+		if p, doc, err = s.boardAccess(ctx, a, ref, boardRef, store.RoleVisitor); err != nil {
 			return nil, err
 		}
 		f.BoardID = doc.ID

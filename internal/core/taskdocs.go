@@ -111,7 +111,7 @@ func (s *Service) withTaskExtras(ctx context.Context, a Actor, p store.Project, 
 // DocumentTasks lists the cards that link a document (cards on boards the
 // actor can see).
 func (s *Service) DocumentTasks(ctx context.Context, a Actor, ref, docRef string) ([]store.Task, error) {
-	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleReader)
+	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}

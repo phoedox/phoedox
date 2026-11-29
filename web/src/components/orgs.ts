@@ -145,7 +145,7 @@ export class PhxOrg extends SignalWatcher(LitElement) {
   private save(e: SubmitEvent) {
     e.preventDefault();
     const f = new FormData(e.target as HTMLFormElement);
-    const body: Record<string, unknown> = { name: f.get("name"), aiEnabled: f.get("ai") === "on", discoveryOff: f.get("discovery") !== "on", quotaMb: Number(f.get("quota") || 0) };
+    const body: Record<string, unknown> = { name: f.get("name"), aiEnabled: f.get("ai") === "on", discoveryOff: f.get("discovery") !== "on", maxVisibility: f.get("maxvis") === "org" ? "org" : "public", quotaMb: Number(f.get("quota") || 0) };
     if (currentUser.get()?.isAdmin) {
       body.usageType = f.get("usage");
       body.appDomainAllowed = f.get("appdomain") === "on";
@@ -217,6 +217,10 @@ export class PhxOrg extends SignalWatcher(LitElement) {
           <p class="muted" style="margin:0;font-size:13px">${t("orgs.ai_hint")}</p>
           <label class="switch"><input type="checkbox" name="discovery" .checked=${!o.discoveryOff}> ${t("orgs.discovery")}</label>
           <p class="muted" style="margin:0;font-size:13px">${t("orgs.discovery_hint")}</p>
+          <label class="field">${t("orgs.max_visibility")}<select name="maxvis">
+            <option value="public" ?selected=${o.maxVisibility !== "org"}>${t("orgs.max_visibility_public")}</option>
+            <option value="org" ?selected=${o.maxVisibility === "org"}>${t("orgs.max_visibility_org")}</option></select></label>
+          <p class="muted" style="margin:0;font-size:13px">${t("orgs.max_visibility_hint")}</p>
           <label class="field">${t("orgs.quota")}<input name="quota" type="number" min="0" .value=${String(o.quotaMb || "")} placeholder="∞" style="max-width:180px"></label>
           <div><button>${t("doc.save")}</button></div>
         </form>

@@ -165,6 +165,12 @@ instead of rebuilding them in pages:
 - **Wall display** (kiosk mode) for a page, and **voice questions** through Home
   Assistant Assist ("Where is the NAS?").
 - **Publishing** a project as a website, **share links**, sharing single pages.
+- **Who can read a project** (project settings → People): members only, everyone
+  in the organization, or **public** – everyone reads pages, decisions, boards and
+  entries at the project address, also without an account (organization admins can
+  limit public to their members). People outside the project are visitors: they
+  only read. Suggest it when someone wants to show documentation openly without
+  handing out links; warn that public pages must not hold internal details.
 - **AI chat** in a project (if the instance and organization offer it, with a
   monthly budget): working out a concept next to the page, live edits in the
   page's draft, and card proposals people confirm. Suggest it when someone wants

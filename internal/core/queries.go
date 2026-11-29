@@ -173,7 +173,7 @@ func (c Cond) matches(v any) bool {
 
 // RunQuery runs a query (readers).
 func (s *Service) RunQuery(ctx context.Context, a Actor, ref string, q GraphQuery) (QueryResult, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return QueryResult{}, err
 	}
@@ -372,7 +372,7 @@ func (s *Service) DeleteQuery(ctx context.Context, a Actor, ref, id string) erro
 
 // RunSavedQuery runs a saved query by slug or id (readers).
 func (s *Service) RunSavedQuery(ctx context.Context, a Actor, ref, queryRef string) (QueryResult, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return QueryResult{}, err
 	}

@@ -102,7 +102,7 @@ func (s *Service) whiteboardDoc(ctx context.Context, a Actor, ref, docRef, need 
 // form (rounded positions, bindings by id, frames with their content) and
 // the open comments with the element they point to.
 func (s *Service) WhiteboardView(ctx context.Context, a Actor, ref, docRef string) (WBView, error) {
-	_, doc, wb, err := s.whiteboardDoc(ctx, a, ref, docRef, store.RoleReader)
+	_, doc, wb, err := s.whiteboardDoc(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return WBView{}, err
 	}
@@ -766,7 +766,7 @@ type BoardPicture struct {
 // WhiteboardForPicture returns a board for a server-side picture
 // (whiteboard_screenshot) with loaders for its images and HTML screens.
 func (s *Service) WhiteboardForPicture(ctx context.Context, a Actor, ref, docRef string) (BoardPicture, error) {
-	p, doc, wb, err := s.whiteboardDoc(ctx, a, ref, docRef, store.RoleReader)
+	p, doc, wb, err := s.whiteboardDoc(ctx, a, ref, docRef, store.RoleVisitor)
 	if err != nil {
 		return BoardPicture{}, err
 	}

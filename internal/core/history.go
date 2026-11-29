@@ -208,7 +208,7 @@ func (s *Service) PurgeExpiredTrash(ctx context.Context, days int) {
 
 // Favorites returns project favorites and the actor's own ones.
 func (s *Service) Favorites(ctx context.Context, a Actor, ref string) ([]store.Favorite, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return nil, err
 	}

@@ -227,7 +227,7 @@ func (s *Service) entityMeta(ctx context.Context, p store.Project, e store.Entit
 
 // EntityMeta returns responsibility, review date and rule violations (readers).
 func (s *Service) EntityMeta(ctx context.Context, a Actor, ref, entRef string) (EntityMetaInfo, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return EntityMetaInfo{}, err
 	}

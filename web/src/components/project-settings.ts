@@ -24,6 +24,7 @@ import "./project-plugins";
 import "./data-model";
 import "./rules";
 import { toast } from "./toasts";
+import type { VisibilityView } from "../api";
 import { loadRoles, type CustomRole } from "./org-roles";
 import "./code-repos";
 import { contentLocales, languageName } from "../languages";
@@ -35,11 +36,17 @@ type EnvVar = { name: string; value?: string; secret: boolean; vaultRef?: string
 export class PhxProjectSettings extends LitElement {
   static properties = {
     project: {}, section: {}, p: { state: true }, members: { state: true }, customRoles: { state: true }, env: { state: true }, storage: { state: true }, error: { state: true },
-    deleting: { state: true }, groups: { state: true }, orgGroups: { state: true }, orgs: { state: true }, links: { state: true }, newLink: { state: true }, mainDraft: { state: true }, approval: { state: true }, fourEyes: { state: true },
+    deleting: { state: true }, groups: { state: true }, orgGroups: { state: true }, orgs: { state: true }, links: { state: true }, newLink: { state: true }, mainDraft: { state: true }, approval: { state: true }, fourEyes: { state: true }, vis: { state: true },
   };
   static styles = [base, storageStyles, settingsUI, css`
     :host { display: block; }
     .scard > .body > p:first-child { margin-top: 0; }
+    fieldset.vis { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+    label.radio { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+    label.radio:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    label.radio:has(input:disabled) { cursor: default; opacity: .6; }
+    label.radio input { width: auto; margin-top: 3px; }
+    label.radio small { display: block; font-size: 12.5px; margin-top: 2px; }
     .scard table { max-width: none; }
     .scard .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
     form.grid { display: grid; gap: 12px; max-width: 560px; }
@@ -80,6 +87,8 @@ export class PhxProjectSettings extends LitElement {
   approval = false;
   /** A second person publishes drafts and accepts AI suggestions (ADR-0093). */
   fourEyes: { enabled: boolean; available: boolean } = { enabled: false, available: false };
+  /** Who can read the project (ADR-0100). */
+  vis?: VisibilityView;
 
   async connectedCallback() {
     super.connectedCallback();
@@ -88,6 +97,7 @@ export class PhxProjectSettings extends LitElement {
     this.approval = (await api<{ enabled: boolean }>("GET", `/projects/${this.project}/approval`).catch(() => undefined))?.enabled ?? false;
     this.fourEyes = (await api<{ enabled: boolean; available: boolean }>("GET", `/projects/${this.project}/four-eyes`).catch(() => undefined)) ?? this.fourEyes;
     this.storage = await api<Storage>("GET", `/projects/${this.project}/storage`).catch(() => undefined);
+    this.vis = await api<VisibilityView>("GET", `/projects/${this.project}/visibility`).catch(() => undefined);
     await this.loadAccess();
   }
 
@@ -99,6 +109,41 @@ export class PhxProjectSettings extends LitElement {
     } catch (e) {
       toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
     }
+  }
+
+  private async setVisibility(v: string) {
+    if (v === "public" && !confirm(t("visibility.public_confirm"))) {
+      this.requestUpdate();
+      return;
+    }
+    try {
+      this.vis = await api<VisibilityView>("PUT", `/projects/${this.project}/visibility`, { visibility: v });
+      toast(t("admin.saved"), "ok");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+      this.requestUpdate();
+    }
+  }
+
+  /** Who can read the project: members, the organization or everyone. */
+  private visibilitySection(owner: boolean) {
+    const v = this.vis;
+    if (!v) return "";
+    const p = this.p!;
+    const all = p.orgId ? ["private", "org", "public"] : ["private", "public"];
+    const why = (c: string) => c === "public" && v.capped ? t("visibility.capped") : c === "public" && v.publicOff ? t("visibility.public_off") : "";
+    const url = `${location.origin}/p/${p.slug}`;
+    return html`<section class="scard"><header><h2>${t("visibility.title")}</h2><p>${t("visibility.intro")}</p></header><div class="body">
+      <fieldset class="vis" ?disabled=${!owner}>
+        ${all.map((c) => html`<label class="radio">
+          <input type="radio" name="visibility" value=${c} .checked=${v.visibility === c} ?disabled=${!v.choices.includes(c) && v.visibility !== c}
+            @change=${() => this.setVisibility(c)}>
+          <span>${icon(c === "private" ? "Lock" : c === "org" ? "Building2" : "Globe", 14)} <b>${t(`visibility.${c}` as never)}</b>
+            <small class="muted">${why(c) || t(`visibility.${c}_hint` as never)}</small></span></label>`)}
+      </fieldset>
+      ${v.effective !== v.visibility ? html`<p class="chip" style="margin-top:10px">${icon("Info", 12)} ${t("visibility.effective", { level: t(`visibility.${v.effective}` as never) })}</p>` : ""}
+      ${v.effective === "public" ? html`<p class="muted" style="font-size:13px;margin:10px 0 0">${t("visibility.public_url")} <a href=${url}>${url}</a></p>` : ""}
+    </div></section>`;
   }
 
   private async setFourEyes(on: boolean) {
@@ -152,6 +197,7 @@ export class PhxProjectSettings extends LitElement {
     const p = this.p!;
     const now = Date.now();
     return html`
+      ${this.visibilitySection(owner)}
       <section class="scard"><header><h2>${t("settings.members")}</h2></header><div class="body">
       <table>${this.members.map((m) => {
         const expired = m.expiresAt && Date.parse(m.expiresAt) < now;

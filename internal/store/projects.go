@@ -51,13 +51,39 @@ type Project struct {
 	// AdminAccess: the rights come only from being a system admin, not
 	// from a membership (the UI says "System admin" instead of the role).
 	AdminAccess bool `json:"adminAccess,omitempty"`
+	// Visibility (ADR-0100): private, org or public. MaxVisibility is the
+	// cap of the project's organization (public or org).
+	Visibility    string `json:"visibility"`
+	MaxVisibility string `json:"maxVisibility,omitempty"`
+}
+
+// Visibilities of projects (ADR-0100).
+const (
+	VisibilityPrivate = "private" // members only
+	VisibilityOrg     = "org"     // all members of the organization read
+	VisibilityPublic  = "public"  // everyone reads, as visitors
+)
+
+// EffectiveVisibility is the visibility after the organization's cap.
+func (p Project) EffectiveVisibility() string {
+	if p.Visibility == VisibilityPublic && (p.OrgID == "" || p.MaxVisibility != VisibilityOrg) {
+		return VisibilityPublic
+	}
+	if (p.Visibility == VisibilityPublic || p.Visibility == VisibilityOrg) && p.OrgID != "" {
+		return VisibilityOrg
+	}
+	return VisibilityPrivate
 }
 
 // RoleDoc means access to single shared documents only.
 const RoleDoc = "doc"
 
+// RoleVisitor reads a public project without being a member (ADR-0100):
+// pages, decisions, boards, entries and the graph, nothing else.
+const RoleVisitor = "visitor"
+
 const projectCols = `p.id, p.slug, p.name, p.short, p.description, p.primary_color, p.ai_write_mode, p.owner_id, p.created_at, p.main_locale, p.locales, p.features, p.image, p.category_names, p.folders,
-	COALESCE(p.org_id, ''), COALESCE(o.name, ''), COALESCE(o.ai_enabled, ` + "true" + `)`
+	COALESCE(p.org_id, ''), COALESCE(o.name, ''), COALESCE(o.ai_enabled, ` + "true" + `), p.visibility, COALESCE(o.max_visibility, 'public')`
 
 const projectFrom = ` FROM projects p LEFT JOIN organizations o ON o.id = p.org_id`
 
@@ -78,6 +104,7 @@ func (d *DB) rankExpr() string {
 		COALESCE((SELECT ` + rank("m.role") + ` FROM project_members m WHERE m.project_id = p.id AND m.user_id = ? AND (m.expires_at IS NULL OR m.expires_at > ?)), 0),
 		COALESCE((SELECT MAX(` + rank("pg.role") + `) FROM project_groups pg JOIN group_members gm ON gm.group_id = pg.group_id WHERE pg.project_id = p.id AND gm.user_id = ?), 0),
 		CASE WHEN EXISTS (SELECT 1 FROM org_members om WHERE om.org_id = p.org_id AND om.user_id = ? AND om.role = 'admin') THEN 4 ELSE 0 END,
+		CASE WHEN p.visibility IN ('org', 'public') AND EXISTS (SELECT 1 FROM org_members ov WHERE ov.org_id = p.org_id AND ov.user_id = ?) THEN 2 ELSE 0 END,
 		COALESCE((SELECT MAX(CASE pl.role WHEN 'admin' THEN 4 WHEN 'editor' THEN 3 WHEN 'reader' THEN 2 ELSE 0 END) FROM provider_links pl
 			JOIN org_members pm ON pm.org_id = pl.provider_org_id AND pm.user_id = ?
 			WHERE pl.customer_org_id = p.org_id AND pl.revoked_at IS NULL AND (pl.expires_at IS NULL OR pl.expires_at > ?)
@@ -91,13 +118,13 @@ func (d *DB) rankExpr() string {
 
 func rankArgs(userID string) []any {
 	now := Now()
-	return []any{userID, now, userID, userID, userID, now, userID, userID, userID, userID}
+	return []any{userID, now, userID, userID, userID, userID, now, userID, userID, userID, userID}
 }
 
 func scanProject(r interface{ Scan(...any) error }, withRole bool) (Project, error) {
 	var p Project
 	var locales, features, catNames, folders string
-	dest := []any{&p.ID, &p.Slug, &p.Name, &p.Short, &p.Description, &p.PrimaryColor, &p.AIWriteMode, &p.OwnerID, &p.CreatedAt, &p.MainLocale, &locales, &features, &p.Image, &catNames, &folders, &p.OrgID, &p.OrgName, &p.OrgAI}
+	dest := []any{&p.ID, &p.Slug, &p.Name, &p.Short, &p.Description, &p.PrimaryColor, &p.AIWriteMode, &p.OwnerID, &p.CreatedAt, &p.MainLocale, &locales, &features, &p.Image, &catNames, &folders, &p.OrgID, &p.OrgName, &p.OrgAI, &p.Visibility, &p.MaxVisibility}
 	var rank int
 	if withRole {
 		dest = append(dest, &rank)
@@ -169,6 +196,12 @@ func (d *DB) ListProjects(ctx context.Context, userID string, all bool) ([]Proje
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// SetProjectVisibility sets who can read a project (ADR-0100).
+func (d *DB) SetProjectVisibility(ctx context.Context, projectID, v string) error {
+	res, err := d.Exec(ctx, `UPDATE projects SET visibility = ? WHERE id = ?`, v, projectID)
+	return affected(res, err)
 }
 
 // UpdateProject updates the editable fields.

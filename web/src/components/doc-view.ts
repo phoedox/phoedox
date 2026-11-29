@@ -655,6 +655,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
     // The role for this page can differ from the project role (restricted or shared pages).
     const canEdit = ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "");
     const wide = wideReading.get();
+    const visitor = currentProject.get()?.role === "visitor";
     if (this.kiosk && d.type === "whiteboard") return this.body(d); // the board names itself
     if (this.kiosk) return html`<article class="enter wide kiosk"><header><div><h1>${d.title}</h1></div></header>${this.body(d)}${this.zoomDialog()}</article>`;
     // Boards need the room of the whole page.
@@ -682,7 +683,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
           ${this.favoriteButtons(d)}
           ${d.type === "board" || d.type === "floorplan" || d.type === "whiteboard" || d.type === "app" || d.type === "calendar" ? "" : html`<button class="ghost icon" aria-pressed=${wide ? "true" : "false"} title=${t(wide ? "doc.narrow" : "doc.wide")} aria-label=${t(wide ? "doc.narrow" : "doc.wide")}
             @click=${() => setWideReading(!wide)}>${icon(wide ? "Minimize2" : "Maximize2", 15)}</button>`}
-          <a class="btn ghost" href="/p/${this.project}/d/${d.id}/history">${icon("History", 14)} ${t("doc.history")}</a>
+          ${visitor ? "" : html`<a class="btn ghost" href="/p/${this.project}/d/${d.id}/history">${icon("History", 14)} ${t("doc.history")}</a>`}
           ${d.type === "link" ? "" : html`<a class="btn ghost icon" href="/kiosk/${this.project}/${d.slug}" target="_blank" rel="noopener" title=${t("kiosk.open")} aria-label=${t("kiosk.open")}>${icon("MonitorPlay", 15)}</a>`}
           ${["markdown", "adr", "link"].includes(d.type) ? html`<a class="btn ghost icon" href="/p/${this.project}/replace?doc=${encodeURIComponent(d.id)}" title=${t("replace.in_page")} aria-label=${t("replace.in_page")}>${icon("TextSearch", 15)}</a>` : ""}
           <a class="btn ghost icon" href="/print/${this.project}?doc=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title=${t("print.page")} aria-label=${t("print.page")}>${icon("FileDown", 15)}</a>
@@ -706,7 +707,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
       ${d.type === "markdown" ? html`<phx-page-skill .project=${this.project} .doc=${d.id} .pageTitle=${d.title} ?canEdit=${canEdit}></phx-page-skill>` : ""}
       ${canEdit ? html`<phx-doc-share .project=${currentProject.get()} .doc=${d} @changed=${() => this.reload()}></phx-doc-share>` : ""}
       ${d.type !== "board" ? html`<phx-doc-tasks .project=${this.project} .document=${d.id}></phx-doc-tasks>` : ""}
-      ${d.type !== "link" ? html`<phx-comments .project=${this.project} .document=${d.id}></phx-comments>` : ""}
+      ${d.type !== "link" && !visitor ? html`<phx-comments .project=${this.project} .document=${d.id}></phx-comments>` : ""}
       ${d.type !== "link" ? html`<phx-attachments style="margin-top:28px" .project=${this.project} .document=${d.id} .editable=${canEdit}></phx-attachments>` : ""}
       ${this.zoomDialog()}
     </article>`;

@@ -66,8 +66,13 @@ const adm = (active: string, page: unknown = "") => currentUser.get()?.isAdmin
   ? html`<phx-settings-shell area="admin" active=${active}>${page}</phx-settings-shell>`
   : html`<main class="notfound enter"><h1>${t("error.not_found")}</h1></main>`;
 
+/** The project of a project address (/p/<slug>…), for public projects. */
+export function publicProjectOf(path: string): string {
+  return path.match(/^\/p\/([^/?#]+)/)?.[1] ?? "";
+}
+
 export class PhxApp extends SignalWatcher(LitElement) {
-  static properties = { ready: { state: true } };
+  static properties = { ready: { state: true }, publicProject: { state: true } };
   static styles = [base, css`
     .notfound { max-width: 560px; margin: 60px auto; padding: 0 16px; display: grid; gap: 14px; }
     :host { display: block; min-height: 100vh; }
@@ -191,7 +196,13 @@ export class PhxApp extends SignalWatcher(LitElement) {
       signedIn(await api<User>("GET", "/me"));
       void installShortcuts();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401 && !isPublicPath(location.pathname)) navigate(loginURL());
+      if (e instanceof ApiError && e.status === 401 && !isPublicPath(location.pathname)) {
+        // A public project opens read-only without an account (ADR-0100).
+        const slug = publicProjectOf(location.pathname);
+        const open = slug ? await api("GET", `/public/${encodeURIComponent(slug)}`).then(() => true, () => false) : false;
+        if (open) this.publicProject = slug;
+        else navigate(loginURL());
+      }
     }
     this.ready = true;
   }
@@ -234,9 +245,16 @@ export class PhxApp extends SignalWatcher(LitElement) {
     if (e.key === "Escape" && focusMode.get() && !e.defaultPrevented && !document.querySelector("dialog[open]")) setFocusMode(false);
   };
 
+  /** The public project shown to people without an account (ADR-0100). */
+  publicProject = "";
+
   render() {
     if (!this.ready) return html`<p class="muted" style="padding:24px">${t("app.loading")}</p>`;
     const user = currentUser.get();
+    if (!user && this.publicProject && publicProjectOf(location.pathname) === this.publicProject) {
+      const doc = location.pathname.match(/^\/p\/[^/]+\/d\/([^/?#]+)/)?.[1] ?? "";
+      return html`<phx-shared-view .project=${this.publicProject} .doc=${decodeURIComponent(doc)}></phx-shared-view>`;
+    }
     // Shared pages and the wall display show no app header.
     const shared = location.pathname.startsWith("/s/") || location.pathname.startsWith("/kiosk/") || location.pathname.startsWith("/wb/") || location.pathname.startsWith("/print/") || location.pathname.startsWith("/render/") || location.pathname.startsWith("/feedback/") || location.pathname.startsWith("/shared/") || location.pathname === "/pay";
     // The window title names the open project, so tabs are told apart (shared pages set their own).

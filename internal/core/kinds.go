@@ -148,7 +148,7 @@ func (m Model) AllowedRels(from, to string) []string {
 
 // DataModel returns the data model of a project.
 func (s *Service) DataModel(ctx context.Context, a Actor, ref string) (Model, error) {
-	p, err := s.project(ctx, a, ref, store.RoleReader)
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
 	if err != nil {
 		return Model{}, err
 	}
