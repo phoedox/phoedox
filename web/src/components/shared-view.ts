@@ -9,6 +9,7 @@ import type { Whiteboard } from "../whiteboard";
 import { prose } from "./doc-view";
 import "./wb-proto";
 import { base } from "./shared";
+import { setWideReading, wideReading } from "../state";
 
 type View = { project: { name: string; primaryColor: string }; single: boolean; documents: Doc[] };
 
@@ -30,7 +31,7 @@ export function sharedHTML(md: string, token: string): string {
 
 /** Read-only view of a share link: one page, or the pages of a project. */
 export class PhxSharedView extends LitElement {
-  static properties = { token: {}, doc: {}, view: { state: true }, current: { state: true }, error: { state: true }, playing: { state: true } };
+  static properties = { token: {}, doc: {}, view: { state: true }, current: { state: true }, error: { state: true }, playing: { state: true }, wide: { state: true } };
   static styles = [base, unsafeCSS(prose), css`
     .prose { max-width: 72ch; }
     :host { display: block; min-height: 100vh; }
@@ -38,8 +39,11 @@ export class PhxSharedView extends LitElement {
     header .pi { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); }
     header b { font-family: var(--font-display); font-size: 17px; }
     header .ro { margin-left: auto; }
+    header .wbtn { padding: 6px; }
     .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; min-height: calc(100vh - var(--header-h)); }
     .wrap.single { grid-template-columns: minmax(0, 1fr); max-width: 860px; }
+    .wrap.wide { max-width: none; }
+    .wrap.wide .prose { max-width: none; }
     nav { padding: 18px 10px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
     nav a { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; }
     nav a.on { background: var(--accent-soft); color: var(--fg); }
@@ -54,6 +58,8 @@ export class PhxSharedView extends LitElement {
   error = "";
   /** The prototype of a shared whiteboard that plays (sample data, no comments). */
   playing = "";
+  /** Pages use the full width (remembered per browser, like in the app). */
+  wide = wideReading.get();
   private loaded = "";
 
   async willUpdate() {
@@ -99,8 +105,10 @@ export class PhxSharedView extends LitElement {
     const v = this.view;
     if (!v) return html`<p class="muted" style="padding:24px">${t("app.loading")}</p>`;
     const d = this.current;
-    return html`<header><span class="pi"></span><b>${v.project.name}</b><span class="chip ro">${icon("Globe", 12)} ${t("share.read_only")}</span></header>
-      <div class=${v.single ? "wrap single" : "wrap"}>
+    return html`<header><span class="pi"></span><b>${v.project.name}</b><span class="chip ro">${icon("Globe", 12)} ${t("share.read_only")}</span>
+      <button class="ghost icon wbtn" aria-pressed=${this.wide ? "true" : "false"} title=${t(this.wide ? "doc.narrow" : "doc.wide")} aria-label=${t(this.wide ? "doc.narrow" : "doc.wide")}
+        @click=${() => { this.wide = !this.wide; setWideReading(this.wide); }}>${icon(this.wide ? "Minimize2" : "Maximize2", 15)}</button></header>
+      <div class=${`wrap${v.single ? " single" : ""}${this.wide ? " wide" : ""}`}>
         ${v.single ? "" : html`<nav aria-label=${t("nav.menu")}>${v.documents.map((x) => html`<a href="/s/${this.token}/${x.slug}" class=${x.id === d?.id ? "on" : ""}>${icon(x.type === "adr" ? "Scale" : x.type === "link" ? "Link" : x.type === "whiteboard" ? "Presentation" : "FileText", 14)} ${x.title}</a>`)}</nav>`}
         <main>${d ? html`<article class="enter"><h1>${d.title}</h1><p class="muted" style="font-size:13px">${t("doc.updated", { date: formatDate(d.updatedAt) })}</p>${this.body(d)}</article>` : html`<p class="muted">${t("share.empty")}</p>`}</main>
       </div>
