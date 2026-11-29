@@ -5893,4 +5893,7 @@ export const de = {
   "ai_chat.tier_from": "Ab {n} Eingabe-Tokens",
   "ai_providers.show_name": "Namen des Anbieters im Chat zeigen",
   "ai_providers.show_name_hint": "Aus: Man sieht nur die Modellnamen (der Name erscheint trotzdem, wenn zwei Modelle gleich heißen).",
+  "ai_chat.open": "KI-Chat öffnen",
+  "ai_chat.tab": "KI-Chat-Lasche am rechten Rand",
+  "ai_chat.tab_help": "Öffnet den KI-Chat über eine Lasche am rechten Bildschirmrand. Aus: Der Chat-Knopf sitzt unten in der Projekt-Seitenleiste. Gilt für diesen Browser.",
 } as const;

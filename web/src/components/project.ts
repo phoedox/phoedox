@@ -7,7 +7,7 @@ import { ApiError, api, hasFeature, type Doc, type ProjectFeature, type DraftInf
 import { applyProjectColor } from "../color";
 import { t } from "../i18n";
 import { icon } from "../icon";
-import { contentLocale, currentProject, docsVersion, favorites, focusMode, navigate, projectFolders } from "../state";
+import { chatTab, contentLocale, currentProject, docsVersion, favorites, focusMode, navigate, projectFolders } from "../state";
 import { toast } from "./toasts";
 import { languageName, preferredLocale } from "../languages";
 import { comboFor, comboLabel, onShortcut } from "../shortcuts";
@@ -59,6 +59,17 @@ export class PhxProject extends SignalWatcher(LitElement) {
     :host([chatopen][sidehidden]) { grid-template-columns: minmax(0, 1fr) var(--chat-w, 380px); }
     phx-ai-chat { position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h)); }
     .mbar .chatbtn { margin-left: auto; }
+    /* Tab at the right screen edge that opens the AI chat (switchable in
+       Settings → Appearance). It peeks out a little and slides in on hover. */
+    .chattab { position: fixed; right: 0; top: 50%; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 12px 7px; border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; background: var(--surface); color: var(--muted);
+      font: 600 12.5px var(--font-body); cursor: pointer; box-shadow: -4px 0 14px rgb(0 0 0 / .06);
+      transform: translate(3px, -50%); transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
+    .chattab span { writing-mode: vertical-rl; letter-spacing: .02em; }
+    .chattab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (hover: hover) and (pointer: fine) { .chattab:hover { transform: translate(0, -50%); color: var(--accent); border-color: var(--accent); } }
+    @media (prefers-reduced-motion: reduce) { .chattab { transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease; } }
+    :host([focus]) .chattab, :host([insettings]) .chattab { display: none; }
     :host([sidehidden]) aside { display: none; }
     .reopen { display: none; }
     :host([sidehidden]) .reopen { display: grid; place-items: center; position: fixed; left: 0; top: calc(var(--header-h) + 12px); z-index: 6;
@@ -143,7 +154,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
     @media (max-width: 800px) {
       :host, :host([sidehidden]) { grid-template-columns: 1fr; align-content: start; }
       :host([sidehidden]) aside { display: flex; }
-      .resize, .collapse, :host([sidehidden]) .reopen { display: none; }
+      .resize, .collapse, :host([sidehidden]) .reopen, .chattab { display: none; }
       .ib { width: 40px; height: 40px; }
       main { padding: 18px 16px 48px; }
       :host([chatopen]), :host([chatopen][sidehidden]) { grid-template-columns: 1fr; }
@@ -866,7 +877,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
             </div>` : ""}
           </div>` : ""}
           ${docOnly ? "" : html`<div class="irow">
-            ${this.aiChat ? html`<button class="ib" aria-pressed=${this.chatOpen ? "true" : "false"} title=${t("ai_chat.title")} aria-label=${t("ai_chat.title")}
+            ${this.aiChat && !chatTab.get() ? html`<button class="ib" aria-pressed=${this.chatOpen ? "true" : "false"} title=${t("ai_chat.title")} aria-label=${t("ai_chat.title")}
               @click=${() => this.setChat(!this.chatOpen)}>${icon("BotMessageSquare", 16)}</button>` : ""}
             <a class=${at("suggestions") ? "ib on" : "ib"} href="/p/${this.slug}/suggestions" title=${pending ? t("nav.suggestions_n", { count: pending }) : t("nav.suggestions")}
               aria-label=${pending ? t("nav.suggestions_n", { count: pending }) : t("nav.suggestions")}>${icon("Bot", 16)}${pending ? html`<span class="badge">${pending > 99 ? "99+" : pending}</span>` : ""}</a>
@@ -891,6 +902,8 @@ export class PhxProject extends SignalWatcher(LitElement) {
         ${this.ctxMenu()}
       </aside>
       <main>${this.routes.outlet()}</main>
+      ${this.aiChat && !this.chatOpen && !docOnly && chatTab.get() ? html`<button class="chattab" aria-label=${t("ai_chat.open")} title=${t("ai_chat.open")}
+        @click=${() => this.setChat(true)}>${icon("BotMessageSquare", 16)}<span>${t("ai_chat.title")}</span></button>` : ""}
       ${this.aiChat && this.chatOpen && !docOnly ? html`<phx-ai-chat .project=${this.slug} .doc=${this.openDoc(here)} @close=${() => this.setChat(false)}></phx-ai-chat>` : ""}
     `;
   }

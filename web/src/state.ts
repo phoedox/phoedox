@@ -95,6 +95,25 @@ export function isPublicPath(path: string) {
   return path === "/login" || path === "/forgot" || path === "/signup" || /^\/(invite|reset)\/[^/]+$/.test(path) || /^\/s\/phxs_[^/]+(\/[^/]+)?$/.test(path) || /^\/secret\/[a-z0-9]+$/.test(path) || /^\/feedback\/((status|unfollow)\/)?[^/]+(\/embed)?$/.test(path) || /^\/shared\/app\/[a-z0-9]+$/.test(path) || path === "/pay";
 }
 
+/** The AI chat opens from a tab at the right screen edge (per browser, on by
+ * default); off, the chat button sits at the bottom of the project sidebar. */
+export const chatTab = signal(readChatTab());
+function readChatTab(): boolean {
+  try {
+    return localStorage.getItem("phx.chattab") !== "0";
+  } catch {
+    return true;
+  }
+}
+export function setChatTab(on: boolean) {
+  chatTab.set(on);
+  try {
+    localStorage.setItem("phx.chattab", on ? "1" : "0");
+  } catch {
+    // private windows: only for this page
+  }
+}
+
 /** Focus mode: no top bar and no sidebar, for reading and writing (per device). */
 function readFocus(): boolean {
   try {

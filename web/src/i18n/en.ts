@@ -5895,4 +5895,7 @@ export const en: Record<keyof typeof de, string> = {
   "ai_chat.tier_from": "From {n} input tokens",
   "ai_providers.show_name": "Show the provider's name in the chat",
   "ai_providers.show_name_hint": "Off: people see only the model names (the name still shows when two models are called the same).",
+  "ai_chat.open": "Open the AI chat",
+  "ai_chat.tab": "AI chat tab at the right edge",
+  "ai_chat.tab_help": "Opens the AI chat from a tab at the right edge of the screen. Off: the chat button sits at the bottom of the project sidebar. Applies to this browser.",
 };

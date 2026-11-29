@@ -7,7 +7,7 @@ import { ApiError, api } from "../api";
 import { contrast } from "../color";
 import { t, type Key } from "../i18n";
 import { icon } from "../icon";
-import { setTheme, theme, type Theme } from "../state";
+import { chatTab, setChatTab, setTheme, theme, type Theme } from "../state";
 import {
   activeTheme, emptyTheme, loadTheme, previewTheme,
   type EffectiveTheme, type MyTheme, type ThemeCatalog, type ThemeData, type ThemeProblem, type ThemeSummary, type ThemeView,
@@ -135,7 +135,8 @@ export class PhxAppearance extends LitElement {
     return html`${pageHead(t("theme.appearance"), t("theme.appearance_text"))}
       ${scard(t("theme.mode_title"), "", html`
         ${srow(t("sx.me.theme"), t("sx.me.theme_help"), sseg<Theme>(t("sx.me.theme"), theme.get(), [["system", t("sx.me.theme_system")], ["light", t("sx.me.theme_light")], ["dark", t("sx.me.theme_dark")]], (v) => { setTheme(v); this.requestUpdate(); }))}
-        ${srow(t("theme.contrast"), t("theme.contrast_help"), sseg<MyTheme["contrast"]>(t("theme.contrast"), mine.contrast, [["", t("theme.contrast_off")], ["variant", t("theme.contrast_variant")], ["high", t("theme.contrast_high")]], (v) => this.save({ contrast: v })))}`)}
+        ${srow(t("theme.contrast"), t("theme.contrast_help"), sseg<MyTheme["contrast"]>(t("theme.contrast"), mine.contrast, [["", t("theme.contrast_off")], ["variant", t("theme.contrast_variant")], ["high", t("theme.contrast_high")]], (v) => this.save({ contrast: v })))}
+        ${srow(t("ai_chat.tab"), t("ai_chat.tab_help"), sswitch(chatTab.get(), t("ai_chat.tab"), (on) => { setChatTab(on); this.requestUpdate(); }))}`)}
       ${c ? scard(t("theme.choose"), t("theme.choose_text"), html`
         ${eff?.forced ? html`<p class="note">${icon("Lock", 16)}<span>${t("theme.forced_note", { name: eff.theme?.name ?? "" })}</span></p>` : nothing}
         ${eff && !eff.forced && eff.source !== "builtin" && eff.source !== "mine" && eff.source !== "contrast" ? html`<p class="note">${icon("Info", 16)}<span>${t("theme.using", { name: eff.theme?.name ?? "", source: sourceLabel(eff.source) })}</span></p>` : nothing}
