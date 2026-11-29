@@ -706,6 +706,7 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/entities/{e}/tree", a.softwareTree)
 			r.Get("/events", a.projectEvents)
 			r.Get("/topology", a.topology)
+			r.Get("/graph-views", a.graphViews)
 			r.Get("/duplicates", a.duplicates)
 			r.Post("/import/markdown", a.importMarkdown)
 			r.Post("/import/openapi", a.importOpenAPI)
@@ -1711,6 +1712,12 @@ func (a *api) addFolder(w http.ResponseWriter, r *http.Request) {
 func (a *api) removeFolder(w http.ResponseWriter, r *http.Request) {
 	p, err := a.core.RemoveFolder(r.Context(), actorOf(r), chi.URLParam(r, "p"), r.URL.Query().Get("path"))
 	respond(w, p, err)
+}
+
+// graphViews tells which knowledge-graph tabs have content.
+func (a *api) graphViews(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.GraphViewsOf(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	respond(w, v, err)
 }
 
 func (a *api) renameCategoryNames(w http.ResponseWriter, r *http.Request) {

@@ -23,6 +23,9 @@ type PluginPageInfo struct {
 	I18n        map[string]plugins.Texts `json:"i18n,omitempty"`
 	// Kinds are the entry kinds the template asks for ({{entity:<kind>}}).
 	Kinds []string `json:"kinds,omitempty"`
+	// Preview and PreviewDark are the addresses of the plugin's pictures.
+	Preview     string `json:"preview,omitempty"`
+	PreviewDark string `json:"previewDark,omitempty"`
 }
 
 // PluginImporterInfo is an import dialog entry of an active plugin.
@@ -69,6 +72,13 @@ func (s *Service) PluginPages(ctx context.Context, a Actor, ref string) ([]Plugi
 	for _, ap := range list {
 		for _, pg := range ap.pkg.Manifest.Contributes.Pages {
 			info := PluginPageInfo{Plugin: ap.row.ID, ID: pg.ID, Label: pg.Label, Description: pg.Description, Icon: pg.Icon, Template: pg.Template, I18n: pg.I18n}
+			base := "/api/v1/plugins/" + ap.row.ID + "/" + ap.row.Version + "/files/"
+			if _, ok := ap.pkg.File(pg.Preview); ok && pg.Preview != "" {
+				info.Preview = base + strings.TrimPrefix(pg.Preview, "./")
+			}
+			if _, ok := ap.pkg.File(pg.PreviewDark); ok && pg.PreviewDark != "" && info.Preview != "" {
+				info.PreviewDark = base + strings.TrimPrefix(pg.PreviewDark, "./")
+			}
 			for _, m := range plugins.EntityPlaceholder.FindAllStringSubmatch(pg.Template, -1) {
 				if !slices.Contains(info.Kinds, m[1]) {
 					info.Kinds = append(info.Kinds, m[1])

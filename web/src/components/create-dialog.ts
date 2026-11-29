@@ -13,6 +13,12 @@ type Step = "what" | "type" | "folder" | "store";
  * Creating from the sidebar: "+" on a category asks for a folder or a page;
  * a page then asks for its type with a small preview of each.
  */
+/** Media query for the dark variant of a plugin's preview: the theme the app shows, not only the system's. */
+function darkMedia() {
+  const t = document.documentElement.dataset.theme;
+  return t === "dark" ? "all" : t === "light" ? "not all" : "(prefers-color-scheme: dark)";
+}
+
 export class PhxCreateDialog extends LitElement {
   static properties = { project: {}, step: { state: true }, category: { state: true }, folderError: { state: true }, pages: { state: true } };
   static styles = [base, css`
@@ -64,6 +70,8 @@ export class PhxCreateDialog extends LitElement {
     .pv.board b { display: block; height: 12px; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); }
     .pv.board b.ok { background: color-mix(in srgb, var(--good) 20%, var(--surface)); }
     .pv.plugin { align-items: center; justify-content: center; color: var(--accent); }
+    .pv.shot { padding: 0; }
+    .pv.shot picture, .pv.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .pv.folder { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 6px; color: var(--muted); }
     form { display: grid; gap: 10px; }
     .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
@@ -191,7 +199,8 @@ export class PhxCreateDialog extends LitElement {
         ${this.pages.map((pg) => {
           const tx = pg.i18n?.[locale()] ?? {};
           return this.choice(lucideName(pg.icon ?? "puzzle"), tx.label || pg.label, tx.description || pg.description || "",
-            html`<span class="pv plugin">${icon(lucideName(pg.icon ?? "puzzle"), 30)}</span>`, () => this.create("markdown", `plugin:${pg.plugin}:${pg.id}`));
+            pg.preview ? html`<span class="pv shot"><picture>${pg.previewDark ? html`<source srcset=${pg.previewDark} media=${darkMedia()}>` : ""}<img src=${pg.preview} alt="" loading="lazy"></picture></span>`
+              : html`<span class="pv plugin">${icon(lucideName(pg.icon ?? "puzzle"), 30)}</span>`, () => this.create("markdown", `plugin:${pg.plugin}:${pg.id}`));
         })}
       </div>
       <div class="row"><button class="ghost" @click=${this.close}>${t("doc.cancel")}</button></div>`;

@@ -219,6 +219,8 @@ export interface PluginPageInfo {
   i18n?: Record<string, PluginTexts>;
   /** Entry kinds the template asks for ({{entity:<kind>}}). */
   kinds?: string[];
+  /** Addresses of the plugin's preview pictures (light, dark). */
+  preview?: string; previewDark?: string;
 }
 /** An import dialog entry of an active plugin (ADR-0098). */
 export interface PluginImporterInfo {

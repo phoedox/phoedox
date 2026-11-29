@@ -5,6 +5,7 @@ import "./ipam";
 import "./locations";
 import "./discovered";
 import { SignalWatcher } from "@lit-labs/signals";
+import { api } from "../api";
 import { LitElement, css, html } from "lit";
 import { t } from "../i18n";
 import { icon } from "../icon";
@@ -31,7 +32,7 @@ const tabs: { view: KnowledgeView; icon: string; label: () => string }[] = [
  * as lists per kind, as a drawing and in special views. The rules behind
  * it (kinds, fields, allowed relations) live in the project settings. */
 export class PhxKnowledge extends SignalWatcher(LitElement) {
-  static properties = { project: {}, view: {} };
+  static properties = { project: {}, view: {}, has: { state: true } };
   static styles = [base, css`
     :host { display: block; }
     .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -45,6 +46,23 @@ export class PhxKnowledge extends SignalWatcher(LitElement) {
   `];
   project = "";
   view: KnowledgeView = "entries";
+  /** Which optional views have content; their tabs are hidden otherwise (the open view always shows). */
+  has: Partial<Record<KnowledgeView, boolean>> = {};
+  private hasFor = "";
+
+  willUpdate(changed: Map<string, unknown>) {
+    if (changed.has("project") && this.project && this.hasFor !== this.project) {
+      this.hasFor = this.project;
+      this.has = {};
+      const p = this.project;
+      void api<Partial<Record<KnowledgeView, boolean>>>("GET", `/projects/${p}/graph-views`).then((h) => { if (this.project === p) this.has = h ?? {}; }, () => {});
+    }
+  }
+
+  /** Entries and Graph always show; the IT views only when the project has something for them. */
+  private shows(v: KnowledgeView) {
+    return v === "entries" || v === "map" || v === this.view || !!this.has[v];
+  }
 
   private sub() {
     const p = this.project;
@@ -66,7 +84,7 @@ export class PhxKnowledge extends SignalWatcher(LitElement) {
         ${canEdit ? html`<a class="btn" href="/p/${this.project}/new-entity">${icon("Plus", 14)} ${t("entity.new")}</a>` : ""}
       </div>
       <nav class="tabs" aria-label=${t("kg.views")}>
-        ${tabs.filter((x) => x.view !== "discovered" || canEdit).map((x) => html`<a href="/p/${this.project}/${knowledgePaths[x.view]}" aria-current=${x.view === this.view ? "page" : "false"}>${icon(x.icon, 15)} ${x.label()}</a>`)}
+        ${tabs.filter((x) => (x.view !== "discovered" || canEdit) && this.shows(x.view)).map((x) => html`<a href="/p/${this.project}/${knowledgePaths[x.view]}" aria-current=${x.view === this.view ? "page" : "false"}>${icon(x.icon, 15)} ${x.label()}</a>`)}
       </nav>
       ${this.sub()}
     </div>`;

@@ -97,6 +97,9 @@ type PageDef struct {
 	Icon        string           `json:"icon,omitempty"`
 	Template    string           `json:"template"`
 	I18n        map[string]Texts `json:"i18n,omitempty"`
+	// Preview and PreviewDark are pictures in the package for the picker.
+	Preview     string `json:"preview,omitempty"`
+	PreviewDark string `json:"previewDark,omitempty"`
 }
 
 // ImporterDef is an entry of the import dialog; Tool is called with
@@ -181,6 +184,7 @@ var (
 	kindRe    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 	blockRe   = regexp.MustCompile(`^[a-z][a-z0-9]{1,29}$`)
 	pageRe    = regexp.MustCompile(`^[a-z][a-z0-9-]{1,39}$`)
+	previewRe = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._/-]*\.(svg|png|webp)$`)
 	acceptRe  = regexp.MustCompile(`^\.[a-z0-9]{1,10}$`)
 	langRe    = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
 	elementRe = regexp.MustCompile(`^phx-[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -582,6 +586,14 @@ func (m Manifest) validatePages() error {
 		}
 		if strings.TrimSpace(p.Template) == "" || len(p.Template) > MaxTemplate {
 			return fmt.Errorf("manifest: page %s needs a template of at most %d bytes", p.ID, MaxTemplate)
+		}
+		for _, f := range []string{p.Preview, p.PreviewDark} {
+			if f != "" && (!previewRe.MatchString(f) || strings.Contains(f, "..")) {
+				return fmt.Errorf("manifest: page %s: preview %q must be an SVG, PNG or WebP file in the package", p.ID, f)
+			}
+		}
+		if p.PreviewDark != "" && p.Preview == "" {
+			return fmt.Errorf("manifest: page %s: previewDark needs preview", p.ID)
 		}
 		for _, e := range EntityPlaceholder.FindAllStringSubmatch(p.Template, -1) {
 			if !kindRe.MatchString(e[1]) {
