@@ -24,6 +24,7 @@ import "./project-plugins";
 import "./data-model";
 import "./rules";
 import { toast } from "./toasts";
+import { loadRoles, type CustomRole } from "./org-roles";
 import "./code-repos";
 import { contentLocales, languageName } from "../languages";
 import "./picture-picker";
@@ -33,7 +34,7 @@ type EnvVar = { name: string; value?: string; secret: boolean; vaultRef?: string
 
 export class PhxProjectSettings extends LitElement {
   static properties = {
-    project: {}, section: {}, p: { state: true }, members: { state: true }, env: { state: true }, storage: { state: true }, error: { state: true },
+    project: {}, section: {}, p: { state: true }, members: { state: true }, customRoles: { state: true }, env: { state: true }, storage: { state: true }, error: { state: true },
     deleting: { state: true }, groups: { state: true }, orgGroups: { state: true }, orgs: { state: true }, links: { state: true }, newLink: { state: true }, mainDraft: { state: true }, approval: { state: true }, fourEyes: { state: true },
   };
   static styles = [base, storageStyles, settingsUI, css`
@@ -61,6 +62,8 @@ export class PhxProjectSettings extends LitElement {
   /** Main language chosen in the form before saving. */
   mainDraft?: string;
   members: Member[] = [];
+  /** The organization's own roles (ADR-0093). */
+  customRoles: CustomRole[] = [];
   env: EnvVar[] = [];
   storage?: Storage;
   error = "";
@@ -122,6 +125,7 @@ export class PhxProjectSettings extends LitElement {
       const o = await api<OrgDetail>("GET", `/orgs/${p.orgId}`).catch(() => undefined);
       this.orgGroups = o?.groups ?? [];
     }
+    this.customRoles = await loadRoles(p.orgId);
   }
 
   private async act(fn: () => Promise<unknown>, done?: string) {
@@ -134,6 +138,16 @@ export class PhxProjectSettings extends LitElement {
     }
   }
 
+  /** Built-in roles plus the organization's own roles ("role:<id>", ADR-0093). */
+  private roleOptions(selected: string) {
+    return html`${["reader", "editor", "owner"].map((r) => html`<option value=${r} ?selected=${selected === r}>${t(`settings.role.${r}` as any)}</option>`)}
+      ${this.customRoles.length ? html`<optgroup label=${t("roles.title")}>${this.customRoles.map((r) => html`<option value=${`role:${r.id}`} ?selected=${selected === `role:${r.id}`}>${r.name}</option>`)}</optgroup>` : ""}`;
+  }
+
+  private roleLabel(role: string, custom?: string) {
+    return custom ? html`${icon("UserCog", 12)} ${custom}` : t(`settings.role.${role}` as any);
+  }
+
   private accessSection(owner: boolean, canEdit: boolean) {
     const p = this.p!;
     const now = Date.now();
@@ -142,13 +156,15 @@ export class PhxProjectSettings extends LitElement {
       <table>${this.members.map((m) => {
         const expired = m.expiresAt && Date.parse(m.expiresAt) < now;
         return html`<tr><td>${m.name}</td><td class="muted">${m.email}</td>
-          <td>${t(`settings.role.${m.role}` as any)}${m.expiresAt ? html` <span class="chip ${expired ? "bad" : ""}" title=${t("settings.guest_hint")}>${icon("Clock", 11)} ${t(expired ? "settings.guest_expired" : "settings.guest_until", { date: formatDate(m.expiresAt) })}</span>` : ""}</td>
+          <td>${owner ? html`<select style="width:auto" aria-label=${t("settings.member_role", { name: m.name })}
+              @change=${(e: Event) => this.act(() => api("PUT", `/projects/${this.project}/members`, { email: m.email, role: (e.target as HTMLSelectElement).value, until: m.expiresAt?.slice(0, 10) || undefined }))}>
+              ${this.roleOptions(m.customRole ? `role:${m.customRole}` : m.role)}</select>` : this.roleLabel(m.role, m.customRoleName)}${m.expiresAt ? html` <span class="chip ${expired ? "bad" : ""}" title=${t("settings.guest_hint")}>${icon("Clock", 11)} ${t(expired ? "settings.guest_expired" : "settings.guest_until", { date: formatDate(m.expiresAt) })}</span>` : ""}</td>
           <td style="text-align:right">${owner ? html`<button class="ghost" style="padding:3px 8px" aria-label=${t("settings.remove_member", { name: m.name })}
             @click=${() => confirm(t("settings.remove_member_confirm", { name: m.name })) && this.act(() => api("DELETE", `/projects/${this.project}/members/${m.userId}`))}>${icon("UserMinus", 13)}</button>` : ""}</td></tr>`;
       })}</table>
       ${owner ? html`<form @submit=${this.addMember} style="margin-top:14px">
         <div class="row"><input name="email" type="email" required placeholder=${t("login.email")} style="flex:1;min-width:200px" aria-label=${t("login.email")} />
-          <select name="role" style="width:auto"><option value="reader">${t("settings.role.reader")}</option><option value="editor">${t("settings.role.editor")}</option><option value="owner">${t("settings.role.owner")}</option></select>
+          <select name="role" style="width:auto">${this.roleOptions("reader")}</select>
           <label class="row" style="gap:6px;font-size:13px;color:var(--muted)">${t("settings.guest_until_label")}<input name="until" type="date" style="width:auto" min=${new Date().toISOString().slice(0, 10)}></label>
           <button type="submit">${t("settings.add_member")}</button></div>
         <p class="muted" style="font-size:13px;margin:0">${t("settings.guest_hint")}</p>
@@ -157,7 +173,7 @@ export class PhxProjectSettings extends LitElement {
       ${p.orgId ? html`<section class="scard"><header><h2>${t("settings.groups")}</h2></header><div class="body">
         ${this.groups.length ? html`<table>${this.groups.map((g) => html`<tr><td>${icon("Users", 13)} ${g.name}</td>
           <td>${owner ? html`<select style="width:auto" aria-label=${t("settings.group_role", { name: g.name })} @change=${(e: Event) => this.act(() => api("PUT", `/projects/${this.project}/groups/${g.groupId}`, { role: (e.target as HTMLSelectElement).value }))}>
-            ${["reader", "editor", "owner"].map((r) => html`<option value=${r} ?selected=${g.role === r}>${t(`settings.role.${r}` as any)}</option>`)}</select>` : t(`settings.role.${g.role}` as any)}</td>
+            ${this.roleOptions(g.customRole ? `role:${g.customRole}` : g.role)}</select>` : this.roleLabel(g.role, g.customRoleName)}</td>
           <td style="text-align:right">${owner ? html`<button class="ghost" style="padding:3px 8px" aria-label=${t("settings.remove_group", { name: g.name })} @click=${() => this.act(() => api("DELETE", `/projects/${this.project}/groups/${g.groupId}`))}>${icon("X", 13)}</button>` : ""}</td></tr>`)}</table>`
           : html`<p class="muted">${t("settings.no_groups")}</p>`}
         ${owner && this.orgGroups.some((g) => !this.groups.some((x) => x.groupId === g.id)) ? html`<form class="row" style="margin-top:10px" @submit=${(e: SubmitEvent) => {
@@ -166,7 +182,7 @@ export class PhxProjectSettings extends LitElement {
           this.act(() => api("PUT", `/projects/${this.project}/groups/${f.get("group")}`, { role: f.get("role") }));
         }}><select name="group" required style="width:auto"><option value="">${t("settings.add_group")}</option>
           ${this.orgGroups.filter((g) => !this.groups.some((x) => x.groupId === g.id)).map((g) => html`<option value=${g.id}>${g.name}</option>`)}</select>
-          <select name="role" style="width:auto"><option value="reader">${t("settings.role.reader")}</option><option value="editor">${t("settings.role.editor")}</option><option value="owner">${t("settings.role.owner")}</option></select>
+          <select name="role" style="width:auto">${this.roleOptions("reader")}</select>
           <button class="ghost">${icon("Plus", 13)}</button></form>` : ""}</div></section>` : ""}
 
       ${canEdit ? html`<section class="scard"><header><h2>${t("share.title")}</h2><p>${t("share.intro")}</p></header><div class="body">

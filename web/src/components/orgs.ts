@@ -12,6 +12,7 @@ import { icon } from "../icon";
 import { currentProject, currentUser, navigate, singleOrg } from "../state";
 import { base } from "./shared";
 import "./audit-log";
+import "./org-roles";
 import { toast } from "./toasts";
 import "./org-domain";
 
@@ -250,6 +251,9 @@ export class PhxOrg extends SignalWatcher(LitElement) {
         <input name="email" type="email" required placeholder=${t("login.email")} aria-label=${t("login.email")}>
         <select name="role"><option value="member">${t("orgs.role.member")}</option><option value="admin">${t("orgs.role.admin")}</option></select>
         <button>${t("orgs.add_member")}</button></form>` : ""}
+
+      <h2 id="roles">${t("roles.title")}</h2>
+      <phx-org-roles .org=${this.slug} ?admin=${admin}></phx-org-roles>
 
       <h2>${t("orgs.groups")}</h2>
       <p class="muted" style="margin-top:0">${t("orgs.groups_intro")}</p>

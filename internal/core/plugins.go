@@ -562,9 +562,12 @@ func (s *Service) ProjectPlugins(ctx context.Context, a Actor, ref string) ([]Pr
 
 // SetProjectPlugin enables or disables a plugin for a project (owners).
 func (s *Service) SetProjectPlugin(ctx context.Context, a Actor, ref, id string, on bool) error {
-	p, err := s.project(ctx, a, ref, store.RoleOwner)
+	p, ok, err := s.canIn(ctx, a, ref, PermPlugins)
 	if err != nil {
 		return err
+	}
+	if !ok {
+		return ErrForbidden
 	}
 	if a.Via == "mcp" || a.Plugin != "" {
 		return ErrForbidden

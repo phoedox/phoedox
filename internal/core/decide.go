@@ -35,6 +35,9 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 	if err != nil {
 		return DocResult{}, err
 	}
+	if _, ok, err := s.canIn(ctx, a, ref, PermDecide); err != nil || !ok {
+		return DocResult{}, ErrForbidden // custom roles may leave deciding out (ADR-0093)
+	}
 	if cur.Type != store.DocADR {
 		return DocResult{}, invalid("validation.decide_not_adr", nil, "only decisions can be decided")
 	}

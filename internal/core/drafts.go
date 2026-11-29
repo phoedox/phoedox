@@ -394,6 +394,9 @@ func (s *Service) PublishDraft(ctx context.Context, a Actor, ref, docRef string)
 	if s.needsApproval(ctx, p) {
 		return DocResult{}, invalid("validation.approval_required", nil, "an owner has to approve this change")
 	}
+	if _, ok, err := s.canIn(ctx, a, ref, PermPublish); err != nil || !ok {
+		return DocResult{}, invalid("validation.publish_permission", nil, "your role cannot publish; someone else publishes this draft")
+	}
 	return s.publishDraft(ctx, a, p, doc, d)
 }
 

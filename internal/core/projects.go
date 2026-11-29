@@ -313,15 +313,19 @@ func (s *Service) SetMember(ctx context.Context, a Actor, ref, email, role strin
 // SetMemberUntil adds or changes a member; with an expiry date the member is
 // a guest whose access ends then (owner only, not for the owner role).
 func (s *Service) SetMemberUntil(ctx context.Context, a Actor, ref, email, role string, until time.Time) error {
-	p, err := s.project(ctx, a, ref, store.RoleOwner)
+	p, err := s.manageMembers(ctx, a, ref)
 	if err != nil {
 		return err
 	}
-	if a.Via == "mcp" {
-		return ErrForbidden
+	role, custom, err := s.resolveRole(ctx, p, role)
+	if err != nil {
+		return err
 	}
 	if role != store.RoleReader && role != store.RoleEditor && role != store.RoleOwner {
 		return invalid("validation.role", nil, "role must be reader, editor or owner")
+	}
+	if role == store.RoleOwner && p.Role != store.RoleOwner {
+		return ErrForbidden // only owners make owners
 	}
 	if !until.IsZero() && (role == store.RoleOwner || !until.After(time.Now())) {
 		return invalid("validation.guest_until", nil, "guests need a future date and cannot be owners")
@@ -329,6 +333,9 @@ func (s *Service) SetMemberUntil(ctx context.Context, a Actor, ref, email, role 
 	u, err := s.DB.UserByEmail(ctx, strings.TrimSpace(email))
 	if err != nil {
 		return invalid("validation.user_not_found", map[string]any{"email": email}, "no user with email %s", email)
+	}
+	if p.Role != store.RoleOwner && s.isOwnerMember(ctx, p.ID, u.ID) {
+		return ErrForbidden // members managers do not change owners
 	}
 	if role != store.RoleOwner || !until.IsZero() {
 		if err := s.keepOwner(ctx, p.ID, u.ID); err != nil {
@@ -342,8 +349,17 @@ func (s *Service) SetMemberUntil(ctx context.Context, a Actor, ref, email, role 
 	if err := s.DB.SetMember(ctx, p.ID, u.ID, role, exp); err != nil {
 		return err
 	}
-	s.event(ctx, a, "project.member", p.ID, map[string]any{"user": u.ID, "role": role, "until": exp})
+	if err := s.DB.SetMemberCustomRole(ctx, p.ID, u.ID, custom); err != nil {
+		return err
+	}
+	s.event(ctx, a, "project.member", p.ID, map[string]any{"user": u.ID, "role": role, "customRole": custom, "until": exp})
 	return nil
+}
+
+// isOwnerMember tells whether a user is a direct owner of a project.
+func (s *Service) isOwnerMember(ctx context.Context, projectID, userID string) bool {
+	ms, _ := s.DB.ListMembers(ctx, projectID)
+	return slices.ContainsFunc(ms, func(m store.Member) bool { return m.UserID == userID && m.Role == store.RoleOwner })
 }
 
 // keepOwner refuses to take away the last permanent owner of a project.
@@ -364,11 +380,11 @@ func (s *Service) keepOwner(ctx context.Context, projectID, userID string) error
 
 // RemoveMember removes a direct member (owner only).
 func (s *Service) RemoveMember(ctx context.Context, a Actor, ref, userID string) error {
-	p, err := s.project(ctx, a, ref, store.RoleOwner)
+	p, err := s.manageMembers(ctx, a, ref)
 	if err != nil {
 		return err
 	}
-	if a.Via == "mcp" {
+	if p.Role != store.RoleOwner && s.isOwnerMember(ctx, p.ID, userID) {
 		return ErrForbidden
 	}
 	if err := s.keepOwner(ctx, p.ID, userID); err != nil {

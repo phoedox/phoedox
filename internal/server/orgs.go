@@ -62,6 +62,25 @@ func (a *api) saveGroup(w http.ResponseWriter, r *http.Request) {
 	respond(w, g, err)
 }
 
+func (a *api) roles(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.Roles(r.Context(), actorOf(r), chi.URLParam(r, "o"))
+	respond(w, v, err)
+}
+
+func (a *api) saveRole(w http.ResponseWriter, r *http.Request) {
+	var in core.RoleInput
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	v, err := a.core.SaveRole(r.Context(), actorOf(r), chi.URLParam(r, "o"), chi.URLParam(r, "id"), in)
+	respond(w, v, err)
+}
+
+func (a *api) deleteRole(w http.ResponseWriter, r *http.Request) {
+	respond(w, map[string]bool{"ok": true}, a.core.DeleteRole(r.Context(), actorOf(r), chi.URLParam(r, "o"), chi.URLParam(r, "id")))
+}
+
 func (a *api) deleteGroup(w http.ResponseWriter, r *http.Request) {
 	respond(w, map[string]bool{"ok": true}, a.core.DeleteGroup(r.Context(), actorOf(r), chi.URLParam(r, "o"), chi.URLParam(r, "g")))
 }

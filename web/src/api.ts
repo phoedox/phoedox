@@ -89,8 +89,8 @@ export interface Org { id: string; slug: string; name: string; usageType: "comme
 export interface OrgMember { userId: string; email: string; name: string; role: string }
 export interface Group { id: string; orgId: string; name: string; oidcGroup: string; members: OrgMember[] }
 export interface OrgDetail extends Org { members: OrgMember[]; groups: Group[] }
-export interface Member { userId: string; email: string; name: string; role: string; expiresAt: string | null }
-export interface ProjectGroup { groupId: string; name: string; role: string }
+export interface Member { userId: string; email: string; name: string; role: string; expiresAt: string | null; customRole?: string; customRoleName?: string }
+export interface ProjectGroup { groupId: string; name: string; role: string; customRole?: string; customRoleName?: string }
 export interface DocGrant { id: string; userId?: string; groupId?: string; name: string; email?: string; role: "reader" | "editor"; createdAt: string }
 export interface DocSharing { restricted: boolean; grants: DocGrant[] }
 export interface ShareLink { id: string; projectId: string; documentId?: string; label: string; createdBy: string; createdAt: string; expiresAt: string | null; lastUsedAt: string | null; token?: string }

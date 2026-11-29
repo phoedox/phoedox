@@ -185,6 +185,9 @@ type Member struct {
 	Name      string `json:"name"`
 	Role      string `json:"role"`
 	ExpiresAt Time   `json:"expiresAt"`
+	// CustomRole and CustomRoleName name an organization's own role (ADR-0093).
+	CustomRole     string `json:"customRole,omitempty"`
+	CustomRoleName string `json:"customRoleName,omitempty"`
 }
 
 // SetMember adds or changes a member; a non-zero expires makes a guest.
@@ -212,7 +215,8 @@ func (d *DB) CountOwners(ctx context.Context, projectID string) (int, error) {
 }
 
 func (d *DB) ListMembers(ctx context.Context, projectID string) ([]Member, error) {
-	rows, err := d.Query(ctx, `SELECT u.id, u.email, u.name, m.role, m.expires_at FROM project_members m JOIN users u ON u.id = m.user_id
+	rows, err := d.Query(ctx, `SELECT u.id, u.email, u.name, m.role, m.expires_at, COALESCE(m.custom_role, ''), COALESCE(r.name, '')
+		FROM project_members m JOIN users u ON u.id = m.user_id LEFT JOIN roles r ON r.id = m.custom_role
 		WHERE m.project_id = ? ORDER BY u.name`, projectID)
 	if err != nil {
 		return nil, err
@@ -221,7 +225,7 @@ func (d *DB) ListMembers(ctx context.Context, projectID string) ([]Member, error
 	var out []Member
 	for rows.Next() {
 		var m Member
-		if err := rows.Scan(&m.UserID, &m.Email, &m.Name, &m.Role, &m.ExpiresAt); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Email, &m.Name, &m.Role, &m.ExpiresAt, &m.CustomRole, &m.CustomRoleName); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

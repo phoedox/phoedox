@@ -27,7 +27,7 @@ type opPayload struct {
 // maybeSuggest stores a suggestion instead of applying the change when an
 // AI client writes to a project in "suggest" mode.
 func (s *Service) maybeSuggest(ctx context.Context, a Actor, p store.Project, op, summary string, payload opPayload) (*store.Suggestion, bool, error) {
-	if a.Via != "mcp" || (p.AIWriteMode != "suggest" && !s.fourEyes(ctx, p)) {
+	if a.Via != "mcp" || (p.AIWriteMode != "suggest" && !s.fourEyes(ctx, p) && s.can(ctx, a, s.projectRole(ctx, a, p), PermAIWrite)) {
 		return nil, false, nil
 	}
 	b, err := json.Marshal(payload)

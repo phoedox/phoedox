@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/phoedox/phoedox/internal/graph"
@@ -382,7 +383,7 @@ func (s *Service) SetProjectGroup(ctx context.Context, a Actor, ref, groupID, ro
 	if err := s.fullUser(a); err != nil {
 		return err
 	}
-	p, err := s.project(ctx, a, ref, store.RoleOwner)
+	p, err := s.manageMembers(ctx, a, ref)
 	if err != nil {
 		return err
 	}
@@ -390,13 +391,30 @@ func (s *Service) SetProjectGroup(ctx context.Context, a Actor, ref, groupID, ro
 	if err != nil || g.OrgID == "" || g.OrgID != p.OrgID {
 		return invalid("validation.group_org", nil, "only groups of the project's organization")
 	}
+	custom := ""
+	if role != "" {
+		if role, custom, err = s.resolveRole(ctx, p, role); err != nil {
+			return err
+		}
+	}
 	if role != "" && role != store.RoleReader && role != store.RoleEditor && role != store.RoleOwner {
 		return invalid("validation.role", nil, "role must be reader, editor or owner")
+	}
+	if p.Role != store.RoleOwner {
+		cur, _ := s.DB.ProjectGroups(ctx, p.ID)
+		if role == store.RoleOwner || slices.ContainsFunc(cur, func(x store.ProjectGroup) bool { return x.GroupID == g.ID && x.Role == store.RoleOwner }) {
+			return ErrForbidden // only owners make or change owner groups
+		}
 	}
 	if err := s.DB.SetProjectGroup(ctx, p.ID, g.ID, role); err != nil {
 		return err
 	}
-	s.event(ctx, a, "project.group", p.ID, map[string]string{"group": g.ID, "role": role})
+	if role != "" {
+		if err := s.DB.SetGroupCustomRole(ctx, p.ID, g.ID, custom); err != nil {
+			return err
+		}
+	}
+	s.event(ctx, a, "project.group", p.ID, map[string]string{"group": g.ID, "role": role, "customRole": custom})
 	return nil
 }
 

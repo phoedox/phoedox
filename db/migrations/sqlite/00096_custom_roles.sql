@@ -1,0 +1,21 @@
+-- +goose Up
+-- Custom roles (ADR-0093): a named set of permissions of an organization.
+-- Members and groups keep a built-in role (reader/editor/owner, derived
+-- from the permissions) so every rank check still works; custom_role adds
+-- or removes single permissions on top.
+CREATE TABLE roles (
+  id          TEXT PRIMARY KEY,
+  tenant_id   TEXT NOT NULL REFERENCES tenants(id),
+  org_id      TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  permissions TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL
+);
+CREATE INDEX roles_org ON roles (org_id);
+ALTER TABLE project_members ADD COLUMN custom_role TEXT REFERENCES roles(id) ON DELETE SET NULL;
+ALTER TABLE project_groups ADD COLUMN custom_role TEXT REFERENCES roles(id) ON DELETE SET NULL;
+
+-- +goose Down
+ALTER TABLE project_groups DROP COLUMN custom_role;
+ALTER TABLE project_members DROP COLUMN custom_role;
+DROP TABLE roles;

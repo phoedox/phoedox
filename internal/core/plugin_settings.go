@@ -151,9 +151,12 @@ func pluginSettingValues(schema []PluginSetting, saved string) map[string]any {
 // SetPluginSettings stores options of a plugin in a project (owners). Only
 // declared options are accepted; null resets one to its default.
 func (s *Service) SetPluginSettings(ctx context.Context, a Actor, ref, id string, values map[string]any) (map[string]any, error) {
-	p, err := s.project(ctx, a, ref, store.RoleOwner)
+	p, ok, err := s.canIn(ctx, a, ref, PermPlugins)
 	if err != nil {
 		return nil, err
+	}
+	if !ok {
+		return nil, ErrForbidden
 	}
 	if a.Via == "mcp" || a.Plugin != "" {
 		return nil, ErrForbidden

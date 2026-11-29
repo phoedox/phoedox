@@ -72,6 +72,8 @@ examples:
   (`applied: false`, a `suggestion`). That is success – tell the user and **do not
   retry**. `list_suggestions` shows what is pending. Projects with four-eyes approval
   always turn AI writes into suggestions that a second person accepts.
+- **Own roles**: the person's role may not let their AI clients write directly, publish or
+  decide; writes then become suggestions or drafts – report it, do not retry.
 - **Hidden folders**: folders can have their own permissions; pages you may not see are
   simply missing (`not_found`), and writing into a read-only folder is forbidden.
 - **Drafts**: if someone is editing a page, your page writes go into their draft;

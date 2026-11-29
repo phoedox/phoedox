@@ -305,14 +305,17 @@ func (d *DB) SyncOIDCGroups(ctx context.Context, userID string, claims []string)
 
 // ProjectGroup is a group's access to a project.
 type ProjectGroup struct {
-	GroupID string `json:"groupId"`
-	Name    string `json:"name"`
-	Role    string `json:"role"`
+	GroupID        string `json:"groupId"`
+	Name           string `json:"name"`
+	Role           string `json:"role"`
+	CustomRole     string `json:"customRole,omitempty"`
+	CustomRoleName string `json:"customRoleName,omitempty"`
 }
 
 // ProjectGroups lists the groups with access to a project.
 func (d *DB) ProjectGroups(ctx context.Context, projectID string) ([]ProjectGroup, error) {
-	rows, err := d.Query(ctx, `SELECT g.id, g.name, pg.role FROM project_groups pg JOIN groups g ON g.id = pg.group_id WHERE pg.project_id = ? ORDER BY g.name`, projectID)
+	rows, err := d.Query(ctx, `SELECT g.id, g.name, pg.role, COALESCE(pg.custom_role, ''), COALESCE(r.name, '')
+		FROM project_groups pg JOIN groups g ON g.id = pg.group_id LEFT JOIN roles r ON r.id = pg.custom_role WHERE pg.project_id = ? ORDER BY g.name`, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -320,7 +323,7 @@ func (d *DB) ProjectGroups(ctx context.Context, projectID string) ([]ProjectGrou
 	out := []ProjectGroup{}
 	for rows.Next() {
 		var g ProjectGroup
-		if err := rows.Scan(&g.GroupID, &g.Name, &g.Role); err != nil {
+		if err := rows.Scan(&g.GroupID, &g.Name, &g.Role, &g.CustomRole, &g.CustomRoleName); err != nil {
 			return nil, err
 		}
 		out = append(out, g)
