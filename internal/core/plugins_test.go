@@ -425,6 +425,20 @@ func TestPluginStoreSync(t *testing.T) {
 	if row, _ := s.DB.GetPlugin(ctx, "de.example.ups"); row.Recall != "" {
 		t.Fatal("lifted recall")
 	}
+	// After the update the hint goes away: the list hides it at once, the
+	// next sync clears it (Jan, 2026-11-29: the button stayed after Update).
+	row, _ = s.DB.GetPlugin(ctx, "de.example.ups")
+	row.Version = "1.3.0"
+	if err := s.DB.SavePlugin(ctx, row); err != nil {
+		t.Fatal(err)
+	}
+	if info := s.pluginInfo(ctx, row); info.Latest != "" {
+		t.Fatalf("hint for the installed version: %q", info.Latest)
+	}
+	_ = s.SyncPluginStore(ctx)
+	if row, _ := s.DB.GetPlugin(ctx, "de.example.ups"); row.Latest != "" {
+		t.Fatalf("sync kept the installed version as newer: %q", row.Latest)
+	}
 }
 
 // Plugin blocks (ADR-0086): listed per project, drawn by block_render with

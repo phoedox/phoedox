@@ -191,6 +191,9 @@ type PluginInfo struct {
 }
 
 func (s *Service) pluginInfo(ctx context.Context, row store.Plugin) PluginInfo {
+	if plugins.CompareVersions(row.Latest, row.Version) <= 0 {
+		row.Latest = "" // not newer than the installed version
+	}
 	info := PluginInfo{Plugin: row, Permissions: []string{}, Kinds: []string{}, Tools: []string{}, Events: []string{}, Secrets: []string{}, Signed: row.SignedBy != ""}
 	m, err := plugins.ParseManifest([]byte(row.Manifest))
 	if err != nil {
@@ -278,7 +281,11 @@ func (s *Service) installPackage(ctx context.Context, a Actor, data []byte, sig 
 		Source: source, SignedBy: signedBy, Enabled: true, InstalledBy: a.User.ID}
 	switch {
 	case err == nil:
-		row.Enabled, row.License, row.Latest, row.InstalledAt = old.Enabled, old.License, old.Latest, old.InstalledAt
+		row.Enabled, row.License, row.InstalledAt = old.Enabled, old.License, old.InstalledAt
+		// A known newer version stays only while it is newer than this one.
+		if plugins.CompareVersions(old.Latest, m.Version) > 0 {
+			row.Latest = old.Latest
+		}
 		if old.SHA256 != p.SHA256 {
 			defer s.freePluginBlob(ctx, old.SHA256)
 		}
@@ -1229,6 +1236,9 @@ func (s *Service) SyncPluginStore(ctx context.Context) error {
 			continue
 		}
 		changed := false
+		if r.Latest != "" && plugins.CompareVersions(r.Latest, r.Version) <= 0 {
+			r.Latest, changed = "", true // installed meanwhile
+		}
 		for _, e := range list {
 			if e.ID == r.ID && e.Version != r.Latest && plugins.CompareVersions(e.Version, r.Version) > 0 {
 				r.Latest, changed = e.Version, true
