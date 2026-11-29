@@ -258,3 +258,19 @@ func (a *api) qr(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	respond(w, qrOut{SVG: svg}, err)
 }
+
+func (a *api) instructions(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.ProjectInstructions(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	respond(w, v, err)
+}
+
+func (a *api) agentsFile(w http.ResponseWriter, r *http.Request) {
+	md, err := a.core.AgentsFile(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="AGENTS.md"`)
+	_, _ = w.Write([]byte(md))
+}

@@ -280,6 +280,10 @@ func (s *Service) Send(ctx context.Context, a core.Actor, ref, id string, in Inp
 	}
 
 	system := []string{resources.Prompt("chat-system"), s.context(ctx, a, p, c, in)}
+	// Binding instructions of the project and its organization (ADR-0094).
+	if ins, err := s.Core.ProjectInstructions(ctx, a, p.Slug); err == nil && len(ins.Pages) > 0 {
+		system = append(system, resources.Prompt("chat-binding")+"\n\n"+ins.Markdown)
+	}
 	actor := aiActor(a, c.ID)
 	plugins := s.pluginToolsFor(ctx, a, ref)
 	tools := append(append([]ai.Tool(nil), s.list...), plugins.defs...)

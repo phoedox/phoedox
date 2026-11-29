@@ -49,15 +49,18 @@ type PageRule struct {
 	ReviewedBy      string `json:"reviewedBy,omitempty"`
 	NotifiedAt      Time   `json:"-"`
 	RequiredReading bool   `json:"requiredReading"`
-	UpdatedBy       string `json:"-"`
-	UpdatedAt       Time   `json:"updatedAt"`
+	// Binding marks the page as binding AI instructions (ADR-0094): "",
+	// "project" or "organization".
+	Binding   string `json:"binding,omitempty"`
+	UpdatedBy string `json:"-"`
+	UpdatedAt Time   `json:"updatedAt"`
 }
 
-const pageRuleCols = `document_id, tenant_id, project_id, review_days, reviewed_at, reviewed_by, notified_at, required_reading, updated_by, updated_at`
+const pageRuleCols = `document_id, tenant_id, project_id, review_days, reviewed_at, reviewed_by, notified_at, required_reading, updated_by, updated_at, binding`
 
 func scanPageRule(r interface{ Scan(...any) error }) (PageRule, error) {
 	var x PageRule
-	err := r.Scan(&x.DocumentID, &x.TenantID, &x.ProjectID, &x.ReviewDays, &x.ReviewedAt, &x.ReviewedBy, &x.NotifiedAt, &x.RequiredReading, &x.UpdatedBy, &x.UpdatedAt)
+	err := r.Scan(&x.DocumentID, &x.TenantID, &x.ProjectID, &x.ReviewDays, &x.ReviewedAt, &x.ReviewedBy, &x.NotifiedAt, &x.RequiredReading, &x.UpdatedBy, &x.UpdatedAt, &x.Binding)
 	if errors.Is(err, sql.ErrNoRows) {
 		return x, ErrNotFound
 	}
@@ -71,10 +74,11 @@ func (d *DB) GetPageRule(ctx context.Context, documentID string) (PageRule, erro
 
 // SavePageRule creates or replaces the rules of a page.
 func (d *DB) SavePageRule(ctx context.Context, x PageRule) error {
-	_, err := d.Exec(ctx, `INSERT INTO page_rules (`+pageRuleCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	_, err := d.Exec(ctx, `INSERT INTO page_rules (`+pageRuleCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (document_id) DO UPDATE SET review_days = excluded.review_days, reviewed_at = excluded.reviewed_at, reviewed_by = excluded.reviewed_by,
-		  notified_at = excluded.notified_at, required_reading = excluded.required_reading, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-		x.DocumentID, TenantOf(ctx), x.ProjectID, x.ReviewDays, x.ReviewedAt, x.ReviewedBy, x.NotifiedAt, x.RequiredReading, x.UpdatedBy, x.UpdatedAt)
+		  notified_at = excluded.notified_at, required_reading = excluded.required_reading, updated_by = excluded.updated_by, updated_at = excluded.updated_at,
+		  binding = excluded.binding`,
+		x.DocumentID, TenantOf(ctx), x.ProjectID, x.ReviewDays, x.ReviewedAt, x.ReviewedBy, x.NotifiedAt, x.RequiredReading, x.UpdatedBy, x.UpdatedAt, x.Binding)
 	return err
 }
 
@@ -224,6 +228,47 @@ func (d *DB) MaintenancePlans(ctx context.Context, projectID, entityID string) (
 			return nil, err
 		}
 		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// BindingPage is a page marked as binding AI instructions.
+type BindingPage struct {
+	DocumentID string
+	ProjectID  string
+	Project    string // slug
+	Slug       string
+	Title      string
+	Scope      string // project | organization
+	Content    JSON
+	Version    int
+	UpdatedAt  Time
+}
+
+// BindingPages lists the binding pages that apply to a project: its own and
+// those of other projects of its organization marked for the organization.
+func (d *DB) BindingPages(ctx context.Context, projectID, orgID string) ([]BindingPage, error) {
+	q := `SELECT doc.id, doc.project_id, p.slug, doc.slug, doc.title, r.binding, doc.content, doc.version, doc.updated_at
+		FROM page_rules r JOIN documents doc ON doc.id = r.document_id JOIN projects p ON p.id = doc.project_id
+		WHERE doc.deleted_at IS NULL AND p.deleted_at IS NULL AND doc.doc_type = 'markdown' AND (
+		  (r.binding IN ('project', 'organization') AND doc.project_id = ?)`
+	args := []any{projectID}
+	if orgID != "" {
+		q += ` OR (r.binding = 'organization' AND p.org_id = ?)`
+		args = append(args, orgID)
+	}
+	rows, err := d.Query(ctx, q+`) ORDER BY CASE r.binding WHEN 'organization' THEN 0 ELSE 1 END, doc.title`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []BindingPage
+	for rows.Next() {
+		var b BindingPage
+		if err := rows.Scan(&b.DocumentID, &b.ProjectID, &b.Project, &b.Slug, &b.Title, &b.Scope, &b.Content, &b.Version, &b.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, b)
 	}
 	return out, rows.Err()
 }

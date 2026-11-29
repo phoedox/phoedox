@@ -9,6 +9,8 @@ interface Reader { name: string; version: number; current: boolean; confirmedAt:
 interface Rules {
   reviewDays: number; reviewedAt: string | null; reviewedBy?: string; reviewDue?: string; overdue: boolean;
   requiredReading: boolean; confirmed: boolean; readers?: Reader[];
+  /** Binding AI instructions for the project or the organization (ADR-0094). */
+  binding?: "" | "project" | "organization";
 }
 const INTERVALS = [0, 30, 90, 180, 365, 730];
 
@@ -85,6 +87,7 @@ export class PhxPageRules extends LitElement {
       ${r.requiredReading && !r.confirmed ? html`<div class="banner warn" role="note">${icon("BookOpenCheck", 16)}
         <span>${t("rules.must_read")}</span>
         <button ?disabled=${this.busy} @click=${() => this.call("POST", "read", undefined, t("rules.read_toast"))}>${icon("Check", 14)} ${t("rules.confirm_read")}</button></div>` : ""}
+      ${r.binding ? html`<div class="banner" role="note">${icon("ShieldCheck", 16)}<span>${t(r.binding === "organization" ? "rules.binding_org_note" : "rules.binding_project_note")}</span></div>` : ""}
       ${r.reviewDue && r.overdue ? html`<div class="banner warn" role="note">${icon("CalendarClock", 16)}
         <span>${t("rules.review_overdue", { date: formatDay(r.reviewDue) })}</span>
         ${this.canEdit ? html`<button class="ghost" ?disabled=${this.busy} @click=${() => this.call("POST", "reviewed", undefined, t("rules.reviewed_toast"))}>${icon("CircleCheck", 14)} ${t("rules.mark_reviewed")}</button>` : ""}</div>` : ""}
@@ -103,6 +106,10 @@ export class PhxPageRules extends LitElement {
           </select></label>
         <label class="check"><input type="checkbox" .checked=${r.requiredReading} ?disabled=${this.busy}
           @change=${(e: Event) => this.call("PUT", "rules", { requiredReading: (e.target as HTMLInputElement).checked })}> ${t("rules.required_reading")}</label>
+        <label>${t("rules.binding")}
+          <select ?disabled=${this.busy} title=${t("rules.binding_hint")} @change=${(e: Event) => this.call("PUT", "rules", { binding: (e.target as HTMLSelectElement).value })}>
+            ${(["", "project", "organization"] as const).map((b) => html`<option value=${b} ?selected=${(r.binding ?? "") === b}>${t(`rules.binding_${b || "off"}` as never)}</option>`)}
+          </select></label>
         ${r.reviewDays ? html`<button class="ghost" ?disabled=${this.busy} @click=${() => this.call("POST", "reviewed", undefined, t("rules.reviewed_toast"))}>${icon("CircleCheck", 14)} ${t("rules.mark_reviewed")}</button>` : ""}
       </div>
       ${r.reviewedAt ? html`<p class="muted">${t("rules.last_review", { date: formatDate(r.reviewedAt), name: r.reviewedBy ?? "" })}</p>` : ""}

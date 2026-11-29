@@ -205,6 +205,9 @@ type PageRuleInfo struct {
 	Confirmed bool `json:"confirmed"`
 	// Readers is for editors: who confirmed which version.
 	Readers []ReaderStatus `json:"readers,omitempty"`
+	// Binding: the page is binding AI instructions for its project or its
+	// organization (ADR-0094).
+	Binding string `json:"binding,omitempty"`
 }
 
 // ReaderStatus is one member's read confirmation.
@@ -219,6 +222,8 @@ type ReaderStatus struct {
 type PageRulesInput struct {
 	ReviewDays      *int  `json:"reviewDays,omitempty"`
 	RequiredReading *bool `json:"requiredReading,omitempty"`
+	// Binding is "", project or organization (ADR-0094).
+	Binding *string `json:"binding,omitempty"`
 }
 
 // reviewDue is when a page needs its next review: after the interval since
@@ -252,7 +257,7 @@ func (s *Service) PageRules(ctx context.Context, a Actor, ref, docRef string) (P
 	if err != nil {
 		return PageRuleInfo{}, err
 	}
-	info := PageRuleInfo{ReviewDays: r.ReviewDays, ReviewedAt: r.ReviewedAt, RequiredReading: r.RequiredReading}
+	info := PageRuleInfo{ReviewDays: r.ReviewDays, ReviewedAt: r.ReviewedAt, RequiredReading: r.RequiredReading, Binding: r.Binding}
 	if r.ReviewedBy != "" {
 		if ps := s.participants(ctx, []string{r.ReviewedBy}); len(ps) == 1 {
 			info.ReviewedBy = ps[0].Name
@@ -301,11 +306,19 @@ func (s *Service) SetPageRules(ctx context.Context, a Actor, ref, docRef string,
 	if in.RequiredReading != nil {
 		r.RequiredReading = *in.RequiredReading
 	}
+	if in.Binding != nil && *in.Binding != r.Binding {
+		if doc.Type != store.DocMarkdown {
+			return PageRuleInfo{}, invalid("validation.binding_type", nil, "only pages can be binding instructions")
+		}
+		if err := s.setBinding(ctx, a, p, &r, *in.Binding); err != nil {
+			return PageRuleInfo{}, err
+		}
+	}
 	r.UpdatedBy, r.UpdatedAt = a.String(), store.Now()
 	if err := s.DB.SavePageRule(ctx, r); err != nil {
 		return PageRuleInfo{}, err
 	}
-	s.event(ctx, a, "document.rules", doc.ID, map[string]any{"reviewDays": r.ReviewDays, "requiredReading": r.RequiredReading})
+	s.event(ctx, a, "document.rules", doc.ID, map[string]any{"reviewDays": r.ReviewDays, "requiredReading": r.RequiredReading, "binding": r.Binding})
 	if r.RequiredReading && !wasRequired {
 		members, _ := s.DB.ListMembers(ctx, p.ID)
 		for _, m := range members {

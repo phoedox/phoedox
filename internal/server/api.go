@@ -478,6 +478,8 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/skills/{name}", a.getSkill)
 			r.Get("/skills/{name}/download", a.downloadSkills)
 			r.Get("/documents/{d}/rules", a.pageRules)
+			r.Get("/instructions", a.instructions)
+			r.Get("/instructions/agents.md", a.agentsFile)
 			r.Put("/documents/{d}/rules", a.setPageRules)
 			r.Post("/documents/{d}/reviewed", a.markReviewed)
 			r.Post("/documents/{d}/read", a.confirmRead)

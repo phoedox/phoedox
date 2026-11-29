@@ -682,6 +682,11 @@ type suggestionsIn struct {
 type empty struct{}
 
 // projectOverview is what get_project returns.
+type instructionsIn struct {
+	Project string `json:"project" jsonschema:"project slug"`
+	Format  string `json:"format,omitempty" jsonschema:"empty: pages and text; agents: as AGENTS.md for a repository"`
+}
+
 type projectOverview struct {
 	Project            store.Project           `json:"project"`
 	Categories         map[string][]docSummary `json:"documentsByCategory,omitempty"`
@@ -692,6 +697,9 @@ type projectOverview struct {
 	// PluginBlocks are block kinds the project's plugins add (ADR-0086):
 	// write them as fenced blocks like core blocks; the example shows the form.
 	PluginBlocks []pluginBlockSummary `json:"pluginBlocks,omitempty"`
+	// BindingInstructions must be followed (ADR-0094): the pages in full,
+	// or only their list when they are long (get_instructions has them).
+	BindingInstructions *core.Instructions `json:"bindingInstructions,omitempty"`
 	// DocumentTypes are document types of the project's plugins (ADR-0087).
 	DocumentTypes []docTypeSummary `json:"documentTypes,omitempty"`
 	Hint          string           `json:"hint,omitempty"`
@@ -796,6 +804,12 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 	tool(s, "list_projects", "List all projects you can read, with your role.", func(ctx context.Context, a core.Actor, _ empty) (any, error) {
 		return svc.Projects(ctx, a)
 	})
+	tool(s, "get_instructions", "The project's binding instructions (ADR-0094): pages people marked as binding for this project or its whole organization. Follow them in everything you write for the project (pages, entries, code, prototypes); if a request conflicts with them, say so instead of doing it. format agents returns them as AGENTS.md for a code repository.", func(ctx context.Context, a core.Actor, in instructionsIn) (any, error) {
+		if in.Format == "agents" {
+			return svc.AgentsFile(ctx, a, in.Project)
+		}
+		return svc.ProjectInstructions(ctx, a, in.Project)
+	})
 	tool(s, "get_project", "Overview of a project: settings, documents grouped by category, entity kinds, pending suggestions. Start here. Projects with many documents get only the number of documents per category; list them with list_documents (category) or set documents: full.", func(ctx context.Context, a core.Actor, in getProjectIn) (any, error) {
 		p, err := svc.Project(ctx, a, in.Project)
 		if err != nil {
@@ -838,6 +852,12 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 			for _, b := range pbs {
 				ov.PluginBlocks = append(ov.PluginBlocks, pluginBlockSummary{Kind: b.Kind, Label: b.Label, Plugin: b.Plugin, Example: b.Example, Missing: b.Missing != nil})
 			}
+		}
+		if ins, err := svc.ProjectInstructions(ctx, a, p.Slug); err == nil && len(ins.Pages) > 0 {
+			if len(ins.Markdown) > 12_000 {
+				ins.Markdown = "Long: read them with get_instructions before you write anything."
+			}
+			ov.BindingInstructions = &ins
 		}
 		if dts, err := svc.PluginDocTypes(ctx, a, p.Slug); err == nil {
 			for _, d := range dts {
