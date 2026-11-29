@@ -5844,4 +5844,9 @@ export const de = {
   "plugins.published": "veröffentlicht {date}",
   "plugins.installed_version": "installiert: {version}",
   "plugins.perms_title": "Rechte",
+  "validation.plugin_failed_detail": "{plugin}: {detail}",
+  "import.recent": "Zuletzt benutzt",
+  "import.builtin": "In Phoedox enthalten",
+  "import.search": "Importe suchen, z. B. GEDCOM, Notion, .json …",
+  "import.no_match": "Kein Import passt. Plugins aus dem Store können weitere hinzufügen.",
 } as const;

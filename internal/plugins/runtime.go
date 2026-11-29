@@ -250,7 +250,7 @@ func (r *Runtime) CallWithin(ctx context.Context, p *Package, logKey, fn string,
 	} else if err == nil && rc != 0 {
 		err = fmt.Errorf("plugin %s: %s returned %d", p.Manifest.ID, fn, rc)
 	} else if err != nil {
-		err = fmt.Errorf("plugin %s: %s: %w", p.Manifest.ID, fn, err)
+		err = &CallError{Plugin: p.Manifest.ID, Fn: fn, Err: err}
 	}
 	if err != nil {
 		r.logLine(logKey, p.Manifest.ID, extism.LogLevelError, err.Error())
@@ -265,6 +265,16 @@ func (r *Runtime) CallWithin(ctx context.Context, p *Package, logKey, fn string,
 	}
 	return out, nil
 }
+
+// CallError is an error a plugin returned from a call; Err carries the
+// plugin's own message (e.g. why a file could not be imported).
+type CallError struct {
+	Plugin, Fn string
+	Err        error
+}
+
+func (e *CallError) Error() string { return fmt.Sprintf("plugin %s: %s: %v", e.Plugin, e.Fn, e.Err) }
+func (e *CallError) Unwrap() error { return e.Err }
 
 type hostRequest struct {
 	Op   string          `json:"op"`

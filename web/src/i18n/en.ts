@@ -5846,4 +5846,9 @@ export const en: Record<keyof typeof de, string> = {
   "plugins.published": "released {date}",
   "plugins.installed_version": "installed: {version}",
   "plugins.perms_title": "Permissions",
+  "validation.plugin_failed_detail": "{plugin}: {detail}",
+  "import.recent": "Recently used",
+  "import.builtin": "Built into Phoedox",
+  "import.search": "Search imports, e.g. GEDCOM, Notion, .json …",
+  "import.no_match": "No import matches. Plugins from the store can add more.",
 };

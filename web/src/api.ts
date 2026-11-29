@@ -222,7 +222,7 @@ export interface PluginPageInfo {
 }
 /** An import dialog entry of an active plugin (ADR-0098). */
 export interface PluginImporterInfo {
-  plugin: string; id: string; label: string; description?: string; icon?: string; accept?: string[]; sources: string[];
+  plugin: string; pluginName?: string; id: string; label: string; description?: string; icon?: string; accept?: string[]; sources: string[];
   i18n?: Record<string, PluginTexts>;
 }
 export interface PluginCollection { slug: string; title: string; description: string; plugins: string[] }

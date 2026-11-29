@@ -775,6 +775,16 @@ func (s *Service) runPluginTool(ctx context.Context, a Actor, p store.Project, a
 	out, err := s.Plugins.Runtime.CallWithin(ctx, ap.pkg, logKey(ctx, ap.row.ID), "tool", map[string]any{"name": def.Name, "args": args, "project": p.Slug}, s.pluginEnv(pa, p, ap),
 		time.Duration(def.TimeoutSec)*time.Second)
 	if err != nil {
+		// The plugin's own message helps people fix their input (e.g. an
+		// import file); it is the plugin's text, shown as a parameter.
+		var ce *plugins.CallError
+		if errors.As(err, &ce) && ce.Err != nil {
+			detail := strings.TrimSpace(ce.Err.Error())
+			if r := []rune(detail); len(r) > 400 {
+				detail = string(r[:400]) + " …"
+			}
+			return nil, invalid("validation.plugin_failed_detail", map[string]any{"plugin": ap.pkg.Manifest.Name, "detail": detail}, "%v", err)
+		}
 		return nil, invalid("validation.plugin_failed", map[string]any{"plugin": ap.row.ID}, "%v", err)
 	}
 	return out, nil

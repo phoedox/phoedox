@@ -31,7 +31,7 @@ interface Source {
 export class PhxImportDialog extends LitElement {
   static properties = {
     project: {}, inline: { type: Boolean }, importers: { state: true }, source: { state: true },
-    busy: { state: true }, error: { state: true }, result: { state: true }, preview: { state: true }, file: { state: true },
+    busy: { state: true }, error: { state: true }, result: { state: true }, preview: { state: true }, file: { state: true }, q: { state: true },
   };
   static styles = [base, css`
     :host { display: block; }
@@ -39,15 +39,27 @@ export class PhxImportDialog extends LitElement {
     dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
     h2 { margin: 0 0 4px; font-size: 18px; display: flex; gap: 8px; align-items: center; }
     .lead { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
-    .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-    .choice { display: grid; gap: 6px; align-content: start; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
-      background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; transition: border-color var(--dur-fast) ease; }
-    @media (hover: hover) and (pointer: fine) { .choice:hover { border-color: var(--accent); } }
-    .choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .choice .name { display: flex; gap: 8px; align-items: center; font-weight: 600; }
-    .choice .name .ico { color: var(--accent); }
-    .choice .desc { color: var(--muted); font-size: 13px; line-height: 1.4; }
-    .choice .from { color: var(--muted); font: 11.5px var(--font-mono); }
+    .search { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; background: var(--surface); margin-bottom: 10px; }
+    .search input { border: 0; outline: 0; background: none; padding: 0; width: 100%; min-width: 0; }
+    .search .ico { color: var(--muted); flex: none; }
+    .list { max-height: min(56vh, 520px); overflow: auto; display: grid; gap: 12px; padding-right: 2px; }
+    .grp { display: grid; gap: 4px; }
+    .grp h3 { margin: 0; font: 600 11.5px var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+    .items { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+    .item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 16px; gap: 10px; align-items: center; width: 100%; text-align: left;
+      padding: 9px 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--fg); font: inherit; cursor: pointer; }
+    .items > .item:first-child { border-top: 0; }
+    @media (hover: hover) and (pointer: fine) { .item:hover { background: color-mix(in srgb, var(--accent-soft) 40%, transparent); } }
+    .item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .item > .ico:first-child { color: var(--accent); }
+    .item .t { display: grid; min-width: 0; }
+    .item .t b { font-weight: 600; font-size: 14.5px; }
+    .item .t span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item .ext { display: flex; gap: 4px; }
+    .item .ext code { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
+    .item .chev { color: var(--muted); }
+    .none { color: var(--muted); font-size: 14px; margin: 4px 0; }
+    @media (max-width: 560px) { .item { grid-template-columns: 22px minmax(0, 1fr) 16px; } .item .ext { display: none; } }
     .drop { display: grid; gap: 10px; justify-items: start; border: 1px dashed var(--line); border-radius: 12px; padding: 18px; background: var(--surface); }
     .drop.over { border-color: var(--accent); background: var(--accent-soft); }
     .summary { display: grid; gap: 4px; margin: 0; padding: 12px 14px; list-style: none; border-radius: 10px; background: var(--surface2); font-size: 14px; }
@@ -68,6 +80,8 @@ export class PhxImportDialog extends LitElement {
   preview?: { data: Record<string, unknown>; done: boolean };
   /** The chosen file of a plugin import, kept for the real run after the preview. */
   file?: { name: string; content: string };
+  /** Filter of the choice list. */
+  q = "";
 
   connectedCallback() {
     super.connectedCallback();
@@ -77,6 +91,7 @@ export class PhxImportDialog extends LitElement {
   /** Opens the dialog at the first step. */
   async open() {
     this.reset();
+    this.q = "";
     await this.loadImporters();
     await this.updateComplete;
     this.renderRoot.querySelector("dialog")?.showModal();
@@ -110,6 +125,56 @@ export class PhxImportDialog extends LitElement {
         accept: (im.accept ?? []).join(","), importer: im };
     });
     return [...builtin, ...plug];
+  }
+
+  /** The last imports used here (per browser), shown on top. */
+  private recent(): string[] {
+    try {
+      return JSON.parse(localStorage.getItem("phx.import.recent") ?? "[]") as string[];
+    } catch {
+      return [];
+    }
+  }
+
+  private choose(s: Source) {
+    this.reset();
+    this.source = s;
+    try {
+      localStorage.setItem("phx.import.recent", JSON.stringify([s.key, ...this.recent().filter((k) => k !== s.key)].slice(0, 3)));
+    } catch {
+      /* not remembered */
+    }
+  }
+
+  private item(s: Source) {
+    const ext = s.accept.split(",").filter((a) => a.startsWith("."));
+    return html`<button class="item" @click=${() => this.choose(s)}>
+      ${icon(s.icon, 18)}
+      <span class="t"><b>${s.label}</b>${s.description ? html`<span title=${s.description}>${s.description}</span>` : nothing}</span>
+      <span class="ext">${ext.slice(0, 3).map((e) => html`<code>${e}</code>`)}</span>
+      <span class="chev">${icon("ChevronRight", 15)}</span></button>`;
+  }
+
+  /** The choice: recently used, built-in imports, then one group per plugin; a search filters all. */
+  private choices() {
+    const all = this.sources();
+    const q = this.q.trim().toLowerCase();
+    const match = (s: Source) => !q || `${s.label} ${s.description} ${s.accept} ${s.importer?.pluginName ?? ""} ${s.importer?.plugin ?? ""}`.toLowerCase().includes(q);
+    const groups: { title: unknown; items: Source[] }[] = [];
+    const recent = q ? [] : this.recent().map((k) => all.find((s) => s.key === k)).filter((s): s is Source => !!s);
+    if (recent.length && all.length > 4) groups.push({ title: html`${icon("History", 12)} ${t("import.recent")}`, items: recent });
+    groups.push({ title: t("import.builtin"), items: all.filter((s) => s.builtin && match(s)) });
+    const plugins = new Map<string, Source[]>();
+    for (const s of all) if (s.importer && match(s)) plugins.set(s.importer.plugin, [...(plugins.get(s.importer.plugin) ?? []), s]);
+    for (const [, items] of [...plugins].sort((a, b) => (a[1][0].importer?.pluginName ?? a[0]).localeCompare(b[1][0].importer?.pluginName ?? b[0], locale()))) {
+      groups.push({ title: html`${icon("Puzzle", 12)} ${items[0].importer?.pluginName ?? items[0].importer?.plugin}`, items });
+    }
+    const shown = groups.filter((g) => g.items.length);
+    return html`<label class="search">${icon("Search", 15)}<input type="search" .value=${this.q} placeholder=${t("import.search")} aria-label=${t("import.search")}
+        @input=${(e: Event) => (this.q = (e.target as HTMLInputElement).value)}
+        @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter") { const first = shown.flatMap((g) => g.items)[0]; if (first) this.choose(first); } }}></label>
+      <div class="list">${shown.length ? shown.map((g) => html`<section class="grp"><h3>${g.title}</h3><div class="items">${g.items.map((s) => this.item(s))}</div></section>`)
+        : html`<p class="none">${t("import.no_match")}</p>`}</div>`;
   }
 
   private async pick(file: File | undefined) {
@@ -183,10 +248,7 @@ export class PhxImportDialog extends LitElement {
     if (!src) {
       return html`<h2 id="it">${icon("Upload", 18)} ${t("import.title")}</h2>
         <p class="lead">${t("import.choose")}</p>
-        <div class="choices">${this.sources().map((s) => html`<button class="choice" @click=${() => { this.reset(); this.source = s; }}>
-          <span class="name">${icon(s.icon, 16)} ${s.label}</span>
-          ${s.description ? html`<span class="desc">${s.description}</span>` : nothing}
-          ${s.importer ? html`<span class="from">${t("import.from_plugin", { plugin: s.importer.plugin })}</span>` : nothing}</button>`)}</div>
+        ${this.choices()}
         ${this.inline ? nothing : html`<div class="row"><button class="ghost" @click=${this.close}>${t("doc.cancel")}</button></div>`}`;
     }
     const r = this.result;

@@ -27,7 +27,9 @@ type PluginPageInfo struct {
 
 // PluginImporterInfo is an import dialog entry of an active plugin.
 type PluginImporterInfo struct {
-	Plugin      string                   `json:"plugin"`
+	Plugin string `json:"plugin"`
+	// PluginName is the plugin's name, the heading of its group in the dialog.
+	PluginName  string                   `json:"pluginName"`
 	ID          string                   `json:"id"`
 	Label       string                   `json:"label"`
 	Description string                   `json:"description,omitempty"`
@@ -95,7 +97,7 @@ func (s *Service) PluginImporters(ctx context.Context, a Actor, ref string) ([]P
 			if len(src) == 0 {
 				src = []string{"file"}
 			}
-			out = append(out, PluginImporterInfo{Plugin: ap.row.ID, ID: im.ID, Label: im.Label, Description: im.Description, Icon: im.Icon, Accept: im.Accept, Sources: src, I18n: im.I18n})
+			out = append(out, PluginImporterInfo{Plugin: ap.row.ID, PluginName: ap.pkg.Manifest.Name, ID: im.ID, Label: im.Label, Description: im.Description, Icon: im.Icon, Accept: im.Accept, Sources: src, I18n: im.I18n})
 		}
 	}
 	return out, nil
