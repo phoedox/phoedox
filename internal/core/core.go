@@ -105,6 +105,9 @@ type Service struct {
 	readingSeen sync.Map
 	// prChecked throttles pull request checks per repository (id → time.Time).
 	prChecked sync.Map
+	// runners hands work to the runners of coding agents (ADR-0094).
+	runners    *runnerHub
+	runnerOnce sync.Once
 	// trackerAPI points tracker addresses at test servers (tests only).
 	trackerAPI map[string]string
 	// PaymentsBaseURL replaces the payment provider's API address (tests).

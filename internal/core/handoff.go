@@ -84,15 +84,20 @@ type HandoffInput struct {
 	Notes  string `json:"notes,omitempty"`
 	Base   string `json:"base,omitempty"`
 	DryRun bool   `json:"dryRun,omitempty"`
+	// Mode: ci (an issue for the customer's CI) or phoedox (Phoedox runs the
+	// coding agent on a runner); default from the project's settings.
+	Mode string `json:"mode,omitempty"`
 }
 
 // HandoffResult is a hand-off (or, for a dry run, only its package) and
 // the earlier hand-offs of the entry.
 type HandoffResult struct {
-	Package  HandoffPackage   `json:"package"`
-	Handoff  *store.Handoff   `json:"handoff,omitempty"`
-	Updated  bool             `json:"updated,omitempty"`
-	Earlier  []store.Handoff  `json:"earlier"`
+	Package HandoffPackage  `json:"package"`
+	Handoff *store.Handoff  `json:"handoff,omitempty"`
+	Updated bool            `json:"updated,omitempty"`
+	Earlier []store.Handoff `json:"earlier"`
+	// Run is the run of the coding agent (mode phoedox).
+	Run      *store.Run       `json:"run,omitempty"`
 	Settings HandoffSettingsV `json:"settings"`
 }
 
@@ -112,6 +117,9 @@ type HandoffSettingsInput struct {
 	Mention   string   `json:"mention"`
 	Board     string   `json:"board"`
 	Column    string   `json:"column"`
+	// Limits of each run through Phoedox; 0 keeps the current value.
+	RunBudgetCents int `json:"runBudgetCents,omitempty"`
+	RunMaxSteps    int `json:"runMaxSteps,omitempty"`
 }
 
 // HandoffSettings returns a project's hand-off settings (editors).
@@ -153,7 +161,24 @@ func (s *Service) SaveHandoffSettings(ctx context.Context, a Actor, ref string, 
 	default:
 		return HandoffSettingsV{}, invalid("validation.handoff_mode", nil, "mode must be ci, phoedox or both")
 	}
-	st := store.HandoffSettings{ProjectID: p.ID, Mode: in.Mode, Base: strings.TrimSpace(in.Base), Mention: strings.TrimSpace(in.Mention), Column: strings.TrimSpace(in.Column)}
+	cur, err := s.DB.GetHandoffSettings(ctx, p.ID)
+	if err != nil {
+		return HandoffSettingsV{}, err
+	}
+	st := store.HandoffSettings{ProjectID: p.ID, Mode: in.Mode, Base: strings.TrimSpace(in.Base), Mention: strings.TrimSpace(in.Mention), Column: strings.TrimSpace(in.Column),
+		RunBudgetCents: cur.RunBudgetCents, RunMaxSteps: cur.RunMaxSteps}
+	if in.RunBudgetCents != 0 {
+		if in.RunBudgetCents < 1 || in.RunBudgetCents > 100000 {
+			return HandoffSettingsV{}, invalid("validation.run_budget", nil, "the budget per run must be between 0.01 and 1000")
+		}
+		st.RunBudgetCents = in.RunBudgetCents
+	}
+	if in.RunMaxSteps != 0 {
+		if in.RunMaxSteps < 5 || in.RunMaxSteps > 500 {
+			return HandoffSettingsV{}, invalid("validation.run_steps", nil, "the steps per run must be between 5 and 500")
+		}
+		st.RunMaxSteps = in.RunMaxSteps
+	}
 	if in.RepoID != "" {
 		r, err := s.findRepo(ctx, p, in.RepoID)
 		if err != nil {
@@ -200,7 +225,8 @@ func (s *Service) SaveHandoffSettings(ctx context.Context, a Actor, ref string, 
 	if err := s.DB.SaveHandoffSettings(ctx, st); err != nil {
 		return HandoffSettingsV{}, err
 	}
-	s.event(ctx, a, "handoff.settings", p.ID, map[string]any{"mode": st.Mode, "repo": st.RepoID, "labels": st.Labels, "assignees": st.Assignees, "board": st.BoardID})
+	s.event(ctx, a, "handoff.settings", p.ID, map[string]any{"mode": st.Mode, "repo": st.RepoID, "labels": st.Labels, "assignees": st.Assignees, "board": st.BoardID,
+		"runBudgetCents": st.RunBudgetCents, "runMaxSteps": st.RunMaxSteps})
 	return s.handoffSettings(ctx, p)
 }
 
@@ -471,8 +497,17 @@ func (s *Service) CreateHandoff(ctx context.Context, a Actor, ref string, in Han
 	if res.Earlier, err = s.DB.Handoffs(ctx, p.ID, e.ID); err != nil {
 		return res, err
 	}
-	if sv.Mode == HandoffPhoedox && !in.DryRun {
+	mode := in.Mode
+	if mode == "" {
+		mode = map[bool]string{true: HandoffPhoedox, false: HandoffCI}[sv.Mode == HandoffPhoedox]
+	}
+	switch {
+	case mode != HandoffCI && mode != HandoffPhoedox:
+		return res, invalid("validation.handoff_mode", nil, "mode must be ci or phoedox")
+	case mode == HandoffCI && sv.Mode == HandoffPhoedox && !in.DryRun:
 		return res, invalid("validation.handoff_mode_ci", nil, "this project hands off through Phoedox, not to the customer's CI")
+	case mode == HandoffPhoedox && sv.Mode == HandoffCI && !in.DryRun:
+		return res, invalid("validation.handoff_mode_phoedox", nil, "this project hands off to the customer's CI; an owner can allow hand-offs through Phoedox")
 	}
 	var repo *store.CodeRepo
 	repoRef := in.Repo
@@ -503,6 +538,15 @@ func (s *Service) CreateHandoff(ctx context.Context, a Actor, ref string, in Han
 		if repo.TokenVar == "" {
 			return res, invalid("validation.handoff_token", map[string]any{"repo": repo.Owner + "/" + repo.Name}, "the repository needs a token with write access")
 		}
+		if mode == HandoffPhoedox {
+			// Check before anything is written: a runner and AI must be there.
+			if _, err := s.onlineRunner(ctx, p.ID); err != nil {
+				return res, err
+			}
+			if _, _, err := s.bgModel(ctx, p); err != nil {
+				return res, invalid("validation.plugin_ai_unavailable", nil, "the project has no AI for background jobs (instance AI, organization setting or monthly budget)")
+			}
+		}
 	}
 	var f forge
 	if repo != nil && !in.DryRun {
@@ -529,7 +573,7 @@ func (s *Service) CreateHandoff(ctx context.Context, a Actor, ref string, in Han
 	// An open hand-off of the same entry to the same repository is updated.
 	var h store.Handoff
 	for _, x := range res.Earlier {
-		if x.RepoID == repo.ID && (x.Status == "open" || x.Status == "pr") && x.Mode == HandoffCI {
+		if x.RepoID == repo.ID && (x.Status == "open" || x.Status == "pr") && x.Mode == mode {
 			h = x
 			break
 		}
@@ -568,16 +612,19 @@ func (s *Service) CreateHandoff(ctx context.Context, a Actor, ref string, in Han
 		}
 		h.Title, h.PackageHash, h.Error = pkg.Title, pkg.Hash, ""
 	} else {
-		iss, err := f.createIssue(ctx, pkg.IssueTitle, pkg.IssueBody, sv.Labels, sv.Assignees)
-		if err != nil {
-			return res, invalid("validation.handoff_failed", map[string]any{"error": err.Error()}, "opening the issue failed: %v", err)
-		}
 		h = store.Handoff{ID: newID(), ProjectID: p.ID, EntityID: e.ID, EntityName: e.Name, RepoID: repo.ID, Repo: repo.Owner + "/" + repo.Name,
-			Mode: HandoffCI, Title: pkg.Title, Branch: pkg.Branch, Base: base, IssueNumber: iss.Number, IssueURL: iss.HTMLURL, Status: "open",
-			PackageHash: pkg.Hash, CreatedBy: a.User.ID}
+			Mode: mode, Title: pkg.Title, Branch: pkg.Branch, Base: base, Status: "open", PackageHash: pkg.Hash, CreatedBy: a.User.ID}
+		link := fmt.Sprintf("[%s](%s) · @%s", pkg.Path, fileURL(*repo, pkg.Branch, pkg.Path), e.Slug)
+		if mode == HandoffCI {
+			iss, err := f.createIssue(ctx, pkg.IssueTitle, pkg.IssueBody, sv.Labels, sv.Assignees)
+			if err != nil {
+				return res, invalid("validation.handoff_failed", map[string]any{"error": err.Error()}, "opening the issue failed: %v", err)
+			}
+			h.IssueNumber, h.IssueURL = iss.Number, iss.HTMLURL
+			link = fmt.Sprintf("[%s#%d](%s) · ", h.Repo, iss.Number, iss.HTMLURL) + link
+		}
 		if sv.BoardID != "" {
-			t, err := s.CreateTask(ctx, a, p.Slug, sv.BoardID, TaskInput{Title: pkg.Title, Column: sv.Column, Labels: []string{"hand-off"},
-				Description: fmt.Sprintf("[%s#%d](%s) · [%s](%s) · @%s", h.Repo, iss.Number, iss.HTMLURL, pkg.Path, fileURL(*repo, pkg.Branch, pkg.Path), e.Slug)})
+			t, err := s.CreateTask(ctx, a, p.Slug, sv.BoardID, TaskInput{Title: pkg.Title, Column: sv.Column, Labels: []string{"hand-off"}, Description: link})
 			if err != nil {
 				h.Error = "card: " + err.Error()
 			} else {
@@ -594,6 +641,13 @@ func (s *Service) CreateHandoff(ctx context.Context, a Actor, ref string, in Han
 		return res, err
 	}
 	res.Handoff = &saved
+	if mode == HandoffPhoedox {
+		run, err := s.startRun(ctx, a, p, saved, sv, pkg, in.Notes)
+		if err != nil {
+			return res, err
+		}
+		res.Run = &run
+	}
 	return res, nil
 }
 

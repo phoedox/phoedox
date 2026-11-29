@@ -1,6 +1,9 @@
 package core
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -27,6 +30,10 @@ type fakeGitHub struct {
 	pulls    []map[string]any
 	commits  int
 	labels   []any
+	blobs    map[string]string
+	trees    map[string][]map[string]any
+	ctrees   map[string]string // commit -> tree
+	n        int
 }
 
 func (g *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -52,8 +59,59 @@ func (g *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else {
 			send(404, map[string]any{"message": "Branch not found"})
 		}
-	case p == repo+"/git/ref/heads/main":
-		send(200, map[string]any{"object": map[string]any{"sha": "abc"}})
+	case strings.HasPrefix(p, repo+"/git/ref/heads/"):
+		send(200, map[string]any{"object": map[string]any{"sha": "head-" + strings.TrimPrefix(p, repo+"/git/ref/heads/")}})
+	case strings.HasPrefix(p, repo+"/git/commits/") && r.Method == http.MethodGet:
+		send(200, map[string]any{"tree": map[string]any{"sha": "base-tree"}})
+	case p == repo+"/git/blobs":
+		g.n++
+		sha := "blob-" + strconv.Itoa(g.n)
+		raw, _ := base64.StdEncoding.DecodeString(body["content"].(string))
+		g.blobs[sha] = string(raw)
+		send(201, map[string]any{"sha": sha})
+	case p == repo+"/git/trees":
+		g.n++
+		sha := "tree-" + strconv.Itoa(g.n)
+		for _, e := range body["tree"].([]any) {
+			g.trees[sha] = append(g.trees[sha], e.(map[string]any))
+		}
+		send(201, map[string]any{"sha": sha})
+	case p == repo+"/git/commits" && r.Method == http.MethodPost:
+		g.n++
+		sha := "commit-" + strconv.Itoa(g.n)
+		g.ctrees[sha] = body["tree"].(string)
+		send(201, map[string]any{"sha": sha})
+	case strings.HasPrefix(p, repo+"/git/refs/heads/") && r.Method == http.MethodPatch:
+		branch := strings.TrimPrefix(p, repo+"/git/refs/heads/")
+		for _, e := range g.trees[g.ctrees[body["sha"].(string)]] {
+			if sha, ok := e["sha"].(string); ok {
+				g.files[branch+":"+e["path"].(string)] = g.blobs[sha]
+			} else {
+				delete(g.files, branch+":"+e["path"].(string))
+			}
+		}
+		g.commits++
+		send(200, map[string]any{})
+	case strings.HasPrefix(p, repo+"/tarball/"):
+		branch := strings.TrimPrefix(p, repo+"/tarball/")
+		var buf bytes.Buffer
+		gz := gzip.NewWriter(&buf)
+		tw := tar.NewWriter(gz)
+		for k, v := range g.files {
+			if name, ok := strings.CutPrefix(k, branch+":"); ok {
+				_ = tw.WriteHeader(&tar.Header{Name: "acme-app-1234/" + name, Typeflag: tar.TypeReg, Mode: 0o644, Size: int64(len(v))})
+				_, _ = tw.Write([]byte(v))
+			}
+		}
+		_ = tw.Close()
+		_ = gz.Close()
+		w.WriteHeader(200)
+		_, _ = w.Write(buf.Bytes())
+	case p == repo+"/pulls" && r.Method == http.MethodPost:
+		pr := map[string]any{"number": 100 + len(g.pulls), "html_url": "https://github.com/acme/app/pull/" + strconv.Itoa(100+len(g.pulls)), "state": "open",
+			"title": body["title"], "body": body["body"], "head": map[string]any{"ref": body["head"]}}
+		g.pulls = append(g.pulls, pr)
+		send(201, pr)
 	case p == repo+"/git/refs" && r.Method == http.MethodPost:
 		name := strings.TrimPrefix(body["ref"].(string), "refs/heads/")
 		g.branches[name] = true
@@ -114,7 +172,7 @@ func TestHandoffToCI(t *testing.T) {
 	ctx := context.Background()
 	s, owner, reader, _ := setup(t)
 	s.Box, _ = secret.New(make([]byte, 32))
-	g := &fakeGitHub{branches: map[string]bool{"main": true}, files: map[string]string{"main:CLAUDE.md": "# Team rules\n\nUse tabs.\n"}}
+	g := newFakeGitHub(map[string]string{"main:CLAUDE.md": "# Team rules\n\nUse tabs.\n"})
 	srv := httptest.NewTLSServer(g)
 	defer srv.Close()
 	s.RequestPolicy = requests.Policy{AllowPrivate: true, RootCAs: srv.Client().Transport.(*http.Transport).TLSClientConfig.RootCAs}
@@ -295,4 +353,8 @@ func TestMergeManaged(t *testing.T) {
 	if !strings.HasPrefix(twice, "# Own\n\n"+managedBegin+"\nB\n") || strings.Count(twice, managedBegin) != 1 || strings.Contains(twice, "\nA\n") {
 		t.Fatalf("replace: %q", twice)
 	}
+}
+
+func newFakeGitHub(files map[string]string) *fakeGitHub {
+	return &fakeGitHub{branches: map[string]bool{"main": true}, files: files, blobs: map[string]string{}, trees: map[string][]map[string]any{}, ctrees: map[string]string{}}
 }

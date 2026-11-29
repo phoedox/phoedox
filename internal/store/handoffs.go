@@ -18,10 +18,14 @@ type HandoffSettings struct {
 	Labels    []string `json:"labels"`
 	Assignees []string `json:"assignees"`
 	// Mention is written at the end of the issue, e.g. "@claude".
-	Mention   string `json:"mention,omitempty"`
-	BoardID   string `json:"boardId,omitempty"`
-	Column    string `json:"column,omitempty"`
-	UpdatedAt Time   `json:"updatedAt"`
+	Mention string `json:"mention,omitempty"`
+	BoardID string `json:"boardId,omitempty"`
+	Column  string `json:"column,omitempty"`
+	// RunBudgetCents and RunMaxSteps limit each run of the coding agent
+	// through Phoedox (the project's background AI budget applies too).
+	RunBudgetCents int  `json:"runBudgetCents"`
+	RunMaxSteps    int  `json:"runMaxSteps"`
+	UpdatedAt      Time `json:"updatedAt"`
 }
 
 // Handoff is one hand-off of an entry (a process) to a repository.
@@ -61,11 +65,11 @@ func trimmedList(s string) []string {
 
 // GetHandoffSettings returns a project's settings (defaults if none).
 func (d *DB) GetHandoffSettings(ctx context.Context, projectID string) (HandoffSettings, error) {
-	x := HandoffSettings{ProjectID: projectID, Mode: "ci", Labels: []string{}, Assignees: []string{}}
+	x := HandoffSettings{ProjectID: projectID, Mode: "ci", Labels: []string{}, Assignees: []string{}, RunBudgetCents: 500, RunMaxSteps: 60}
 	var repo, board sql.NullString
 	var labels, assignees string
-	err := d.QueryRow(ctx, `SELECT mode, repo_id, base, labels, assignees, mention, board_id, column_id, updated_at FROM handoff_settings WHERE project_id = ?`, projectID).
-		Scan(&x.Mode, &repo, &x.Base, &labels, &assignees, &x.Mention, &board, &x.Column, &x.UpdatedAt)
+	err := d.QueryRow(ctx, `SELECT mode, repo_id, base, labels, assignees, mention, board_id, column_id, run_budget_cents, run_max_steps, updated_at FROM handoff_settings WHERE project_id = ?`, projectID).
+		Scan(&x.Mode, &repo, &x.Base, &labels, &assignees, &x.Mention, &board, &x.Column, &x.RunBudgetCents, &x.RunMaxSteps, &x.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return x, nil
 	}
@@ -76,11 +80,13 @@ func (d *DB) GetHandoffSettings(ctx context.Context, projectID string) (HandoffS
 
 // SaveHandoffSettings stores a project's settings.
 func (d *DB) SaveHandoffSettings(ctx context.Context, x HandoffSettings) error {
-	_, err := d.Exec(ctx, `INSERT INTO handoff_settings (project_id, tenant_id, mode, repo_id, base, labels, assignees, mention, board_id, column_id, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	_, err := d.Exec(ctx, `INSERT INTO handoff_settings (project_id, tenant_id, mode, repo_id, base, labels, assignees, mention, board_id, column_id, run_budget_cents, run_max_steps, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (project_id) DO UPDATE SET mode = excluded.mode, repo_id = excluded.repo_id, base = excluded.base, labels = excluded.labels,
-		assignees = excluded.assignees, mention = excluded.mention, board_id = excluded.board_id, column_id = excluded.column_id, updated_at = excluded.updated_at`,
-		x.ProjectID, TenantOf(ctx), x.Mode, nullable(x.RepoID), x.Base, strings.Join(x.Labels, ","), strings.Join(x.Assignees, ","), x.Mention, nullable(x.BoardID), x.Column, Now())
+		assignees = excluded.assignees, mention = excluded.mention, board_id = excluded.board_id, column_id = excluded.column_id,
+		run_budget_cents = excluded.run_budget_cents, run_max_steps = excluded.run_max_steps, updated_at = excluded.updated_at`,
+		x.ProjectID, TenantOf(ctx), x.Mode, nullable(x.RepoID), x.Base, strings.Join(x.Labels, ","), strings.Join(x.Assignees, ","), x.Mention, nullable(x.BoardID), x.Column,
+		x.RunBudgetCents, x.RunMaxSteps, Now())
 	return err
 }
 

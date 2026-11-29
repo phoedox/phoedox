@@ -20,13 +20,19 @@ export interface Handoff {
 }
 interface HandoffSettings {
   mode: "ci" | "phoedox" | "both"; repoId?: string; base?: string; labels: string[]; assignees: string[];
-  mention?: string; boardId?: string; column?: string; repos: CodeRepo[];
+  mention?: string; boardId?: string; column?: string; repos: CodeRepo[]; runBudgetCents: number; runMaxSteps: number;
 }
+export interface Run {
+  id: string; status: "queued" | "running" | "done" | "failed" | "cancelled"; model?: string; steps: number; maxSteps: number;
+  budgetMicros: number; costMicros: number; summary?: string; error?: string; createdAt: string; finishedAt?: string;
+  log: { at: string; kind: "text" | "tool" | "info" | "error"; tool?: string; text?: string; failed?: boolean }[];
+}
+interface RunnerInfo { id: string; name: string; online: boolean; commands: boolean; version?: string; hostname?: string; lastSeen?: string; token?: string }
 interface HandoffPackage {
   title: string; branch: string; path: string; markdown: string; issueTitle: string; issueBody: string;
   files: { path: string; content: string }[]; steps: number; requirements: number; screens: number; binding: number;
 }
-interface HandoffResult { package: HandoffPackage; handoff?: Handoff; updated?: boolean; earlier: Handoff[]; settings: HandoffSettings }
+interface HandoffResult { package: HandoffPackage; handoff?: Handoff; updated?: boolean; earlier: Handoff[]; settings: HandoffSettings; run?: Run }
 
 const statusIcon: Record<Handoff["status"], string> = { open: "CircleDot", pr: "GitPullRequest", merged: "GitMerge", closed: "CircleX", failed: "TriangleAlert" };
 
@@ -34,7 +40,7 @@ const statusIcon: Record<Handoff["status"], string> = { open: "CircleDot", pr: "
 export class PhxHandoff extends LitElement {
   static properties = {
     project: {}, entity: {}, kind: {}, canEdit: { type: Boolean },
-    list: { state: true }, settings: { state: true }, preview: { state: true }, busy: { state: true }, tab: { state: true },
+    list: { state: true }, settings: { state: true }, preview: { state: true }, busy: { state: true }, tab: { state: true }, runs: { state: true },
   };
   static styles = [base, css`
     :host { display: block; }
@@ -63,6 +69,17 @@ export class PhxHandoff extends LitElement {
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .end { justify-content: flex-end; margin-top: 16px; }
     .note { padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 13.5px; margin-top: 10px; }
+    .runs { grid-column: 1 / -1; }
+    .run { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; display: grid; gap: 6px; font-size: 13px; }
+    .run .sum { margin: 0; }
+    .run ol.log { margin: 6px 0 0; padding: 0 0 0 4px; list-style: none; display: grid; gap: 3px; max-height: 240px; overflow: auto; font-size: 12.5px; }
+    .run ol.log code { font-size: 12px; overflow-wrap: anywhere; }
+    .run-done { color: var(--good); } .run-failed, .run-cancelled { color: var(--bad); } .run-running, .run-queued { color: var(--accent); }
+    button.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+    .modes { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; }
+    .modes label { display: flex; gap: 6px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; }
+    .modes label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    .modes input { width: auto; margin: 0; }
   `];
   project = "";
   entity = "";
@@ -74,7 +91,10 @@ export class PhxHandoff extends LitElement {
   busy = false;
   tab = 0;
   private loaded = "";
-  private form = { repo: "", title: "", notes: "", base: "" };
+  private form = { repo: "", title: "", notes: "", base: "", mode: "ci" };
+  /** Runs per hand-off, loaded when opened. */
+  runs: Record<string, Run[] | undefined> = {};
+  private timer?: number;
 
   willUpdate() {
     const key = `${this.project}/${this.entity}`;
@@ -93,7 +113,7 @@ export class PhxHandoff extends LitElement {
   }
 
   private async open() {
-    this.form = { repo: this.settings?.repoId ?? this.settings?.repos[0]?.id ?? "", title: "", notes: "", base: this.settings?.base ?? "" };
+    this.form = { repo: this.settings?.repoId ?? this.settings?.repos[0]?.id ?? "", title: "", notes: "", base: this.settings?.base ?? "", mode: this.settings?.mode === "phoedox" ? "phoedox" : "ci" };
     this.preview = undefined;
     this.tab = 0;
     await this.updateComplete;
@@ -104,13 +124,14 @@ export class PhxHandoff extends LitElement {
   private async run(dryRun: boolean) {
     this.busy = true;
     try {
-      const res = await api<HandoffResult>("POST", `/projects/${this.project}/handoffs`, { entity: this.entity, repo: this.form.repo, title: this.form.title, notes: this.form.notes, base: this.form.base, dryRun });
+      const res = await api<HandoffResult>("POST", `/projects/${this.project}/handoffs`, { entity: this.entity, repo: this.form.repo, title: this.form.title, notes: this.form.notes, base: this.form.base, mode: this.form.mode, dryRun });
       if (dryRun) {
         this.preview = res;
       } else {
-        toast(t(res.updated ? "handoff.updated" : "handoff.done", { n: res.handoff?.issueNumber ?? 0 }));
+        toast(res.run ? t("run.started") : t(res.updated ? "handoff.updated" : "handoff.done", { n: res.handoff?.issueNumber ?? 0 }));
         this.dialog?.close();
         await this.load();
+        if (res.handoff && res.run) void this.loadRuns(res.handoff.id);
       }
     } catch (err) {
       toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
@@ -123,11 +144,59 @@ export class PhxHandoff extends LitElement {
     return (e: Event) => { this.form = { ...this.form, [name]: (e.target as HTMLInputElement).value }; };
   }
 
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this.timer);
+  }
+
+  /** Runs of a hand-off through Phoedox; refreshed while one is running. */
+  private async loadRuns(id: string) {
+    clearTimeout(this.timer);
+    const runs = (await api<Run[]>("GET", `/projects/${this.project}/handoffs/${id}/runs`).catch(() => [])) ?? [];
+    this.runs = { ...this.runs, [id]: runs };
+    if (runs.some((r) => r.status === "queued" || r.status === "running")) this.timer = window.setTimeout(() => void this.loadRuns(id), 3000);
+    else if (runs.length) void this.load();
+  }
+
+  private async cancel(r: Run, h: Handoff) {
+    try {
+      await api("POST", `/projects/${this.project}/runs/${r.id}/cancel`);
+      void this.loadRuns(h.id);
+    } catch (err) {
+      toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
+    }
+  }
+
+  private runView(h: Handoff, r: Run) {
+    const cost = (r.costMicros / 1e6).toFixed(2);
+    const live = r.status === "queued" || r.status === "running";
+    return html`<div class="run">
+      <div class="row"><span class="chip run-${r.status}">${icon(live ? "Loader" : r.status === "done" ? "CircleCheck" : "CircleX", 12)} ${t(`run.status_${r.status}` as Key)}</span>
+        <span class="muted">${t("run.steps", { n: r.steps, max: r.maxSteps })} · $${cost}${r.budgetMicros ? ` / $${(r.budgetMicros / 1e6).toFixed(2)}` : ""}${r.model ? ` · ${r.model}` : ""}</span>
+        ${live && this.canEdit ? html`<button class="ghost" @click=${() => this.cancel(r, h)}>${icon("Pause", 13)} ${t("run.cancel")}</button>` : nothing}</div>
+      ${r.summary ? html`<p class="sum">${r.summary}</p>` : nothing}
+      ${r.error ? html`<p class="bad">${r.error}</p>` : nothing}
+      <details ?open=${live}><summary>${t("run.log", { n: r.log.length })}</summary>
+        <ol class="log">${r.log.slice(-60).map((e) => html`<li class=${e.failed ? "bad" : ""}>${e.kind === "tool" ? html`${icon("Terminal", 12)} <b>${e.tool}</b> <code>${e.text ?? ""}</code>` : e.kind === "text" ? html`${icon("Bot", 12)} ${e.text}` : html`${icon("Info", 12)} ${e.text}`}</li>`)}</ol>
+      </details></div>`;
+  }
+
+  private toggleRuns(h: Handoff) {
+    if (this.runs[h.id]) {
+      const { [h.id]: _, ...rest } = this.runs;
+      this.runs = rest;
+      clearTimeout(this.timer);
+    } else void this.loadRuns(h.id);
+  }
+
   private item(h: Handoff) {
-    return html`<li><span class="st-${h.status}">${icon(statusIcon[h.status], 15)}</span>
+    const runs = this.runs[h.id];
+    return html`<li><span class="st-${h.status}">${icon(h.mode === "phoedox" ? "Bot" : statusIcon[h.status], 15)}</span>
       <span>${h.issueUrl ? html`<a href=${h.issueUrl} target="_blank" rel="noopener external">${h.repo}#${h.issueNumber}</a>` : h.repo}
-        ${h.prUrl ? html` → <a href=${h.prUrl} target="_blank" rel="noopener external">${t("handoff.pr", { n: h.prNumber ?? 0 })}</a>` : nothing}</span>
-      <small>${t(`handoff.status_${h.status}` as Key)} · <code>${h.branch}</code> · ${formatDate(h.updatedAt)}${h.error ? html` · <span class="bad">${h.error}</span>` : nothing}</small></li>`;
+        ${h.prUrl ? html` → <a href=${h.prUrl} target="_blank" rel="noopener external">${t("handoff.pr", { n: h.prNumber ?? 0 })}</a>` : nothing}
+        ${h.mode === "phoedox" ? html` · <button class="link" @click=${() => this.toggleRuns(h)}>${t(runs ? "run.hide" : "run.show")}</button>` : nothing}</span>
+      <small>${t(`handoff.status_${h.status}` as Key)} · <code>${h.branch}</code> · ${formatDate(h.updatedAt)}${h.error ? html` · <span class="bad">${h.error}</span>` : nothing}</small>
+      ${runs?.length ? html`<div class="runs">${this.runView(h, runs[0])}</div>` : nothing}</li>`;
   }
 
   private panes(p: HandoffPackage) {
@@ -144,15 +213,19 @@ export class PhxHandoff extends LitElement {
   private renderDialog() {
     const s = this.settings;
     const p = this.preview?.package;
-    const ciOff = s?.mode === "phoedox";
+    const both = s?.mode === "both";
+    const viaPhoedox = this.form.mode === "phoedox";
     const noRepo = !s?.repos.length;
     const repo = s?.repos.find((r) => r.id === this.form.repo);
     return html`<dialog aria-labelledby="ht" @close=${() => (this.preview = undefined)}>
       <h2 id="ht">${icon("GitBranchPlus", 18)} ${t("handoff.title")}</h2>
       <p class="muted">${t("handoff.intro")}</p>
       ${noRepo ? html`<p class="note">${icon("Info", 14)} ${t("handoff.no_repo")} <a href="/p/${this.project}/settings/code">${t("handoff.settings_link")}</a></p>` : nothing}
-      ${ciOff ? html`<p class="note">${icon("Info", 14)} ${t("handoff.ci_off")}</p>` : nothing}
+      ${viaPhoedox ? html`<p class="note">${icon("Bot", 14)} ${t("run.intro", { budget: ((s?.runBudgetCents ?? 0) / 100).toFixed(2), steps: s?.runMaxSteps ?? 0 })}</p>` : nothing}
       <div class="grid">
+        ${both ? html`<div class="modes" role="radiogroup" aria-label=${t("handoff.mode")}>
+          ${(["ci", "phoedox"] as const).map((m) => html`<label><input type="radio" name="hmode" .checked=${this.form.mode === m} @change=${() => (this.form = { ...this.form, mode: m })}> ${t(`handoff.mode_${m}` as Key)}</label>`)}
+        </div>` : nothing}
         <label class="field">${t("handoff.repo")}
           <select .value=${this.form.repo} @change=${this.input("repo")} ?disabled=${noRepo}>
             ${(s?.repos ?? []).map((r) => html`<option value=${r.id} ?selected=${r.id === this.form.repo}>${r.owner}/${r.name}</option>`)}
@@ -171,7 +244,7 @@ export class PhxHandoff extends LitElement {
         </div>${this.panes(p)}` : html`<p class="muted">${t("app.loading")}</p>`}
       <div class="row end">
         <button class="ghost" @click=${() => this.dialog?.close()}>${t("doc.cancel")}</button>
-        <button ?disabled=${this.busy || noRepo || ciOff || !p || !repo?.tokenVar} @click=${() => this.run(false)}>${icon("Send", 14)} ${t("handoff.start")}</button>
+        <button ?disabled=${this.busy || noRepo || !p || !repo?.tokenVar} @click=${() => this.run(false)}>${icon(viaPhoedox ? "Bot" : "Send", 14)} ${t(viaPhoedox ? "run.start" : "handoff.start")}</button>
       </div>
     </dialog>`;
   }
@@ -229,6 +302,7 @@ export class PhxHandoffSettings extends LitElement {
       this.s = await api<HandoffSettings>("PUT", `/projects/${this.project}/handoff-settings`, {
         mode: f.get("mode"), repoId: f.get("repo"), base: String(f.get("base") ?? "").trim(), labels: list("labels"), assignees: list("assignees"),
         mention: String(f.get("mention") ?? "").trim(), board: f.get("board"), column: String(f.get("column") ?? "").trim(),
+        runBudgetCents: Math.round(Number(f.get("budget") ?? 0) * 100) || 0, runMaxSteps: Number(f.get("steps") ?? 0) || 0,
       });
       toast(t("handoff.saved"));
     } catch (err) {
@@ -258,6 +332,8 @@ export class PhxHandoffSettings extends LitElement {
         <option value="">${t("handoff.board_none")}</option>
         ${this.boards.map((b) => html`<option value=${b.id} ?selected=${b.id === s.boardId}>${b.title}</option>`)}</select></label>
       <label class="field">${t("handoff.column")}<input name="column" .value=${s.column ?? ""} placeholder=${t("handoff.column_default")} ?disabled=${ro}></label>
+      ${s.mode !== "ci" ? html`<label class="field">${t("run.budget")}<input name="budget" type="number" min="0.01" max="1000" step="0.01" .value=${(s.runBudgetCents / 100).toFixed(2)} ?disabled=${ro}><small>${t("run.budget_hint")}</small></label>
+      <label class="field">${t("run.max_steps")}<input name="steps" type="number" min="5" max="500" step="1" .value=${String(s.runMaxSteps)} ?disabled=${ro}><small>${t("run.max_steps_hint")}</small></label>` : nothing}
       ${this.owner ? html`<div class="wide"><button ?disabled=${this.busy}>${t("handoff.save")}</button></div>` : nothing}
     </form>`;
   }

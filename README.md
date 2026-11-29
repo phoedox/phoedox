@@ -177,6 +177,40 @@ curl -sL https://docs.example.org/api/v1/phoedox-skill.zip -o /tmp/phoedox-skill
 
 Pages marked as **AI skills** in a project (ADR-0049) are found by AI clients with `list_skills` and `get_skill`.
 
+## Coding agent runner
+
+A process people modelled in Phoedox can be handed to Git (ADR-0094). In a project's
+settings under **Code**, choose how:
+
+- **In your CI:** Phoedox writes the implementation package to a branch and opens an
+  issue for the coding agent of your CI (Claude Code action, Copilot coding agent,
+  Gitea Actions).
+- **Through Phoedox:** Phoedox runs the coding agent itself with the project's AI.
+  Its file tools, and commands if you allow them, run on **phoedox-runner**. The runner
+  is a small program you start in a container or VM. It connects outbound to Phoedox,
+  works in a throw-away copy of the branch and never sees AI keys or the repository
+  token. Phoedox commits the result to the hand-off branch and opens a pull request.
+
+Add a runner under Project settings → Code → Runners and start it with the token shown
+there:
+
+```bash
+docker run -d --name phoedox-runner \
+  -e PHOEDOX_URL=https://phoedox.example.com \
+  -e PHOEDOX_RUNNER_TOKEN=phxr_… \
+  ghcr.io/phoedox/phoedox-runner:main
+```
+
+To let the agent run tests and builds:
+
+- set `PHOEDOX_RUNNER_COMMANDS=true` (or `--allow-commands`);
+- build your own image `FROM ghcr.io/phoedox/phoedox-runner:main` with the
+  repository's toolchain.
+
+Each run is limited by a budget and a number of steps (project settings). The project's
+background AI budget applies too. Runs live in the Phoedox process, so a restart ends
+the running ones.
+
 ## Repositories
 
 | Repo | Content |

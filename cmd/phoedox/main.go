@@ -102,6 +102,9 @@ func main() {
 		go runPlugins(ctx, a, log)
 	}
 
+	// Runs of the coding agent live in this process: a restart ends them (ADR-0094).
+	a.Core.RecoverRuns(ctx)
+
 	// Monitoring: run due checks (request blocks) every fifteen seconds;
 	// daily notification digests are looked at every ten minutes.
 	go func() {

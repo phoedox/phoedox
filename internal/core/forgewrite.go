@@ -300,3 +300,159 @@ func matchesHandoff(pr forgeIssue, branch string, issue int) bool {
 func (pr forgeIssue) merged() bool {
 	return pr.Merged || (pr.MergedAt != nil && *pr.MergedAt != "")
 }
+
+// FileChange is a file a run changed: new content, or deleted.
+type FileChange struct {
+	Path    string `json:"path"`
+	Content []byte `json:"content,omitempty"`
+	Deleted bool   `json:"deleted,omitempty"`
+}
+
+// commitFiles writes several changes as one commit on a branch and returns
+// its SHA (GitHub: Git data API; Gitea/Forgejo: the change-files API).
+func (f forge) commitFiles(ctx context.Context, branch, message string, changes []FileChange) (string, error) {
+	if f.repo.Provider != "github" {
+		type op struct {
+			Operation string `json:"operation"`
+			Path      string `json:"path"`
+			Content   string `json:"content,omitempty"`
+			SHA       string `json:"sha,omitempty"`
+		}
+		var ops []op
+		for _, c := range changes {
+			_, sha, exists, err := f.readFile(ctx, c.Path, branch)
+			if err != nil {
+				return "", err
+			}
+			switch {
+			case c.Deleted && !exists:
+				continue
+			case c.Deleted:
+				ops = append(ops, op{Operation: "delete", Path: c.Path, SHA: sha})
+			case exists:
+				ops = append(ops, op{Operation: "update", Path: c.Path, SHA: sha, Content: base64.StdEncoding.EncodeToString(c.Content)})
+			default:
+				ops = append(ops, op{Operation: "create", Path: c.Path, Content: base64.StdEncoding.EncodeToString(c.Content)})
+			}
+		}
+		if len(ops) == 0 {
+			return "", nil
+		}
+		var out struct {
+			Commit struct {
+				SHA string `json:"sha"`
+			} `json:"commit"`
+		}
+		err := f.call(ctx, http.MethodPost, f.repoPath("/contents"), map[string]any{"branch": branch, "message": message, "files": ops}, &out)
+		return out.Commit.SHA, err
+	}
+	var ref struct {
+		Object struct {
+			SHA string `json:"sha"`
+		} `json:"object"`
+	}
+	if err := f.call(ctx, http.MethodGet, f.repoPath("/git/ref/heads/"+url.PathEscape(branch)), nil, &ref); err != nil {
+		return "", err
+	}
+	var parent struct {
+		Tree struct {
+			SHA string `json:"sha"`
+		} `json:"tree"`
+	}
+	if err := f.call(ctx, http.MethodGet, f.repoPath("/git/commits/"+ref.Object.SHA), nil, &parent); err != nil {
+		return "", err
+	}
+	type entry struct {
+		Path string  `json:"path"`
+		Mode string  `json:"mode"`
+		Type string  `json:"type"`
+		SHA  *string `json:"sha"`
+	}
+	var tree []entry
+	for _, c := range changes {
+		e := entry{Path: c.Path, Mode: "100644", Type: "blob"}
+		if !c.Deleted {
+			var blob struct {
+				SHA string `json:"sha"`
+			}
+			if err := f.call(ctx, http.MethodPost, f.repoPath("/git/blobs"), map[string]string{"content": base64.StdEncoding.EncodeToString(c.Content), "encoding": "base64"}, &blob); err != nil {
+				return "", err
+			}
+			e.SHA = &blob.SHA
+		}
+		tree = append(tree, e)
+	}
+	if len(tree) == 0 {
+		return "", nil
+	}
+	var t, commit struct {
+		SHA string `json:"sha"`
+	}
+	if err := f.call(ctx, http.MethodPost, f.repoPath("/git/trees"), map[string]any{"base_tree": parent.Tree.SHA, "tree": tree}, &t); err != nil {
+		return "", err
+	}
+	if err := f.call(ctx, http.MethodPost, f.repoPath("/git/commits"), map[string]any{"message": message, "tree": t.SHA, "parents": []string{ref.Object.SHA}}, &commit); err != nil {
+		return "", err
+	}
+	if err := f.call(ctx, http.MethodPatch, f.repoPath("/git/refs/heads/"+url.PathEscape(branch)), map[string]any{"sha": commit.SHA}, nil); err != nil {
+		return "", err
+	}
+	return commit.SHA, nil
+}
+
+// createPull opens a pull request from head to base, or returns the open
+// one of that branch.
+func (f forge) createPull(ctx context.Context, head, base, title, body string) (forgeIssue, error) {
+	var pr forgeIssue
+	err := f.call(ctx, http.MethodPost, f.repoPath("/pulls"), map[string]string{"head": head, "base": base, "title": title, "body": body}, &pr)
+	if s := forgeStatus(err); s == http.StatusUnprocessableEntity || s == http.StatusConflict {
+		var list []forgeIssue
+		q := "/pulls?state=open&per_page=50"
+		if f.repo.Provider != "github" {
+			q = "/pulls?state=open&limit=50"
+		}
+		if lerr := f.call(ctx, http.MethodGet, f.repoPath(q), nil, &list); lerr == nil {
+			for _, x := range list {
+				if x.Head.Ref == head {
+					return x, nil
+				}
+			}
+		}
+	}
+	return pr, err
+}
+
+// archive streams a .tar.gz of a branch into w (at most max bytes).
+func (f forge) archive(ctx context.Context, ref string, w io.Writer, max int64) error {
+	path := f.repoPath("/tarball/" + url.PathEscape(ref))
+	if f.repo.Provider != "github" {
+		path = f.repoPath("/archive/" + url.PathEscape(ref) + ".tar.gz")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.repo.APIURL+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "Phoedox")
+	if f.token != "" {
+		if f.repo.Provider == "github" {
+			req.Header.Set("Authorization", "Bearer "+f.token)
+		} else {
+			req.Header.Set("Authorization", "token "+f.token)
+		}
+	}
+	res, err := f.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode >= 300 {
+		return &forgeError{Status: res.StatusCode}
+	}
+	n, err := io.Copy(w, io.LimitReader(res.Body, max+1))
+	if err == nil && n > max {
+		return fmt.Errorf("the repository archive is larger than %d MB", max>>20)
+	}
+	return err
+}

@@ -247,19 +247,7 @@ var ErrNoBackgroundAI = errors.New("background AI not available")
 // BackgroundAsk calls the AI for a background job of a project and records
 // the usage; ErrNoBackgroundAI when the project may not use it now.
 func (s *Service) BackgroundAsk(ctx context.Context, p store.Project, job string, system []string, prompt string, maxTokens int) (string, error) {
-	st := s.bgStatus(ctx, p)
-	if !st.Available {
-		return "", ErrNoBackgroundAI
-	}
-	ms := s.projectModels(ctx, p)
-	want := s.defaultModel(ctx, p, ms)
-	var m ChatModel
-	for _, x := range ms {
-		if x.Ref == want {
-			m = x
-		}
-	}
-	client, err := s.aiClient(m.source)
+	m, client, err := s.bgModel(ctx, p)
 	if err != nil {
 		return "", err
 	}
@@ -271,18 +259,7 @@ func (s *Service) BackgroundAsk(ctx context.Context, p store.Project, job string
 	if err != nil {
 		return "", err
 	}
-	owner := ""
-	if p.OrgID == "" {
-		owner = p.OwnerID
-	}
-	cost := ai.CostMicros(turn.Usage, m.cost)
-	list := ai.CostMicros(turn.Usage, m.charge)
-	now := store.Now()
-	charge := s.chargeFor(ctx, p.OrgID, m.Own, turn.Usage.Model, turn.Usage, list, now.Time)
-	_ = s.DB.AddAIUsage(ctx, store.AIUsage{ID: newID(), OrgID: p.OrgID, UserID: owner, ProjectID: p.ID, ChatID: bgChatID(job),
-		ProviderID: m.ProviderID, OwnKey: m.Own, Model: turn.Usage.Model, InputTokens: turn.Usage.Input, OutputTokens: turn.Usage.Output,
-		CacheRead: turn.Usage.CacheRead, CacheWrite: turn.Usage.CacheWrite, CacheWrite1h: turn.Usage.CacheWrite1h, CostMicros: cost, ChargeMicros: charge, ListMicros: list, CreatedAt: now})
-	s.warnBackground(ctx, p)
+	s.recordBg(ctx, p, job, m, turn.Usage)
 	var text strings.Builder
 	for _, part := range ai.Parts(turn.Message) {
 		if part.Type == "text" {
@@ -290,6 +267,49 @@ func (s *Service) BackgroundAsk(ctx context.Context, p store.Project, job string
 		}
 	}
 	return text.String(), nil
+}
+
+// bgModel picks the model for background work of a project (its default),
+// or ErrNoBackgroundAI when the budget or settings do not allow it.
+func (s *Service) bgModel(ctx context.Context, p store.Project) (ChatModel, ai.Provider, error) {
+	st := s.bgStatus(ctx, p)
+	if !st.Available {
+		return ChatModel{}, nil, ErrNoBackgroundAI
+	}
+	ms := s.projectModels(ctx, p)
+	want := s.defaultModel(ctx, p, ms)
+	var m ChatModel
+	for _, x := range ms {
+		if x.Ref == want {
+			m = x
+		}
+	}
+	client, err := s.aiClient(m.source)
+	if err != nil {
+		return m, nil, err
+	}
+	return m, client, nil
+}
+
+// recordBg books one call of background AI and returns what it is
+// charged (micro-dollars).
+func (s *Service) recordBg(ctx context.Context, p store.Project, job string, m ChatModel, u ai.Usage) int64 {
+	owner := ""
+	if p.OrgID == "" {
+		owner = p.OwnerID
+	}
+	cost := ai.CostMicros(u, m.cost)
+	list := ai.CostMicros(u, m.charge)
+	now := store.Now()
+	charge := s.chargeFor(ctx, p.OrgID, m.Own, u.Model, u, list, now.Time)
+	_ = s.DB.AddAIUsage(ctx, store.AIUsage{ID: newID(), OrgID: p.OrgID, UserID: owner, ProjectID: p.ID, ChatID: bgChatID(job),
+		ProviderID: m.ProviderID, OwnKey: m.Own, Model: u.Model, InputTokens: u.Input, OutputTokens: u.Output,
+		CacheRead: u.CacheRead, CacheWrite: u.CacheWrite, CacheWrite1h: u.CacheWrite1h, CostMicros: cost, ChargeMicros: charge, ListMicros: list, CreatedAt: now})
+	s.warnBackground(ctx, p)
+	if charge == 0 {
+		return list
+	}
+	return charge
 }
 
 // warnBackground tells the project's owners at 80 % and 100 % of the limit.
