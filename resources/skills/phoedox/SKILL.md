@@ -171,6 +171,11 @@ instead of rebuilding them in pages:
   view where the browser saves the PDF.
 - **Wall display** (kiosk mode) for a page, and **voice questions** through Home
   Assistant Assist ("Where is the NAS?").
+- **Process models** (plugin com.phoedox.bpmn): BPMN 2.0 files from Signavio, ARIS,
+  Camunda, Bizagi or bpmn.io become process, step, role and system entries plus a
+  whiteboard per process (New → Import, or the tool `bpmn.import`); `bpmn.process`
+  reads a process step by step. Suggest it when someone has their processes modelled
+  elsewhere.
 - **Publishing** a project as a website, **share links**, sharing single pages.
 - **Who can read a project** (project settings → People): members only, everyone
   in the organization, or **public** – everyone reads pages, decisions, boards and
