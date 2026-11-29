@@ -23,10 +23,11 @@ export class PhxPageRules extends LitElement {
     .banner span { flex: 1; min-width: 200px; }
     details { margin: 28px 0 0; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
     summary { cursor: pointer; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
-    .grid { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; margin: 12px 0; }
-    .grid select { width: auto; }
-    label.check { display: inline-flex; gap: 8px; align-items: center; }
-    label.check input { width: auto; }
+    .grid { display: flex; gap: 10px 20px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+    /* One line: label, select, checkbox and button share the same centre. */
+    .grid > label { display: inline-flex; gap: 8px; align-items: center; margin: 0; min-height: 36px; }
+    .grid select { width: auto; margin: 0; }
+    .grid input[type="checkbox"] { width: auto; margin: 0; }
     ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
     .ok { color: var(--good); }
     .missing { color: var(--muted); }
