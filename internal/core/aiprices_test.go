@@ -112,3 +112,34 @@ func TestProviderTiersValidation(t *testing.T) {
 }
 
 func fptr(v float64) *float64 { return &v }
+
+func TestChatModelLevelsAndHiddenPrices(t *testing.T) {
+	ctx := context.Background()
+	s, owner, _, _ := setup(t)
+	admin := Actor{User: store.User{ID: "sys", Name: "Sys", IsAdmin: true}, Via: "web"}
+	for want, p := range map[string]store.AIPrice{
+		"very_low": {Input: 0.1, Output: 0.5}, "low": {Input: 1, Output: 3}, "normal": {Input: 2, Output: 10},
+		"high": {Input: 4, Output: 20}, "very_high": {Input: 8, Output: 40},
+	} {
+		if got := PriceLevel(p); got != want {
+			t.Errorf("PriceLevel(%+v) = %s, want %s", p, got, want)
+		}
+	}
+	show := true
+	if _, err := s.SaveAIProvider(ctx, admin, "", "", AIProviderInput{Name: "Gateway", Kind: ai.KindAnthropic, ShowName: &show,
+		Models: []store.AIModel{{ID: "m", Input: 4, Output: 20}}}); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := s.CreateProject(ctx, owner, ProjectInput{Name: "Chat"})
+	ms, err := s.ProjectChatModels(ctx, owner, p.Slug)
+	if err != nil || len(ms.Models) != 1 || ms.Models[0].Price == nil || ms.Models[0].Level != "high" || !ms.Models[0].ShowProvider {
+		t.Fatalf("models: %v %+v", err, ms)
+	}
+	if err := s.DB.SetSetting(ctx, settingPricesHiddenPersonal, "true", "test"); err != nil {
+		t.Fatal(err)
+	}
+	ms, _ = s.ProjectChatModels(ctx, owner, p.Slug)
+	if ms.Models[0].Price != nil || ms.Models[0].Level != "high" {
+		t.Fatalf("hidden prices still sent: %+v", ms.Models[0])
+	}
+}

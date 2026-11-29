@@ -44,7 +44,7 @@ interface PriceLoad { source: string; updated?: string; changes: PriceChange[]; 
 type PriceSource = "phoedox" | "openrouter" | "provider";
 export interface AIProvider {
   id: string; orgId?: string; name: string; kind: "anthropic" | "openai"; baseUrl: string; hasKey: boolean; builtIn?: boolean;
-  effort?: string; models: AIModel[]; enabled: boolean;
+  effort?: string; models: AIModel[]; enabled: boolean; showName?: boolean;
 }
 
 /** Presets for the form; prices of other providers come from their price lists. */
@@ -63,7 +63,7 @@ export const PRESETS: { key: string; name: string; kind: AIProvider["kind"]; url
   { key: "gateway", name: "", kind: "openai", url: "" },
 ];
 
-interface Draft { id: string; name: string; kind: AIProvider["kind"]; baseUrl: string; apiKey: string; keepKey: boolean; effort: string; models: AIModel[]; enabled: boolean }
+interface Draft { id: string; name: string; kind: AIProvider["kind"]; baseUrl: string; apiKey: string; keepKey: boolean; effort: string; models: AIModel[]; enabled: boolean; showName: boolean }
 
 const emptyModel = (id = ""): AIModel => ({ id, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 const fmtNum = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 4 });
@@ -161,19 +161,19 @@ export class PhxAIProviders extends LitElement {
     const p = PRESETS.find((x) => x.key === preset) ?? PRESETS[0];
     this.found = [];
     this.loaded = undefined;
-    this.draft = { id: "", name: p.name, kind: p.kind, baseUrl: p.url, apiKey: "", keepKey: false, effort: p.effort ?? "", models: (p.models ?? []).map((m) => ({ ...m })), enabled: true };
+    this.draft = { id: "", name: p.name, kind: p.kind, baseUrl: p.url, apiKey: "", keepKey: false, effort: p.effort ?? "", models: (p.models ?? []).map((m) => ({ ...m })), enabled: true, showName: false };
   }
 
   private edit(p: AIProvider) {
     this.found = [];
     this.loaded = undefined;
-    this.draft = { id: p.id, name: p.name, kind: p.kind, baseUrl: p.baseUrl, apiKey: "", keepKey: p.hasKey, effort: p.effort ?? "", models: p.models.map((m) => ({ ...m })), enabled: p.enabled };
+    this.draft = { id: p.id, name: p.name, kind: p.kind, baseUrl: p.baseUrl, apiKey: "", keepKey: p.hasKey, effort: p.effort ?? "", models: p.models.map((m) => ({ ...m })), enabled: p.enabled, showName: !!p.showName };
   }
 
   private async save(e: Event) {
     e.preventDefault();
     const d = this.draft!;
-    const body: Record<string, unknown> = { name: d.name, kind: d.kind, baseUrl: d.baseUrl, effort: d.kind === "anthropic" ? d.effort : "", models: d.models.filter((m) => m.id.trim()), enabled: d.enabled };
+    const body: Record<string, unknown> = { name: d.name, kind: d.kind, baseUrl: d.baseUrl, effort: d.kind === "anthropic" ? d.effort : "", models: d.models.filter((m) => m.id.trim()), enabled: d.enabled, showName: d.showName };
     if (d.apiKey || !d.keepKey) body.apiKey = d.apiKey;
     this.busy = true;
     try {
@@ -405,6 +405,9 @@ export class PhxAIProviders extends LitElement {
       ${d.keepKey ? html`<label class="switch"><input type="checkbox" .checked=${!d.keepKey} @change=${(e: Event) => set({ keepKey: !(e.target as HTMLInputElement).checked })}> ${t("ai_providers.remove_key")}</label>` : nothing}
       ${d.kind === "anthropic" ? html`<label class="field">${t("ai_providers.effort")}<select @change=${(e: Event) => set({ effort: (e.target as HTMLSelectElement).value })}>
         ${["", "low", "medium", "high", "xhigh", "max"].map((v) => html`<option value=${v} ?selected=${d.effort === v}>${v || t("ai_providers.effort_none")}</option>`)}</select></label>` : nothing}
+
+      <label class="switch"><input type="checkbox" .checked=${d.showName} @change=${(e: Event) => set({ showName: (e.target as HTMLInputElement).checked })}> ${t("ai_providers.show_name")}</label>
+      <p class="hint">${t("ai_providers.show_name_hint")}</p>
 
       <strong>${t("ai_providers.models")}</strong>
       <p class="hint">${t("ai_providers.prices_hint")}</p>

@@ -304,21 +304,23 @@ type AIProvider struct {
 	APIKey  string `json:"-"`
 	HasKey  bool   `json:"hasKey"`
 	// BuiltIn is the provider from PHOEDOX_AI_* (read only).
-	BuiltIn   bool      `json:"builtIn,omitempty"`
-	Effort    string    `json:"effort,omitempty"`
-	Models    []AIModel `json:"models"`
-	Enabled   bool      `json:"enabled"`
-	CreatedBy string    `json:"createdBy"`
-	CreatedAt Time      `json:"createdAt"`
-	UpdatedAt Time      `json:"updatedAt"`
+	BuiltIn bool      `json:"builtIn,omitempty"`
+	Effort  string    `json:"effort,omitempty"`
+	Models  []AIModel `json:"models"`
+	Enabled bool      `json:"enabled"`
+	// ShowName shows the provider's name next to its models in the chat.
+	ShowName  bool   `json:"showName,omitempty"`
+	CreatedBy string `json:"createdBy"`
+	CreatedAt Time   `json:"createdAt"`
+	UpdatedAt Time   `json:"updatedAt"`
 }
 
-const aiProviderCols = `id, org_id, name, kind, base_url, api_key, effort, models, enabled, created_by, created_at, updated_at`
+const aiProviderCols = `id, org_id, name, kind, base_url, api_key, effort, models, enabled, show_name, created_by, created_at, updated_at`
 
 func scanAIProvider(r interface{ Scan(...any) error }) (AIProvider, error) {
 	var p AIProvider
 	var models string
-	err := r.Scan(&p.ID, &p.OrgID, &p.Name, &p.Kind, &p.BaseURL, &p.APIKey, &p.Effort, &models, &p.Enabled, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt)
+	err := r.Scan(&p.ID, &p.OrgID, &p.Name, &p.Kind, &p.BaseURL, &p.APIKey, &p.Effort, &models, &p.Enabled, &p.ShowName, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -360,9 +362,9 @@ func (d *DB) SaveAIProvider(ctx context.Context, p AIProvider) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM ai_providers WHERE id = ?`, p.ID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO ai_providers (id, tenant_id, org_id, name, kind, base_url, api_key, effort, models, enabled, created_by, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			p.ID, TenantOf(ctx), p.OrgID, p.Name, p.Kind, p.BaseURL, p.APIKey, p.Effort, string(models), p.Enabled, p.CreatedBy, p.CreatedAt, p.UpdatedAt)
+		_, err := tx.Exec(ctx, `INSERT INTO ai_providers (id, tenant_id, org_id, name, kind, base_url, api_key, effort, models, enabled, show_name, created_by, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			p.ID, TenantOf(ctx), p.OrgID, p.Name, p.Kind, p.BaseURL, p.APIKey, p.Effort, string(models), p.Enabled, p.ShowName, p.CreatedBy, p.CreatedAt, p.UpdatedAt)
 		return err
 	})
 }

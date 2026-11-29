@@ -33,8 +33,13 @@ type ChatModel struct {
 	Label      string `json:"label"`
 	// Own: the organization's own provider (its key pays).
 	Own bool `json:"own,omitempty"`
-	// Price is what people are charged (US dollars per million tokens).
-	Price  store.AIPrice `json:"price"`
+	// ShowProvider: admins chose to show the provider's name in the chat.
+	ShowProvider bool `json:"showProvider,omitempty"`
+	// Price is what people are charged (US dollars per million tokens);
+	// left out when the person does not see prices.
+	Price *store.AIPrice `json:"price,omitempty"`
+	// Level is the price level: very_low, low, normal, high or very_high.
+	Level  string `json:"level"`
 	cost   ai.Price
 	charge ai.Price
 	source store.AIProvider
@@ -69,8 +74,8 @@ func modelsOf(ps []store.AIProvider, own bool) []ChatModel {
 		}
 		for _, m := range p.Models {
 			charge := m.ChargeOf()
-			cm := ChatModel{Ref: p.ID + "/" + m.ID, ProviderID: p.ID, Provider: p.Name, Model: m.ID, Label: m.Label, Own: own,
-				Price: charge, cost: m.Cost(), charge: charge, source: p}
+			cm := ChatModel{Ref: p.ID + "/" + m.ID, ProviderID: p.ID, Provider: p.Name, Model: m.ID, Label: m.Label, Own: own, ShowProvider: p.ShowName,
+				Price: &charge, Level: PriceLevel(charge), cost: m.Cost(), charge: charge, source: p}
 			cm.Label = cm.name()
 			out = append(out, cm)
 		}
@@ -100,6 +105,25 @@ func (s *Service) orgModels(ctx context.Context, orgID string) []ChatModel {
 // own first, then the instance's.
 func (s *Service) projectModels(ctx context.Context, p store.Project) []ChatModel {
 	return append(s.orgModels(ctx, p.OrgID), s.instanceModels(ctx)...)
+}
+
+// Price levels of chat models (shown instead of amounts when prices are
+// hidden). The level comes from a typical chat call: three quarters input
+// (the context) and one quarter output, in US dollars per million tokens.
+var priceLevels = []struct {
+	below float64
+	level string
+}{{0.5, "very_low"}, {2, "low"}, {6, "normal"}, {12, "high"}}
+
+// PriceLevel is the level of what people are charged for a model.
+func PriceLevel(p store.AIPrice) string {
+	typical := 0.75*p.Input + 0.25*p.Output
+	for _, l := range priceLevels {
+		if typical < l.below {
+			return l.level
+		}
+	}
+	return "very_high"
 }
 
 func hasModel(ms []ChatModel, ref string) bool {
@@ -144,6 +168,11 @@ func (s *Service) ProjectChatModels(ctx context.Context, a Actor, ref string) (C
 	ms := s.projectModels(ctx, p)
 	if ms == nil {
 		ms = []ChatModel{}
+	}
+	if s.pricesHidden(ctx, a, p.OrgID) {
+		for i := range ms {
+			ms[i].Price = nil
+		}
 	}
 	return ChatModels{Models: ms, Default: s.defaultModel(ctx, p, ms)}, nil
 }
@@ -209,6 +238,8 @@ type AIProviderInput struct {
 	Effort  string          `json:"effort"`
 	Models  []store.AIModel `json:"models"`
 	Enabled *bool           `json:"enabled,omitempty"`
+	// ShowName shows the provider's name next to its models in the chat.
+	ShowName *bool `json:"showName,omitempty"`
 }
 
 // providerOwner checks who may manage providers: system admins for the
@@ -345,6 +376,9 @@ func (s *Service) SaveAIProvider(ctx context.Context, a Actor, orgRef, id string
 	}
 	if in.Enabled != nil {
 		p.Enabled = *in.Enabled
+	}
+	if in.ShowName != nil {
+		p.ShowName = *in.ShowName
 	}
 	if in.APIKey != nil {
 		p.APIKey = ""

@@ -39,7 +39,12 @@ export interface ChatModel {
   model: string;
   label: string;
   own?: boolean;
-  price?: { input: number; output: number };
+  /** Admins chose to show the provider's name in the chat. */
+  showProvider?: boolean;
+  /** What people are charged per million tokens; missing when prices are hidden. */
+  price?: { input: number; output: number; cacheRead: number; cacheWrite: number; cacheWrite1h?: number; tiers?: { minInput: number; input: number; output: number }[] };
+  /** Price level: very_low, low, normal, high or very_high. */
+  level?: string;
 }
 
 export interface ChatModels {

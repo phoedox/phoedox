@@ -8,6 +8,7 @@ import { renderMarkdown } from "../md";
 import { docsVersion } from "../state";
 import { base } from "./shared";
 import "./member-budgets";
+import "./model-picker";
 import type { PhxBudgetRequest } from "./member-budgets";
 import { toast } from "./toasts";
 
@@ -388,9 +389,8 @@ export class PhxAIChat extends LitElement {
     const conv = u && u.tokens ? html`<span>${t("ai_chat.this_chat")}: ${s.pricesHidden ? (u.percent ? t("ai_chat.chat_percent", { p: pct(u.percent) }) : t("ai_chat.chat_tokens", { n: u.tokens.toLocaleString(loc) })) : dollars(u.cents ?? 0, loc)}</span>` : nothing;
     const ms = this.models?.models ?? [];
     return html`<div class="budget" aria-label=${t("ai_chat.budget")}>
-      ${ms.length > 1 ? html`<select class="model" aria-label=${t("ai_chat.model")} @change=${(e: Event) => (this.model = (e.target as HTMLSelectElement).value)}>
-        ${ms.map((m) => html`<option value=${m.ref} ?selected=${m.ref === this.model} ?disabled=${!m.own && s.instanceBlocked}>${m.label} · ${m.provider}${m.own ? ` (${t("ai_chat.own_key")})` : ""}${m.price && (m.price.input || m.price.output) ? ` · ${t("ai_chat.model_price", { in: m.price.input, out: m.price.output })}` : ""}</option>`)}
-      </select>` : ms.length === 1 ? html`<span>${ms[0].label}</span>` : nothing}
+      ${ms.length ? html`<phx-model-picker .models=${ms} .value=${this.model} ?hidePrices=${s.pricesHidden} ?blocked=${s.instanceBlocked}
+        @change=${(e: CustomEvent<string>) => (this.model = e.detail)}></phx-model-picker>` : nothing}
       ${conv}
       ${part(t("ai_chat.budget_you"), s.userUsed, s.userLimit, s.userPercent)}
       ${s.orgLimit || s.orgUsed ? part(t("ai_chat.budget_org"), s.orgUsed, s.orgLimit, s.orgPercent) : nothing}
