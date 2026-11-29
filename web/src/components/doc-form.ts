@@ -16,9 +16,11 @@ type DocResult = { applied: boolean; document?: Doc };
 /** Built-in app kinds (resources/apps on the server). */
 const APP_KINDS = ["slides", "dashboard", "sheet", "design"];
 export class PhxDocForm extends LitElement {
-  static properties = { project: {}, docSlug: {}, type: {}, plugPage: { state: true }, plugEntities: { state: true }, doc: { state: true }, decisions: { state: true }, options: { state: true }, error: { state: true }, busy: { state: true }, live: { state: true } };
+  static properties = { project: {}, docSlug: {}, type: {}, kind: {}, category: {}, modal: { type: Boolean }, plugPage: { state: true }, plugEntities: { state: true }, doc: { state: true }, decisions: { state: true }, options: { state: true }, error: { state: true }, busy: { state: true }, live: { state: true } };
   static styles = [base, css`
     form { display: grid; gap: 12px; max-width: 820px; }
+    h1.modal { font-size: 18px; margin: 0; }
+    .row.end { justify-content: flex-end; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     textarea.big { min-height: 380px; }
     @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
@@ -36,6 +38,12 @@ export class PhxDocForm extends LitElement {
   project = "";
   docSlug = "";
   type: Doc["type"] = "markdown";
+  /** Page kind or plugin template (plugin:<id>:<page>); default from ?kind=. */
+  kind?: string;
+  /** Folder of a new document; default from ?category=. */
+  category?: string;
+  /** Inside the create dialog: no page heading, Cancel fires "cancel", success fires "done". */
+  modal = false;
   doc?: Doc;
   /** Other decisions of the project, offered as "supersedes" targets. */
   decisions: Decision[] = [];
@@ -52,7 +60,7 @@ export class PhxDocForm extends LitElement {
   private plugKindNames: Record<string, string> = {};
 
   async willUpdate() {
-    const key = `${this.project}/${this.docSlug}/${this.type}`;
+    const key = `${this.project}/${this.docSlug}/${this.type}/${this.pageKind}`;
     if (this.loaded === key) return;
     this.loaded = key;
     if (this.docSlug) {
@@ -60,13 +68,14 @@ export class PhxDocForm extends LitElement {
         this.doc = await api<Doc>("GET", `/projects/${this.project}/documents/${this.docSlug}`);
         this.type = this.doc.type;
         this.options = (this.doc.content?.options ?? []).map((o: DecisionOption) => ({ ...o }));
-        this.loaded = `${this.project}/${this.docSlug}/${this.type}`;
+        this.loaded = `${this.project}/${this.docSlug}/${this.type}/${this.pageKind}`;
       } catch (e) {
         this.error = e instanceof ApiError ? e.text : t("error.unknown");
         return;
       }
     }
-    const kind = new URLSearchParams(location.search).get("kind") ?? "";
+    const kind = this.pageKind;
+    this.plugPage = undefined;
     if (this.type === "markdown" && !this.doc && kind.startsWith("plugin:")) {
       const [, plugin, id] = kind.split(":");
       const pages = await api<PluginPageInfo[]>("GET", `/projects/${this.project}/plugin-pages`).catch(() => [] as PluginPageInfo[]);
@@ -96,7 +105,7 @@ export class PhxDocForm extends LitElement {
     const body: Record<string, unknown> = { title: s("title"), category: s("category") };
     if (this.type === "markdown") {
       // Page kinds (process, component, dashboard, database model) start from a template.
-      const kind = new URLSearchParams(location.search).get("kind") ?? "";
+      const kind = this.pageKind;
       body.markdown = ["process", "component", "dashboard", "dbmodel"].includes(kind) ? t(`pagetpl.${kind}` as any) : "";
       if (this.plugPage) body.markdown = this.plugPage.template.replace(/\{\{entity:([^}]*)\}\}/g, (_, k: string) => s(`entity_${k}`));
     }
@@ -111,7 +120,7 @@ export class PhxDocForm extends LitElement {
     if (this.type === "calendar" && !this.doc) body.calendar = { view: "month" };
     if (this.type === "app" && !this.doc) {
       // Built-in kinds (slides, dashboard, sheet, design) are made by the server.
-      const kind = new URLSearchParams(location.search).get("kind") ?? "";
+      const kind = this.pageKind;
       body.app = APP_KINDS.includes(kind) ? { files: {}, level: 0, starter: kind } : (await import("./apps")).starterApp();
     }
     if (this.type === "board") {
@@ -133,6 +142,7 @@ export class PhxDocForm extends LitElement {
       } else {
         res = await api<DocResult>("POST", `/projects/${this.project}/documents`, { ...body, type: this.type });
       }
+      this.dispatchEvent(new CustomEvent("done", { bubbles: true, composed: true }));
       if (this.type === "app" && !this.doc) {
         // New apps continue in the app editor.
         docsVersion.set(docsVersion.get() + 1);
@@ -157,6 +167,11 @@ export class PhxDocForm extends LitElement {
     } finally {
       this.busy = false;
     }
+  }
+
+  /** The page kind: the property, else ?kind= of the address. */
+  private get pageKind() {
+    return this.kind ?? new URLSearchParams(location.search).get("kind") ?? "";
   }
 
   private supersedesField(d: Doc | undefined, current: string, partly: boolean, scope: string) {
@@ -203,11 +218,12 @@ export class PhxDocForm extends LitElement {
     const d = this.doc;
     const c = d?.content ?? {};
     const cancel = d ? `/p/${this.project}/d/${d.id}` : `/p/${this.project}`;
-    return html`<form class="enter" @submit=${this.submit}>
-      <h1>${d ? d.title : this.plugPage ? this.plugPage.i18n?.[locale()]?.label || this.plugPage.label : pluginDocType(this.type) ? docTypeTexts(pluginDocType(this.type)!).label : t(`doc.type.${this.type}` as any)}</h1>
+    const folder = d?.category ?? this.category ?? new URLSearchParams(location.search).get("category") ?? (this.type === "adr" ? "Entscheidungen" : "");
+    return html`<form class=${this.modal ? "" : "enter"} @submit=${this.submit}>
+      <h1 id="dfh" class=${this.modal ? "modal" : ""}>${d ? d.title : this.plugPage ? this.plugPage.i18n?.[locale()]?.label || this.plugPage.label : pluginDocType(this.type) ? docTypeTexts(pluginDocType(this.type)!).label : t(`doc.type.${this.type}` as any)}</h1>
       <div class="two">
-        <label class="field">${t("doc.title")}<input name="title" .value=${d?.title ?? ""} required /></label>
-        <phx-folder-pick .value=${d?.category ?? (new URLSearchParams(location.search).get("category") ?? (this.type === "adr" ? "Entscheidungen" : ""))}></phx-folder-pick>
+        <label class="field">${t("doc.title")}<input name="title" .value=${d?.title ?? ""} required ?autofocus=${this.modal} /></label>
+        <phx-folder-pick .value=${folder}></phx-folder-pick>
       </div>
       ${this.plugPage ? html`${this.plugPage.description ? html`<p class="hint muted">${this.plugPage.i18n?.[locale()]?.description || this.plugPage.description}</p>` : ""}
         ${(this.plugPage.kinds ?? []).map((k) => html`<label class="field">${(this.plugKindNames[k] ?? k)}
@@ -236,9 +252,10 @@ export class PhxDocForm extends LitElement {
         <label class="field">${t("adr.alternatives")}<textarea name="alternatives" .value=${c.alternatives ?? ""}></textarea></label>
         ${this.supersedesField(d, c.supersedes ?? "", !!c.supersedesPartly, c.supersedesScope ?? "")}` : ""}
       ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ""}
-      <div class="row">
+      <div class=${this.modal ? "row end" : "row"}>
+        ${this.modal ? html`<button type="button" class="ghost" @click=${() => this.dispatchEvent(new CustomEvent("cancel", { bubbles: true, composed: true }))}>${t("create.back")}</button>` : ""}
         <button type="submit" ?disabled=${this.busy}>${d ? t("doc.save") : t("doc.create")}</button>
-        <a class="btn ghost" href=${cancel}>${t("doc.cancel")}</a>
+        ${this.modal ? "" : html`<a class="btn ghost" href=${cancel}>${t("doc.cancel")}</a>`}
       </div>
     </form>`;
   }

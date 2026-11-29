@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { ApiError, api, hasFeature, type Doc, type PluginPageInfo, type Project } from "../api";
 import { locale, t } from "../i18n";
 import { icon, lucideName } from "../icon";
@@ -7,8 +7,9 @@ import { currentProject, navigate } from "../state";
 import { toast } from "./toasts";
 import { base } from "./shared";
 import "./store-items";
+import "./doc-form";
 
-type Step = "what" | "type" | "folder" | "store";
+type Step = "what" | "type" | "folder" | "store" | "form";
 
 /**
  * Creating from the sidebar: "+" on a category asks for a folder or a page;
@@ -21,7 +22,7 @@ function darkMedia() {
 }
 
 export class PhxCreateDialog extends LitElement {
-  static properties = { project: {}, step: { state: true }, category: { state: true }, folderError: { state: true }, pages: { state: true } };
+  static properties = { project: {}, step: { state: true }, category: { state: true }, folderError: { state: true }, pages: { state: true }, formType: { state: true }, formKind: { state: true } };
   static styles = [base, css`
     dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: min(640px, calc(100vw - 32px)); background: var(--bg); color: var(--fg);
       opacity: 1; transform: none; transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
@@ -73,6 +74,7 @@ export class PhxCreateDialog extends LitElement {
     .pv.plugin { align-items: center; justify-content: center; color: var(--accent); }
     .pv.shot { padding: 0; }
     .pv.shot picture, .pv.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    dialog.wide { width: min(760px, calc(100vw - 32px)); }
     .pv.folder { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 6px; color: var(--muted); }
     form { display: grid; gap: 10px; }
     .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
@@ -84,6 +86,9 @@ export class PhxCreateDialog extends LitElement {
   folderError = "";
   /** Page templates of the project's plugins (ADR-0098). */
   pages: PluginPageInfo[] = [];
+  /** The form of a new document, shown in the dialog (step "form"). */
+  formType: Doc["type"] = "markdown";
+  formKind = "";
 
   /** Opens the dialog for a category ("" = no category); "type" asks for a page's type, "folder" for a folder's name. */
   open(category: string, step: Step = "what") {
@@ -99,6 +104,13 @@ export class PhxCreateDialog extends LitElement {
   }
 
   private create(type: Doc["type"] | "entity", kind = "") {
+    // Title, folder and template fields are asked here; decisions and entries keep their own page (long forms).
+    if (type !== "entity" && type !== "adr") {
+      this.formType = type;
+      this.formKind = kind;
+      this.step = "form";
+      return;
+    }
     this.close();
     const q = new URLSearchParams();
     if (this.category) q.set("category", this.category);
@@ -136,6 +148,10 @@ export class PhxCreateDialog extends LitElement {
   }
 
   private body() {
+    if (this.step === "form") {
+      return html`<phx-doc-form modal .project=${this.project} .type=${this.formType} .kind=${this.formKind} .category=${this.category}
+        @cancel=${() => (this.step = "type")} @done=${this.close}></phx-doc-form>`;
+    }
     if (this.step === "folder") {
       return html`<h2 id="ct">${t("create.folder_title")}</h2>
         <p class="where">${this.category ? t("create.inside", { category: this.category.replace(/\//g, " › ") }) : t("create.top_level")}</p>
@@ -212,7 +228,7 @@ export class PhxCreateDialog extends LitElement {
   }
 
   render() {
-    return html`<dialog aria-labelledby="ct" @close=${() => (this.step = "what")}>${this.body()}</dialog>`;
+    return html`<dialog class=${this.step === "form" ? "wide" : ""} aria-labelledby=${this.step === "form" ? nothing : "ct"} aria-label=${this.step === "form" ? t("create.title") : nothing} @close=${() => (this.step = "what")}>${this.body()}</dialog>`;
   }
 }
 customElements.define("phx-create-dialog", PhxCreateDialog);
