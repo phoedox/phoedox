@@ -2,6 +2,7 @@ import { LitElement, css, html } from "lit";
 import { ApiError, api, hasFeature, type Doc, type PluginPageInfo, type Project } from "../api";
 import { locale, t } from "../i18n";
 import { icon, lucideName } from "../icon";
+import { docTypeTexts, pluginDocTypes } from "../plugin-docs";
 import { currentProject, navigate } from "../state";
 import { toast } from "./toasts";
 import { base } from "./shared";
@@ -196,6 +197,10 @@ export class PhxCreateDialog extends LitElement {
           html`<span class="pv tiles"><b class="ok"></b><b class="ok"></b><b class="bad"></b><b class="ok"></b></span>`, () => this.create("markdown", "dashboard"))}
         ${this.choice("Database", t("create.kind.dbmodel"), t("create.kind.dbmodel_desc"),
           html`<span class="pv er"><span><i class="h"></i><i></i><i></i></span><em></em><span><i class="h"></i><i></i></span></span>`, () => this.create("markdown", "dbmodel"))}
+        ${[...pluginDocTypes.get().values()].map((dt) => {
+          const tx = docTypeTexts(dt);
+          return this.choice(lucideName(dt.icon ?? "puzzle"), tx.label, tx.description, html`<span class="pv plugin">${icon(lucideName(dt.icon ?? "puzzle"), 30)}</span>`, () => this.create(dt.type));
+        })}
         ${this.pages.map((pg) => {
           const tx = pg.i18n?.[locale()] ?? {};
           return this.choice(lucideName(pg.icon ?? "puzzle"), tx.label || pg.label, tx.description || pg.description || "",

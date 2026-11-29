@@ -7,6 +7,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/extism/go-pdk"
 )
@@ -79,6 +80,10 @@ func tool() int32 {
 		pdk.SetErrorString("tool failed on purpose")
 		return 1
 	}
+	if in.Name == "ups.page" {
+		// Writes a document through docs.save (ADR-0087).
+		return output(host("docs.save", in.Args))
+	}
 	return output(map[string]any{"tool": in.Name, "args": in.Args})
 }
 
@@ -116,6 +121,31 @@ func blockRender() int32 {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><script>alert(1)</script>` +
 		`<rect width="200" height="40" style="fill:var(--surface)" onclick="alert(2)"/><text x="4" y="24">` + in.Kind + `:` + in.Locale + `</text></svg>`
 	return output(map[string]any{"svg": svg, "problems": problems})
+}
+
+// doc_validate checks "checklist" documents: items must be texts, "bad"
+// is refused; items are trimmed and become the search text.
+//
+//go:wasmexport doc_validate
+func docValidate() int32 {
+	var in struct {
+		Type    string
+		Content struct {
+			Items []any `json:"items"`
+		}
+	}
+	_ = json.Unmarshal(pdk.Input(), &in)
+	var items []string
+	var problems []map[string]any
+	for i, x := range in.Content.Items {
+		s, ok := x.(string)
+		if !ok || strings.TrimSpace(s) == "bad" {
+			problems = append(problems, map[string]any{"path": fmt.Sprintf("items[%d]", i), "message": "must be a text other than bad"})
+			continue
+		}
+		items = append(items, strings.TrimSpace(s))
+	}
+	return output(map[string]any{"content": map[string]any{"items": items}, "text": strings.Join(items, "\n"), "problems": problems})
 }
 
 //go:wasmexport spin

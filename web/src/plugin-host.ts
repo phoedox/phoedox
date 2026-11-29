@@ -10,6 +10,7 @@ function iconElement(name: string, size: number): SVGElement {
 }
 import { toast } from "./components/toasts";
 import { loadPluginBlocks } from "./plugin-blocks";
+import { loadPluginDocTypes } from "./plugin-docs";
 import { locale } from "./i18n";
 import { currentProject, navigate } from "./state";
 import { CLIP_PREFIX } from "./whiteboard";
@@ -158,6 +159,7 @@ export async function loadProjectPlugins(slug: string) {
   pluginCommands.set([]);
   pluginViews.set({});
   void loadPluginBlocks(slug, true);
+  void loadPluginDocTypes(slug, true);
   const list = await api<ProjectPlugin[]>("GET", `/projects/${slug}/plugins`).catch(() => [] as ProjectPlugin[]);
   const views: Record<string, string[]> = {};
   for (const p of (list ?? []).filter((x) => x.enabled && x.frontend)) {

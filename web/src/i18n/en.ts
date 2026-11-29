@@ -5975,4 +5975,13 @@ export const en: Record<keyof typeof de, string> = {
   "validation.public_projects_off": "Public projects are switched off on this server.",
   "validation.visibility_org": "Only projects of an organization can be opened to its members.",
   "validation.max_visibility": "Choose public or members of the organization.",
+  "plugindoc.missing_title": "This document needs a plugin",
+  "plugindoc.not_loaded": "The plugin for „{label}“ did not load. Reload the page; if it stays, the plugin may be broken.",
+  "plugindoc.missing": "No active plugin of this project shows documents of the type „{type}“. Project owners enable the plugin under Project settings → Plugins.",
+  "plugindoc.saving": "Saving …",
+  "plugindoc.suggested": "Your change waits as a suggestion.",
+  "validation.doc_type_plugin": "No active plugin of this project adds the document type „{type}“.",
+  "validation.doc_content": "The content of this document is not valid.",
+  "validation.doc_too_large": "The document is too large (at most {max} bytes).",
+  "validation.plugin_doc": "The plugin refused the content: {problems}",
 };

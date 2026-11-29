@@ -461,6 +461,7 @@ var apiDocs = map[string]op{
 	"POST /admin/plugins/{id}/license/redeem":       {Tag: "plugins", Summary: "Redeem a license code at the store.", In: licenseCodeIn{}, Out: core.PluginInfo{}},
 	"GET /plugins/{id}/{v}/files/*":                 {Tag: "plugins", Summary: "A frontend file of an enabled plugin (cacheable, the version is in the path)."},
 	"GET /projects/{p}/plugins":                     {Tag: "plugins", Summary: "Plugins of a project (owners see all installed ones with settings).", Out: []core.ProjectPluginInfo{}},
+	"GET /projects/{p}/plugin-doc-types":            {Tag: "plugins", Summary: "Document types the project's plugins add (ADR-0087): label, icon, the element that shows them and its module.", Out: []core.PluginDocType{}},
 	"GET /projects/{p}/plugin-blocks":               {Tag: "plugins", Summary: "Content block kinds the project's plugins add (ADR-0086).", Out: []core.PluginBlockInfo{}},
 	"POST /projects/{p}/plugin-blocks/{kind}/render": {Tag: "plugins", Summary: "Draw a plugin block: SVG picture and problems of its source.", In: struct {
 		Source, Locale string

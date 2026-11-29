@@ -1,4 +1,5 @@
 import { Routes } from "@lit-labs/router";
+import { pluginDocType } from "../plugin-docs";
 import { LIST_KINDS, onProjectChange, stopWatching, watchProject } from "../project-live";
 import { loadProjectPlugins } from "../plugin-host";
 import { SignalWatcher } from "@lit-labs/signals";
@@ -6,7 +7,7 @@ import { LitElement, css, html } from "lit";
 import { ApiError, api, hasFeature, type Doc, type ProjectFeature, type DraftInfo, type Favorite, type Project } from "../api";
 import { applyProjectColor } from "../color";
 import { t } from "../i18n";
-import { icon } from "../icon";
+import { icon, lucideName } from "../icon";
 import { chatTab, contentLocale, currentProject, docsVersion, favorites, focusMode, navigate, projectFolders } from "../state";
 import { toast } from "./toasts";
 import { languageName, preferredLocale } from "../languages";
@@ -46,6 +47,8 @@ import "./ai-chat";
 import type { PhxCreateDialog } from "./create-dialog";
 
 const typeIcon: Record<Doc["type"], string> = { markdown: "FileText", adr: "Scale", link: "ExternalLink", board: "SquareKanban", floorplan: "LandPlot", whiteboard: "Presentation", app: "AppWindow", calendar: "CalendarDays" };
+/** Icon of a document type; plugin types bring their own (ADR-0087). */
+const docIcon = (type: string) => typeIcon[type] ?? lucideName(pluginDocType(type)?.icon ?? "puzzle");
 
 /** Project layout: sidebar with documents by category + nested routes. */
 export class PhxProject extends SignalWatcher(LitElement) {
@@ -456,7 +459,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
           @dragleave=${() => (this.dropTarget = "")}
           @drop=${(e: DragEvent) => { e.preventDefault(); this.dropTarget = ""; if (this.dragging) this.move(this.dragging, f); this.dragging = undefined; }}
           @dragend=${() => { this.dragging = undefined; this.dropTarget = ""; }}>
-          ${icon(typeIcon[d.type], 15)} ${d.title}
+          ${icon(docIcon(d.type), 15)} ${d.title}
           <span class="mark" title=${t(f.personal ? "fav.personal" : "fav.project")}>${icon(f.personal ? "Star" : "Pin", 12)}</span></a>`;
       })}
     </div>`;
@@ -754,7 +757,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
   private docLink(d: Doc, here: string) {
     return d.type === "link" && d.content?.url
       ? html`<a href=${d.content.url} target="_blank" rel="noopener external" title=${t("nav.external")} @contextmenu=${(e: MouseEvent) => this.openCtx(e, { doc: d })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { doc: d })}>${icon("Link", 15)} ${d.title}<span class="ext">${icon("ExternalLink", 13)}</span></a>`
-      : html`<a href="/p/${this.slug}/d/${d.id}" class=${this.isOpen(d, here) ? "on" : ""} @contextmenu=${(e: MouseEvent) => this.openCtx(e, { doc: d })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { doc: d })}>${icon(typeIcon[d.type], 15)} ${d.title}${this.drafts.has(d.id) ? html`<span class="ext" title=${t("draft.sidebar")} aria-label=${t("draft.sidebar")}>${icon("FilePen", 11)}</span>` : ""}${d.restricted ? html`<span class="ext" title=${t("share.restricted")}>${icon("Lock", 11)}</span>` : ""}</a>`;
+      : html`<a href="/p/${this.slug}/d/${d.id}" class=${this.isOpen(d, here) ? "on" : ""} @contextmenu=${(e: MouseEvent) => this.openCtx(e, { doc: d })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { doc: d })}>${icon(docIcon(d.type), 15)} ${d.title}${this.drafts.has(d.id) ? html`<span class="ext" title=${t("draft.sidebar")} aria-label=${t("draft.sidebar")}>${icon("FilePen", 11)}</span>` : ""}${d.restricted ? html`<span class="ext" title=${t("share.restricted")}>${icon("Lock", 11)}</span>` : ""}</a>`;
   }
 
   /**

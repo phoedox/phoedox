@@ -533,3 +533,100 @@ func TestLicenseTerms(t *testing.T) {
 		t.Fatal("no license")
 	}
 }
+
+// Plugin document types (ADR-0087): documents of a type a plugin adds keep
+// JSON content that the plugin's doc_validate checks; the type exists only
+// while the plugin is active; plugins write documents with docs.save.
+func TestPluginDocTypes(t *testing.T) {
+	ctx := context.Background()
+	s, owner, reader, _, priv := pluginSetup(t)
+	admin := owner
+	admin.User.IsAdmin = true
+	m := strings.Replace(plugintest.Manifest, `"settings": "schemas/settings.json"`,
+		`"settings": "schemas/settings.json", "documentTypes": [{ "id": "checklist", "label": "Checklist", "icon": "list-checks", "element": "phx-checklist", "i18n": {"de": {"label": "Checkliste"}} }, { "id": "board", "label": "Not mine", "element": "phx-x" }]`, 1)
+	m = strings.Replace(m, `{ "name": "ups.runtime"`, `{ "name": "ups.page", "description": "Writes a page." }, { "name": "ups.runtime"`, 1)
+	m = strings.Replace(m, `"graph:read",`, `"graph:read", "docs:read", "docs:write:checklist,markdown",`, 1)
+	for _, bad := range []string{
+		strings.Replace(m, `"element": "phx-checklist"`, `"element": "checklist"`, 1),                          // not phx-<name>
+		strings.Replace(m, `"frontend": { "module": "frontend/index.js" },`, ``, 1),                            // no frontend
+		strings.Replace(m, `{ "id": "board", "label": "Not mine"`, `{ "id": "checklist", "label": "Twice"`, 1), // twice
+	} {
+		if _, err := plugins.ParseManifest([]byte(bad)); err == nil {
+			t.Errorf("accepted: %s", bad[strings.Index(bad, `"documentTypes"`):][:120])
+		}
+	}
+	data := plugintest.Package(t, m)
+	if _, err := s.InstallPlugin(ctx, admin, data, signed(t, priv, data), "upload"); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := s.CreateProject(ctx, owner, ProjectInput{Name: "Haus"})
+	_ = s.SetMember(ctx, owner, p.Slug, reader.User.Email, store.RoleReader)
+	in := DocumentInput{Type: "checklist", Title: "Packen", Content: json.RawMessage(`{"items":[" Zelt ","Kocher"]}`)}
+	if _, err := s.CreateDocument(ctx, owner, p.Slug, in); invalidKey(err) != "validation.doc_type_plugin" {
+		t.Fatalf("type without the plugin: %v", err)
+	}
+	if err := s.SetProjectPlugin(ctx, owner, p.Slug, "de.example.ups", true); err != nil {
+		t.Fatal(err)
+	}
+	types, err := s.PluginDocTypes(ctx, reader, p.Slug)
+	if err != nil || len(types) != 1 || types[0].Type != "checklist" || types[0].Element != "phx-checklist" || types[0].I18n["de"].Label != "Checkliste" {
+		t.Fatalf("types (core types stay with the core): %v %+v", err, types)
+	}
+	res, err := s.CreateDocument(ctx, owner, p.Slug, in)
+	if err != nil || res.Document == nil || string(res.Document.Content) != `{"items":["Zelt","Kocher"]}` {
+		t.Fatalf("create: %v %+v", err, res)
+	}
+	slug := res.Document.Slug
+	if hits, _ := s.Search(ctx, reader, "Kocher", p.Slug, 10); len(hits) == 0 {
+		t.Fatal("the texts of plugin documents are searchable")
+	}
+	bad := json.RawMessage(`{"items":["ok","bad"]}`)
+	if _, err := s.UpdateDocument(ctx, owner, p.Slug, slug, DocumentPatch{Content: bad}); invalidKey(err) != "validation.plugin_doc" {
+		t.Fatalf("doc_validate refuses: %v", err)
+	}
+	if _, err := s.UpdateDocument(ctx, owner, p.Slug, slug, DocumentPatch{Content: json.RawMessage(`[1]`)}); invalidKey(err) != "validation.doc_content" {
+		t.Fatalf("content must be an object: %v", err)
+	}
+	if _, err := s.UpdateDocument(ctx, reader, p.Slug, slug, DocumentPatch{Content: json.RawMessage(`{"items":[]}`)}); err == nil {
+		t.Fatal("readers do not write")
+	}
+	title := "Packliste"
+	if r, err := s.UpdateDocument(ctx, owner, p.Slug, slug, DocumentPatch{Title: &title}); err != nil || string(r.Document.Content) != `{"items":["Zelt","Kocher"]}` {
+		t.Fatalf("title only keeps the content: %v", err)
+	}
+
+	// The plugin writes documents of the types it may write, as the caller.
+	call := func(args string) (map[string]any, error) {
+		raw, err := s.PluginTool(ctx, owner, p.Slug, "de.example.ups", "ups.page", json.RawMessage(args))
+		var out map[string]any
+		_ = json.Unmarshal(raw, &out)
+		return out, err
+	}
+	out, err := call(`{"type":"markdown","title":"Vom Plugin","markdown":"Hallo @nobody"}`)
+	if err != nil || out["ok"] != true {
+		t.Fatalf("docs.save markdown: %v %v", err, out)
+	}
+	if d, err := s.Document(ctx, owner, p.Slug, "vom-plugin"); err != nil || d.Type != store.DocMarkdown {
+		t.Fatalf("created page: %v", err)
+	}
+	if out, _ := call(`{"type":"whiteboard","title":"Nein"}`); out["ok"] == true || !strings.Contains(fmt.Sprint(out["error"]), "docs:write") {
+		t.Fatalf("whiteboard is not allowed: %v", out)
+	}
+	if out, _ := call(`{"ref":"` + slug + `","content":{"items":["Schlafsack"]}}`); out["ok"] != true {
+		t.Fatalf("docs.save update: %v", out)
+	}
+	if d, _ := s.Document(ctx, owner, p.Slug, slug); string(d.Content) != `{"items":["Schlafsack"]}` {
+		t.Fatalf("updated: %s", d.Content)
+	}
+
+	// Without the plugin the documents stay but cannot be changed.
+	if err := s.SetProjectPlugin(ctx, owner, p.Slug, "de.example.ups", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Document(ctx, reader, p.Slug, slug); err != nil {
+		t.Fatalf("still readable: %v", err)
+	}
+	if _, err := s.UpdateDocument(ctx, owner, p.Slug, slug, DocumentPatch{Content: json.RawMessage(`{"items":[]}`)}); invalidKey(err) != "validation.doc_type_plugin" {
+		t.Fatalf("changes need the plugin: %v", err)
+	}
+}

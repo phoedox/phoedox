@@ -54,6 +54,38 @@ func documentText(doc store.Document) string {
 		_ = json.Unmarshal(doc.Content, &l)
 		return l.URL + "\n" + plainMarkdown(l.Description)
 	}
+	if isPluginType(doc.Type) {
+		// Documents of plugins (ADR-0087): the texts in their content.
+		var v any
+		_ = json.Unmarshal(doc.Content, &v)
+		var parts []string
+		size := 0
+		var walk func(any)
+		walk = func(x any) {
+			switch t := x.(type) {
+			case string:
+				if t = strings.TrimSpace(t); t != "" && size < 64<<10 {
+					parts = append(parts, t)
+					size += len(t)
+				}
+			case []any:
+				for _, e := range t {
+					walk(e)
+				}
+			case map[string]any:
+				keys := make([]string, 0, len(t))
+				for k := range t {
+					keys = append(keys, k)
+				}
+				sort.Strings(keys)
+				for _, k := range keys {
+					walk(t[k])
+				}
+			}
+		}
+		walk(v)
+		return strings.Join(parts, "\n")
+	}
 	return ""
 }
 

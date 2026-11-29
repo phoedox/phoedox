@@ -741,6 +741,7 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/suggestions", a.listSuggestions)
 			r.Get("/plugins", a.projectPlugins)
 			r.Get("/plugin-blocks", a.pluginBlocks)
+			r.Get("/plugin-doc-types", a.pluginDocTypes)
 			r.Get("/plugin-pages", a.pluginPages)
 			r.Get("/plugin-importers", a.pluginImporters)
 			r.Post("/plugin-importers/{id}/{importer}", a.runImporter)

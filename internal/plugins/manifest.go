@@ -80,6 +80,24 @@ type Contributes struct {
 	// entries of the import dialog (ADR-0098).
 	Pages     []PageDef     `json:"pages,omitempty"`
 	Importers []ImporterDef `json:"importers,omitempty"`
+	// DocumentTypes are document types of the plugin (ADR-0087): the
+	// frontend element edits and shows them, the optional backend exports
+	// doc_validate (checks content) and doc_render (a picture for
+	// publications, print and readers without plugin code).
+	DocumentTypes []DocTypeDef `json:"documentTypes,omitempty"`
+}
+
+// DocTypeDef is a document type a plugin adds. Its documents keep their
+// content as JSON; the element gets it and sends changes back.
+type DocTypeDef struct {
+	ID          string           `json:"id"`
+	Label       string           `json:"label"`
+	Description string           `json:"description,omitempty"`
+	Icon        string           `json:"icon,omitempty"`
+	Element     string           `json:"element"`
+	I18n        map[string]Texts `json:"i18n,omitempty"`
+	// Wide: the element uses the full width of the page (like boards).
+	Wide bool `json:"wide,omitempty"`
 }
 
 // Texts are a label and description in another language.
@@ -375,6 +393,20 @@ func (m Manifest) CanWriteKind(kind string) bool {
 	return false
 }
 
+// CanWriteDoc tells whether the plugin may write documents of a type:
+// "docs:write" allows every type, "docs:write:a,b" only the listed ones.
+func (m Manifest) CanWriteDoc(typ string) bool {
+	for _, p := range m.Permissions {
+		if p == "docs:write" {
+			return true
+		}
+		if rest, ok := strings.CutPrefix(p, "docs:write:"); ok && slices.Contains(strings.Split(rest, ","), typ) {
+			return true
+		}
+	}
+	return false
+}
+
 // CanFetch tells whether the plugin may call a host.
 func (m Manifest) CanFetch(host string) bool {
 	return m.Has("net:fetch:" + strings.ToLower(host))
@@ -599,6 +631,20 @@ func (m Manifest) validatePages() error {
 			if !kindRe.MatchString(e[1]) {
 				return fmt.Errorf("manifest: page %s: {{entity:%s}} must name a kind", p.ID, e[1])
 			}
+		}
+	}
+	for _, d := range m.Contributes.DocumentTypes {
+		switch {
+		case !blockRe.MatchString(d.ID) || seen["d:"+d.ID]:
+			return fmt.Errorf("manifest: document type %q must be a unique id of 2–30 lowercase letters and digits", d.ID)
+		case !elementRe.MatchString(d.Element):
+			return fmt.Errorf("manifest: document type %s: element %q must be phx-<name>", d.ID, d.Element)
+		case m.Frontend == nil:
+			return fmt.Errorf("manifest: document type %s needs a frontend that defines %s", d.ID, d.Element)
+		}
+		seen["d:"+d.ID] = true
+		if err := texts("document type", d.ID, d.Label, d.Description, d.Icon, d.I18n); err != nil {
+			return err
 		}
 	}
 	for _, im := range m.Contributes.Importers {

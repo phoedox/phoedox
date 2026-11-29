@@ -120,6 +120,14 @@ func (f *fakeEnv) GraphStatus(_ context.Context, refs []string) (any, error) {
 	return out, nil
 }
 
+func (f *fakeEnv) DocsList(context.Context, string) (any, error) { return []any{}, nil }
+func (f *fakeEnv) DocsGet(_ context.Context, ref string) (any, error) {
+	return map[string]any{"slug": ref}, nil
+}
+func (f *fakeEnv) DocsSave(_ context.Context, d DocSave, allow func(string) bool) (any, error) {
+	return map[string]any{"type": d.Type, "allowed": allow(d.Type)}, nil
+}
+
 // TestConfiguredHosts: net:fetch:config allows only the hosts the owner set.
 func TestConfiguredHosts(t *testing.T) {
 	env := &fakeEnv{hosts: []string{"ha.lan"}}

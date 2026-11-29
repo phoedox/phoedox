@@ -50,6 +50,13 @@ examples:
 | `app` | a small web program (HTML/JS or React) in an isolated frame | `create_app` | apps.md |
 | `calendar` | the project's dates and external calendars as a month or a list, with filters | `create_calendar` | blocks/calendar.md |
 
+Plugins can add **further document types** (ADR-0087); `get_project` lists them under
+`documentTypes`. Their content is a JSON object in the plugin's format: create one with
+`create_document` with `type` and `content`, change it with `update_document` and
+`content` (the whole object). The plugin checks every write and refuses content that
+does not fit; prefer the plugin's own tools when it has some for that type. Without its
+plugin such a document stays readable but cannot be changed.
+
 ## Start of a conversation
 
 1. `list_skills` once per conversation (again only when the task moves to another

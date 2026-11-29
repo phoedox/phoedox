@@ -377,6 +377,8 @@ type createDocIn struct {
 	After        string                   `json:"after,omitempty" jsonschema:"slug or id of a page to insert this one right after (the pages below move down; without category it goes into that page's category)"`
 	Translations map[string]translationIn `json:"translations,omitempty" jsonschema:"multilingual projects: language (one of the further locales) → title and markdown, saved together with the page"`
 	Verbose      bool                     `json:"verbose,omitempty" jsonschema:"true returns the whole document; default: id, slug, version and url"`
+	Type         string                   `json:"type,omitempty" jsonschema:"only for document types of plugins (get_project lists them in documentTypes): the type; content then holds the document"`
+	Content      json.RawMessage          `json:"content,omitempty" jsonschema:"with type: the document's content as a JSON object in the plugin's format (see its tools or skill)"`
 }
 
 type updateDocIn struct {
@@ -393,6 +395,7 @@ type updateDocIn struct {
 	Description   *string         `json:"description,omitempty" jsonschema:"links only: the new description"`
 	ExpectVersion int             `json:"expect_version,omitempty" jsonschema:"fail if the document changed since this version"`
 	Verbose       bool            `json:"verbose,omitempty" jsonschema:"true returns the whole document; default: id, slug, version, url and draft/suggestion state"`
+	Content       json.RawMessage `json:"content,omitempty" jsonschema:"documents of a plugin's type only: the whole new content as a JSON object"`
 	PullRequest   string          `json:"pull_request,omitempty" jsonschema:"tie this change to a pull request or branch of the project's code connection: owner/repo#12, #12, a pull request URL, or owner/repo@branch. The change goes into a draft that is published when the pull request is merged and discarded when it is closed; the pull request gets a Docs changes comment"`
 }
 
@@ -689,7 +692,16 @@ type projectOverview struct {
 	// PluginBlocks are block kinds the project's plugins add (ADR-0086):
 	// write them as fenced blocks like core blocks; the example shows the form.
 	PluginBlocks []pluginBlockSummary `json:"pluginBlocks,omitempty"`
-	Hint         string               `json:"hint,omitempty"`
+	// DocumentTypes are document types of the project's plugins (ADR-0087).
+	DocumentTypes []docTypeSummary `json:"documentTypes,omitempty"`
+	Hint          string           `json:"hint,omitempty"`
+}
+
+type docTypeSummary struct {
+	Type        string `json:"type"`
+	Label       string `json:"label"`
+	Description string `json:"description,omitempty"`
+	Plugin      string `json:"plugin"`
 }
 
 type pluginBlockSummary struct {
@@ -825,6 +837,11 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		if pbs, err := svc.PluginBlocks(ctx, a, p.Slug); err == nil {
 			for _, b := range pbs {
 				ov.PluginBlocks = append(ov.PluginBlocks, pluginBlockSummary{Kind: b.Kind, Label: b.Label, Plugin: b.Plugin, Example: b.Example, Missing: b.Missing != nil})
+			}
+		}
+		if dts, err := svc.PluginDocTypes(ctx, a, p.Slug); err == nil {
+			for _, d := range dts {
+				ov.DocumentTypes = append(ov.DocumentTypes, docTypeSummary{Type: d.Type, Label: d.Label, Description: d.Description, Plugin: d.Plugin})
 			}
 		}
 		if p.AIWriteMode == "suggest" {
@@ -1091,8 +1108,15 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 	tool(s, "restore_document_version", "Make an older version the current one (stored as a new version).", func(ctx context.Context, a core.Actor, in versionRef) (any, error) {
 		return svc.RestoreVersion(ctx, a, in.Project, in.Document, in.Version)
 	})
-	tool(s, "create_document", "Create a Markdown page.", func(ctx context.Context, a core.Actor, in createDocIn) (any, error) {
-		res, err := svc.CreateDocument(ctx, a, in.Project, core.DocumentInput{Type: store.DocMarkdown, Title: in.Title, Slug: in.Slug, Category: in.Category, Position: in.Position, Markdown: in.Markdown, After: in.After})
+	tool(s, "create_document", "Create a Markdown page (or, with type and content, a document of a type a plugin adds).", func(ctx context.Context, a core.Actor, in createDocIn) (any, error) {
+		di := core.DocumentInput{Type: store.DocMarkdown, Title: in.Title, Slug: in.Slug, Category: in.Category, Position: in.Position, Markdown: in.Markdown, After: in.After}
+		if in.Type != "" && in.Type != store.DocMarkdown {
+			if !core.IsPluginType(in.Type) {
+				return nil, fmt.Errorf("type %q has its own tool (create_board, create_decision, save_floorplan …); type is for document types of plugins", in.Type)
+			}
+			di.Type, di.Content = in.Type, in.Content
+		}
+		res, err := svc.CreateDocument(ctx, a, in.Project, di)
 		if err != nil {
 			return nil, err
 		}
@@ -1109,7 +1133,7 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 			return nil, err
 		}
 		patch := core.DocumentPatch{Title: in.Title, Markdown: in.Markdown, Category: in.Category, Slug: in.Slug, Position: in.Position, ExpectVersion: in.ExpectVersion,
-			Edits: in.Edits, After: in.After}
+			Edits: in.Edits, After: in.After, Content: in.Content}
 		if in.URL != nil || in.Description != nil {
 			cur, err := svc.Document(ctx, a, in.Project, in.Document)
 			if err != nil {

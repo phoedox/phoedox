@@ -1,4 +1,6 @@
 import { SignalWatcher } from "@lit-labs/signals";
+import { isPluginDocType, pluginDocType, pluginDocTypes } from "../plugin-docs";
+import "./plugin-doc";
 import { applyAutoLinks, projectAutoLinks } from "../autolinks";
 import { onProjectChange } from "../project-live";
 import { LitElement, css, html, unsafeCSS } from "lit";
@@ -50,6 +52,11 @@ export const prose = `
   .prose li > input[type="checkbox"]:disabled, .prose li > p > input[type="checkbox"]:disabled { opacity: 1; cursor: default; }
   ${blockStyles}
 `;
+
+/** Documents that always use the whole width (boards, plans, plugin types that ask for it). */
+function fullWidth(d: Doc): boolean {
+  return ["board", "floorplan", "whiteboard", "app", "calendar"].includes(d.type) || !!pluginDocType(d.type)?.wide;
+}
 
 export class PhxDocView extends SignalWatcher(LitElement) {
   static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, deciding: { state: true }, queue: { state: true } };
@@ -514,6 +521,10 @@ export class PhxDocView extends SignalWatcher(LitElement) {
       <p class="row">${c.archive ? html`<a class="btn ghost" href=${fileURL({ id: c.archive.file, name: d.title })} target="_blank">${icon("Archive", 15)} ${t("link.archived_copy", { date: formatDate(c.archive.at) })}</a>` : ""}
         ${["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "") ? html`<button class="ghost" ?disabled=${this.archiving} @click=${() => this.archive(d)}>${icon("Download", 15)} ${c.archive ? t("link.archive_again") : t("link.archive")}</button>` : ""}</p>
       ${c.description ? html`<div class="prose">${unsafeHTML(renderMarkdown(c.description, this.project))}</div>` : ""}`;
+    if (isPluginDocType(d.type)) {
+      // A plugin's document type (ADR-0087): its element shows and edits it.
+      return html`<phx-plugin-doc .project=${this.project} .doc=${d} ?editable=${!this.kiosk && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")} data-types=${pluginDocTypes.get().size}></phx-plugin-doc>`;
+    }
     const part = (key: "adr.context" | "adr.decision" | "adr.consequences" | "adr.alternatives", md: string) =>
       md ? html`<section><h2>${t(key)}</h2><div class="prose">${unsafeHTML(renderMarkdown(md, this.project))}</div></section>` : "";
     return html`
@@ -659,7 +670,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
     if (this.kiosk && d.type === "whiteboard") return this.body(d); // the board names itself
     if (this.kiosk) return html`<article class="enter wide kiosk"><header><div><h1>${d.title}</h1></div></header>${this.body(d)}${this.zoomDialog()}</article>`;
     // Boards need the room of the whole page.
-    return html`<article class=${wide || d.type === "board" || d.type === "floorplan" || d.type === "whiteboard" || d.type === "app" || d.type === "calendar" ? "enter wide" : "enter"} @click=${this.onClick}
+    return html`<article class=${wide || fullWidth(d) ? "enter wide" : "enter"} @click=${this.onClick}
       @mouseover=${this.onHover} @mouseout=${this.hideGutter} @comments-changed=${this.onComments} @show-block=${this.showBlock}>
       ${d.type === "link" || d.type === "whiteboard" || d.type === "app" ? "" : html`<div class="cbtns" role="group" aria-label=${t("comment.block")}>
         <button class="ghost" title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${this.commentBlock}>${icon("MessageSquarePlus", 15)}</button>
@@ -681,7 +692,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
         </div>
         <div class="row">
           ${this.favoriteButtons(d)}
-          ${d.type === "board" || d.type === "floorplan" || d.type === "whiteboard" || d.type === "app" || d.type === "calendar" ? "" : html`<button class="ghost icon" aria-pressed=${wide ? "true" : "false"} title=${t(wide ? "doc.narrow" : "doc.wide")} aria-label=${t(wide ? "doc.narrow" : "doc.wide")}
+          ${fullWidth(d) ? "" : html`<button class="ghost icon" aria-pressed=${wide ? "true" : "false"} title=${t(wide ? "doc.narrow" : "doc.wide")} aria-label=${t(wide ? "doc.narrow" : "doc.wide")}
             @click=${() => setWideReading(!wide)}>${icon(wide ? "Minimize2" : "Maximize2", 15)}</button>`}
           ${visitor ? "" : html`<a class="btn ghost" href="/p/${this.project}/d/${d.id}/history">${icon("History", 14)} ${t("doc.history")}</a>`}
           ${d.type === "link" ? "" : html`<a class="btn ghost icon" href="/kiosk/${this.project}/${d.slug}" target="_blank" rel="noopener" title=${t("kiosk.open")} aria-label=${t("kiosk.open")}>${icon("MonitorPlay", 15)}</a>`}

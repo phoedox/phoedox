@@ -5973,4 +5973,13 @@ export const de = {
   "validation.public_projects_off": "Öffentliche Projekte sind auf diesem Server ausgeschaltet.",
   "validation.visibility_org": "Nur Projekte einer Organisation lassen sich für ihre Mitglieder öffnen.",
   "validation.max_visibility": "Wähle öffentlich oder Mitglieder der Organisation.",
+  "plugindoc.missing_title": "Dieses Dokument braucht ein Plugin",
+  "plugindoc.not_loaded": "Das Plugin für „{label}“ wurde nicht geladen. Lade die Seite neu; bleibt es so, ist das Plugin vielleicht defekt.",
+  "plugindoc.missing": "Kein aktives Plugin dieses Projekts zeigt Dokumente vom Typ „{type}“. Projektbesitzer schalten das Plugin unter Projekteinstellungen → Plugins ein.",
+  "plugindoc.saving": "Wird gespeichert …",
+  "plugindoc.suggested": "Deine Änderung wartet als Vorschlag.",
+  "validation.doc_type_plugin": "Kein aktives Plugin dieses Projekts fügt den Dokumenttyp „{type}“ hinzu.",
+  "validation.doc_content": "Der Inhalt dieses Dokuments ist nicht gültig.",
+  "validation.doc_too_large": "Das Dokument ist zu groß (höchstens {max} Bytes).",
+  "validation.plugin_doc": "Das Plugin hat den Inhalt abgelehnt: {problems}",
 } as const;

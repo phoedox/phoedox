@@ -45,7 +45,30 @@ type Env interface {
 	// GraphStatus returns the live status (ok, warn, down, unknown) of
 	// entries by slug or id.
 	GraphStatus(ctx context.Context, refs []string) (any, error)
+	// DocsList lists the project's documents (without content), optionally
+	// of one type; DocsGet returns one with content (docs:read).
+	DocsList(ctx context.Context, typ string) (any, error)
+	DocsGet(ctx context.Context, ref string) (any, error)
+	// DocsSave creates (Ref empty) or changes a document as the plugin;
+	// allow tells which document types the plugin may write (docs:write).
+	DocsSave(ctx context.Context, in DocSave, allow func(typ string) bool) (any, error)
 }
+
+// DocSave creates or changes a document from a plugin backend. Content is
+// the type's content (markdown pages may give Markdown instead).
+type DocSave struct {
+	Ref      string          `json:"ref,omitempty"`
+	Type     string          `json:"type,omitempty"`
+	Title    string          `json:"title,omitempty"`
+	Category string          `json:"category,omitempty"`
+	Markdown *string         `json:"markdown,omitempty"`
+	Content  json.RawMessage `json:"content,omitempty"`
+	// ExpectVersion refuses the change when the document changed since.
+	ExpectVersion int `json:"expectVersion,omitempty"`
+}
+
+// MaxDocContent is the largest content a plugin writes at once.
+const MaxDocContent = 4 << 20
 
 // MaxStatusRefs is the most entries one graph.status call asks for.
 const MaxStatusRefs = 500
@@ -393,6 +416,30 @@ func (r *Runtime) dispatch(st *callState, req hostRequest) (any, error) {
 		return st.env.GraphStatus(ctx, a.Refs)
 	case "settings.get":
 		return st.env.Settings(ctx)
+	case "docs.list", "docs.get":
+		if !m.CanRead("docs") {
+			return nil, fmt.Errorf("%w: docs:read", ErrDenied)
+		}
+		a, err := decode[struct{ Ref, Type string }](req.Args)
+		if err != nil {
+			return nil, err
+		}
+		if req.Op == "docs.list" {
+			return st.env.DocsList(ctx, a.Type)
+		}
+		return st.env.DocsGet(ctx, a.Ref)
+	case "docs.save":
+		d, err := decode[DocSave](req.Args)
+		if err != nil {
+			return nil, err
+		}
+		if len(d.Content) > MaxDocContent || (d.Markdown != nil && len(*d.Markdown) > MaxDocContent) {
+			return nil, fmt.Errorf("%w: content larger than %d bytes", ErrInvalid, MaxDocContent)
+		}
+		if d.Ref == "" && !m.CanWriteDoc(d.Type) {
+			return nil, fmt.Errorf("%w: docs:write:%s", ErrDenied, d.Type)
+		}
+		return st.env.DocsSave(ctx, d, m.CanWriteDoc)
 	case "graph.apply":
 		ops, err := decode[Ops](req.Args)
 		if err != nil {

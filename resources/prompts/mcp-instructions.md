@@ -2,7 +2,7 @@ Phoedox is a documentation tool with a knowledge graph.
 
 Concepts:
 - Projects contain documents and entities. Refer to projects and documents by slug.
-- Document types: "markdown" (free text), "adr" (architecture/decision record: status, context, decision, consequences, alternatives), "link" (external documentation), "board" (task board) and "floorplan" (rooms, walls, doors, windows, devices, cables and photos of one floor).
+- Document types: "markdown" (free text), "adr" (architecture/decision record: status, context, decision, consequences, alternatives), "link" (external documentation), "board" (task board) and "floorplan" (rooms, walls, doors, windows, devices, cables and photos of one floor). Plugins can add further types (get_project → documentTypes); their content is a JSON object in the plugin's format, written with create_document/update_document and content, and the plugin checks it.
 - Decisions are numbered per project (ADR-0001, ADR-0002, …). The number is assigned by Phoedox and never reused; you can use it wherever a document is expected.
 - Documents have a category; the sidebar groups documents by category. Reuse existing categories (see get_project; project.folders also lists folders people created that may still be empty) instead of inventing similar ones. A "/" in a category makes a sub-folder (Architecture/Backend); use sub-folders when a category grows beyond about eight pages, and do not repeat the folder name in page titles ("Auth concept" in Architecture, not "Architecture: auth concept").
 - Entities are things like services, servers, routers, rooms or people (kind + name + attrs). Edges connect them with a relation such as depends_on, runs_on, located_in, uplink.

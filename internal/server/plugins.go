@@ -108,6 +108,11 @@ func (a *api) projectPlugins(w http.ResponseWriter, r *http.Request) {
 	respond(w, list, err)
 }
 
+func (a *api) pluginDocTypes(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.PluginDocTypes(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	respond(w, v, err)
+}
+
 func (a *api) pluginBlocks(w http.ResponseWriter, r *http.Request) {
 	list, err := a.core.PluginBlocks(r.Context(), actorOf(r), chi.URLParam(r, "p"))
 	respond(w, list, err)

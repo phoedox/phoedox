@@ -1,4 +1,5 @@
 import "./folder-pick";
+import { docTypeTexts, pluginDocType } from "../plugin-docs";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, decisionStatuses, type Decision, type DecisionOption, type Doc, type DraftInfo, type PluginPageInfo } from "../api";
 import { icon } from "../icon";
@@ -203,7 +204,7 @@ export class PhxDocForm extends LitElement {
     const c = d?.content ?? {};
     const cancel = d ? `/p/${this.project}/d/${d.id}` : `/p/${this.project}`;
     return html`<form class="enter" @submit=${this.submit}>
-      <h1>${d ? d.title : this.plugPage ? this.plugPage.i18n?.[locale()]?.label || this.plugPage.label : t(`doc.type.${this.type}` as any)}</h1>
+      <h1>${d ? d.title : this.plugPage ? this.plugPage.i18n?.[locale()]?.label || this.plugPage.label : pluginDocType(this.type) ? docTypeTexts(pluginDocType(this.type)!).label : t(`doc.type.${this.type}` as any)}</h1>
       <div class="two">
         <label class="field">${t("doc.title")}<input name="title" .value=${d?.title ?? ""} required /></label>
         <phx-folder-pick .value=${d?.category ?? (new URLSearchParams(location.search).get("category") ?? (this.type === "adr" ? "Entscheidungen" : ""))}></phx-folder-pick>
