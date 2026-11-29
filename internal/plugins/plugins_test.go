@@ -112,6 +112,13 @@ func (f *fakeEnv) Settings(context.Context) (any, error)                 { retur
 func (f *fakeEnv) GraphSubgraph(context.Context, []string) (any, error) {
 	return map[string]any{"entities": []any{}, "edges": []any{}}, nil
 }
+func (f *fakeEnv) GraphStatus(_ context.Context, refs []string) (any, error) {
+	out := []map[string]string{}
+	for _, r := range refs {
+		out = append(out, map[string]string{"ref": r, "status": "ok"})
+	}
+	return out, nil
+}
 
 // TestConfiguredHosts: net:fetch:config allows only the hosts the owner set.
 func TestConfiguredHosts(t *testing.T) {

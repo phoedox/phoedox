@@ -6,6 +6,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"github.com/extism/go-pdk"
 )
@@ -98,7 +99,14 @@ func blockRender() int32 {
 		ents, _ := g["entities"].([]any)
 		edges, _ := g["edges"].([]any)
 		st, _ := host("settings.get", map[string]any{})["result"].(map[string]any)
-		b, _ := json.Marshal(map[string]any{"entities": len(ents), "edges": len(edges), "mode": st["mode"], "public": in.Public})
+		stat, _ := host("graph.status", map[string]any{"refs": []string{"usv-keller", "nope"}})["result"].([]any)
+		var status []string
+		for _, x := range stat {
+			if m, ok := x.(map[string]any); ok {
+				status = append(status, fmt.Sprint(m["ref"], "=", m["status"]))
+			}
+		}
+		b, _ := json.Marshal(map[string]any{"entities": len(ents), "edges": len(edges), "mode": st["mode"], "public": in.Public, "status": status})
 		return output(map[string]any{"svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><text x="4" y="24">` + string(b) + `</text></svg>`})
 	}
 	var problems []map[string]any

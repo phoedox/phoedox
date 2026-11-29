@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/phoedox/phoedox/internal/plugins"
 	"github.com/phoedox/phoedox/internal/store"
@@ -203,6 +204,38 @@ func (e *pluginEnv) Settings(ctx context.Context) (any, error) {
 		return nil, err
 	}
 	return pluginSettingValues(pluginSettingsSchema(e.ap.pkg), pp.Settings), nil
+}
+
+// pluginStatus is the live status of an entry for plugins (graph.status).
+type pluginStatus struct {
+	Ref    string `json:"ref"`
+	Slug   string `json:"slug,omitempty"`
+	Status string `json:"status"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// GraphStatus answers graph.status: the live status of entries, as on the
+// status tiles (agents, checks, readings). Unknown entries are "unknown"
+// without a slug.
+func (e *pluginEnv) GraphStatus(ctx context.Context, refs []string) (any, error) {
+	if !e.readAll {
+		if _, err := e.s.project(ctx, e.a, e.p.ID, store.RoleReader); err != nil {
+			return nil, err
+		}
+	}
+	now := time.Now()
+	out := make([]pluginStatus, 0, len(refs))
+	for _, ref := range refs {
+		r := strings.TrimPrefix(strings.TrimSpace(ref), "@")
+		ent, err := e.s.DB.GetEntity(ctx, e.p.ID, r)
+		if err != nil {
+			out = append(out, pluginStatus{Ref: ref, Status: "unknown"})
+			continue
+		}
+		h := stationStatus(ent, now)
+		out = append(out, pluginStatus{Ref: ref, Slug: ent.Slug, Status: h.Status, Reason: h.Reason})
+	}
+	return out, nil
 }
 
 // maxSubgraph is the most entities one graph.subgraph call returns.

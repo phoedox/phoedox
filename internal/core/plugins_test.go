@@ -511,7 +511,8 @@ func TestPluginBlocks(t *testing.T) {
 	if _, err := s.SetPluginSettings(ctx, owner, p.Slug, "de.example.ups", map[string]any{"mode": "loud"}); err != nil {
 		t.Fatal(err)
 	}
-	if g := drawn(false); !strings.Contains(g, `"entities":2`) || !strings.Contains(g, `"edges":1`) || !strings.Contains(g, `"mode":"loud"`) {
+	if g := drawn(false); !strings.Contains(g, `"entities":2`) || !strings.Contains(g, `"edges":1`) || !strings.Contains(g, `"mode":"loud"`) ||
+		!strings.Contains(g, `"status":["usv-keller=unknown","nope=unknown"]`) {
 		t.Fatalf("graph picture after changes: %s", g)
 	}
 	if g := drawn(true); !strings.Contains(g, `"public":true`) || !strings.Contains(g, `"entities":2`) {

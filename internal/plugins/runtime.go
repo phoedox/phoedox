@@ -42,7 +42,13 @@ type Env interface {
 	// GraphSubgraph returns entities of the kinds (all when empty) and the
 	// edges between them.
 	GraphSubgraph(ctx context.Context, kinds []string) (any, error)
+	// GraphStatus returns the live status (ok, warn, down, unknown) of
+	// entries by slug or id.
+	GraphStatus(ctx context.Context, refs []string) (any, error)
 }
+
+// MaxStatusRefs is the most entries one graph.status call asks for.
+const MaxStatusRefs = 500
 
 // Query searches entities of the project.
 type Query struct {
@@ -373,6 +379,18 @@ func (r *Runtime) dispatch(st *callState, req hostRequest) (any, error) {
 			return nil, fmt.Errorf("%w: at most 50 kinds", ErrInvalid)
 		}
 		return st.env.GraphSubgraph(ctx, a.Kinds)
+	case "graph.status":
+		if !m.CanRead("graph") {
+			return nil, fmt.Errorf("%w: graph:read", ErrDenied)
+		}
+		a, err := decode[struct{ Refs []string }](req.Args)
+		if err != nil {
+			return nil, err
+		}
+		if len(a.Refs) > MaxStatusRefs {
+			return nil, fmt.Errorf("%w: at most %d entries", ErrInvalid, MaxStatusRefs)
+		}
+		return st.env.GraphStatus(ctx, a.Refs)
 	case "settings.get":
 		return st.env.Settings(ctx)
 	case "graph.apply":
