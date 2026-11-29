@@ -59,7 +59,7 @@ export class PhxBoard extends LitElement {
     .subs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
     .subs li { display: flex; gap: 6px; align-items: flex-start; }
     .subs li.done span { color: var(--muted); text-decoration: line-through; }
-    .subs input[type="checkbox"] { margin: 2px 0 0; flex: none; width: 16px; height: 16px; min-height: 0; padding: 0; }
+    .subs input[type="checkbox"] { margin: 1px 0 0; }
     .subs li > span:not(.due) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .subs .due { color: var(--muted); font-size: 11px; white-space: nowrap; }
     .subs.edit li { align-items: center; }

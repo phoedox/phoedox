@@ -45,7 +45,9 @@ export const prose = `
      stretch their checkboxes; no bullet, the box in front of the text. */
   .prose li:has(> input[type="checkbox"]), .prose li:has(> p > input[type="checkbox"]:first-child) { list-style: none; }
   .prose li > input[type="checkbox"], .prose li > p > input[type="checkbox"]:first-child {
-    width: auto; padding: 0; margin: 0 .55em 0 -1.4em; vertical-align: -.1em; accent-color: var(--accent); }
+    margin: 0 .55em 0 -1.55em; vertical-align: -.2em; }
+  /* Read-only task lists keep full colour (they are disabled only because the page is not edited here). */
+  .prose li > input[type="checkbox"]:disabled, .prose li > p > input[type="checkbox"]:disabled { opacity: 1; cursor: default; }
   ${blockStyles}
 `;
 
