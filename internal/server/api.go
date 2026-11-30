@@ -750,6 +750,7 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/duplicates", a.duplicates)
 			r.Post("/import/markdown", a.importMarkdown)
 			r.Post("/import/openapi", a.importOpenAPI)
+			r.Post("/import/excalidraw", a.importExcalidraw)
 			r.Post("/entities-merge", a.mergeEntities)
 			r.Get("/entities/{e}/agent-actions", a.entityAgentActions)
 			r.Post("/entities/{e}/agent-jobs", a.createAgentJob)
@@ -1526,6 +1527,32 @@ func (a *api) importOpenAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := a.core.ImportOpenAPI(r.Context(), actorOf(r), chi.URLParam(r, "p"), data)
 	respond(w, res, err)
+}
+
+// importExcalidraw makes a whiteboard of an .excalidraw or .excalidrawlib
+// file (raw body); ?title= and ?category= for a new one, ?document= replaces one.
+func (a *api) importExcalidraw(w http.ResponseWriter, r *http.Request) {
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<20))
+	if err != nil {
+		writeErr(w, core.Invalid("validation.import_size", nil, "the upload is too large"))
+		return
+	}
+	q := r.URL.Query()
+	res, err := a.core.ImportExcalidraw(r.Context(), actorOf(r), chi.URLParam(r, "p"), q.Get("document"), q.Get("title"), q.Get("category"), data)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	// The import dialog's answer: the new page, the pictures and what got lost.
+	format := "excalidraw"
+	if res.Library {
+		format = "excalidrawlib"
+	}
+	out := map[string]any{"created": []string{}, "skipped": []string{}, "format": format, "files": res.Images, "elements": res.Elements, "notes": res.Notes}
+	if res.Document != nil {
+		out["created"] = []string{res.Document.Slug}
+	}
+	respond(w, out, nil)
 }
 
 func (a *api) duplicates(w http.ResponseWriter, r *http.Request) {

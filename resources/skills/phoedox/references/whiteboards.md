@@ -169,5 +169,11 @@ HTML screen (inside `screens`):
 
 - `save_whiteboard` creates or replaces a whole board (e.g. an import); for changes
   use `edit_whiteboard`, for diagrams `draw_diagram`.
+- **Excalidraw files:** pass the content of an `.excalidraw` drawing or `.excalidrawlib`
+  library as `excalidraw` (JSON text) instead of `whiteboard`. Shapes, texts, arrows with
+  their bindings, frames with their content, groups and embedded pictures (which become
+  files of the board) are kept; a library becomes one frame per item. The answer's `notes`
+  say what was drawn differently or left out (hatched fills, other fonts, embeds, links).
+  People do the same with New → Import → Excalidraw.
 - Pages can show a whiteboard read-only with a ```whiteboard block (see
   `blocks/whiteboard.md`).

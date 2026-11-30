@@ -114,7 +114,8 @@ type saveWhiteboardIn struct {
 	Document   string          `json:"document,omitempty" jsonschema:"slug of an existing whiteboard to replace; empty creates a new one"`
 	Title      string          `json:"title,omitempty" jsonschema:"title of a new whiteboard"`
 	Category   string          `json:"category,omitempty"`
-	Whiteboard core.Whiteboard `json:"whiteboard" jsonschema:"the whole board: elements (see edit_whiteboard) and comments"`
+	Whiteboard core.Whiteboard `json:"whiteboard,omitempty" jsonschema:"the whole board: elements (see edit_whiteboard) and comments"`
+	Excalidraw string          `json:"excalidraw,omitempty" jsonschema:"instead of whiteboard: the content of an .excalidraw drawing or .excalidrawlib library (JSON text); embedded pictures become files of the board and notes say what was left out"`
 }
 
 type createAppIn struct {
@@ -1128,7 +1129,10 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 	tool(s, "reply_comment", "Answer a comment on a whiteboard (ids from get_whiteboard). People mark comments as done themselves.", func(ctx context.Context, a core.Actor, in replyCommentIn) (any, error) {
 		return svc.ReplyWhiteboardComment(ctx, a, in.Project, in.Document, in.Comment, in.Text)
 	})
-	tool(s, "save_whiteboard", "Create or replace a whole whiteboard (e.g. an import). For changes use edit_whiteboard, for diagrams draw_diagram.", func(ctx context.Context, a core.Actor, in saveWhiteboardIn) (any, error) {
+	tool(s, "save_whiteboard", "Create or replace a whole whiteboard (e.g. an import; an Excalidraw file goes in excalidraw). For changes use edit_whiteboard, for diagrams draw_diagram.", func(ctx context.Context, a core.Actor, in saveWhiteboardIn) (any, error) {
+		if strings.TrimSpace(in.Excalidraw) != "" {
+			return svc.ImportExcalidraw(ctx, a, in.Project, in.Document, in.Title, in.Category, []byte(in.Excalidraw))
+		}
 		if in.Document != "" {
 			return svc.UpdateDocument(ctx, a, in.Project, in.Document, core.DocumentPatch{Whiteboard: &in.Whiteboard})
 		}

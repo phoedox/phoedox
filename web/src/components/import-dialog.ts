@@ -5,7 +5,7 @@ import { icon, lucideName } from "../icon";
 import { docsVersion } from "../state";
 import { base } from "./shared";
 
-interface Result { created: string[]; skipped: string[]; entity?: string; format?: string; files?: number }
+interface Result { created: string[]; skipped: string[]; entity?: string; format?: string; files?: number; notes?: { key: string; params?: Record<string, unknown> }[] }
 
 /** Keys plugins commonly use in their summaries, shown translated. */
 const KNOWN_KEYS = ["people", "created", "updated", "links", "kept", "problems", "suggestions", "pages", "files", "skipped"];
@@ -18,7 +18,7 @@ interface Source {
   description: string;
   accept: string;
   /** Built-in imports post the raw file to /import/<kind>. */
-  builtin?: "markdown" | "openapi";
+  builtin?: "markdown" | "openapi" | "excalidraw";
   importer?: PluginImporterInfo;
 }
 
@@ -126,6 +126,7 @@ export class PhxImportDialog extends LitElement {
     const builtin: Source[] = [
       { key: "markdown", icon: "FolderOpen", label: t("import.markdown"), description: t("import.markdown_hint"), accept: ".zip,application/zip", builtin: "markdown" },
       { key: "openapi", icon: "Braces", label: t("import.openapi"), description: t("import.openapi_hint"), accept: ".json,.yaml,.yml,application/json,application/yaml", builtin: "openapi" },
+      { key: "excalidraw", icon: "Presentation", label: t("import.excalidraw"), description: t("import.excalidraw_hint"), accept: ".excalidraw,.excalidrawlib,application/json", builtin: "excalidraw" },
     ];
     const plug = this.importers.map((im): Source => {
       const tx = im.i18n?.[locale()] ?? {};
@@ -195,7 +196,9 @@ export class PhxImportDialog extends LitElement {
     try {
       if (src.builtin) {
         // Raw body: the server reads ZIP, JSON or YAML itself.
-        const res = await fetch(`/api/v1/projects/${this.project}/import/${src.builtin}`, { method: "POST", body: file, headers: { "X-Phoedox": "1" }, credentials: "same-origin" });
+        // Excalidraw drawings become a whiteboard named after the file.
+        const q = src.builtin === "excalidraw" ? `?title=${encodeURIComponent(file.name.replace(/\.excalidraw(lib)?$/i, ""))}` : "";
+        const res = await fetch(`/api/v1/projects/${this.project}/import/${src.builtin}${q}`, { method: "POST", body: file, headers: { "X-Phoedox": "1" }, credentials: "same-origin" });
         const data = await res.json();
         if (!res.ok) throw new ApiError(res.status, data.code ?? "unknown", data.key ?? "error.unknown", data.params ?? {});
         this.result = data as Result;
@@ -285,6 +288,7 @@ export class PhxImportDialog extends LitElement {
         <p><strong>${t("import.done", { count: r.created.length })}</strong>${r.format ? html` · ${t(`import.format.${r.format}` as never)}` : ""}${r.files ? html` · ${t("import.files", { count: r.files })}` : ""}${r.entity ? html` · <a href="/p/${this.project}/e/${r.entity}">${t("import.entity")}</a>` : ""}</p>
         <ul>${r.created.map((s) => html`<li><a href="/p/${this.project}/d/${s}">${s}</a></li>`)}</ul>
         ${r.skipped.length ? html`<p class="hint">${t("import.skipped", { count: r.skipped.length })}: ${r.skipped.slice(0, 20).join(", ")}${r.skipped.length > 20 ? " …" : ""}</p>` : ""}
+        ${r.notes?.length ? html`<ul class="hint">${r.notes.map((n) => html`<li>${t(`import.ex.${n.key}` as never, (n.params ?? {}) as never)}</li>`)}</ul>` : ""}
       </div>` : nothing}
       <div class="row">
         <button class="ghost" ?disabled=${this.busy} @click=${() => this.reset()}>${icon("ChevronLeft", 14)} ${t("create.back")}</button>
