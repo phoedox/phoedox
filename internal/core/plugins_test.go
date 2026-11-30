@@ -851,7 +851,11 @@ func TestPluginTabsAndScreens(t *testing.T) {
 	movedUI["tab:house"] = MovedBlock{Plugin: "de.example.ups", Label: "Household"}
 	movedFeatures["house"] = MovedBlock{Plugin: "de.example.ups", Label: "Household"}
 	movedSettings["de.example.ups"] = func(*Service, context.Context, string) map[string]any { return map[string]any{"notify": false} }
-	t.Cleanup(func() { delete(movedUI, "tab:house"); delete(movedFeatures, "house"); delete(movedSettings, "de.example.ups") })
+	t.Cleanup(func() {
+		delete(movedUI, "tab:house")
+		delete(movedFeatures, "house")
+		delete(movedSettings, "de.example.ups")
+	})
 	if mp, err := s.MovedUI(ctx, reader, p.Slug, "tab:house"); err != nil || mp == nil || !mp.Installed || mp.Plugin != "de.example.ups" {
 		t.Fatalf("moved tab: %v %+v", err, mp)
 	}
