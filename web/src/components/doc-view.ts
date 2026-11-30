@@ -1,5 +1,6 @@
 import { SignalWatcher } from "@lit-labs/signals";
 import { isPluginDocType, pluginDocType, pluginDocTypes } from "../plugin-docs";
+import { pluginDocActions, uiLabel } from "../plugin-host";
 import "./plugin-doc";
 import { applyAutoLinks, projectAutoLinks } from "../autolinks";
 import { onProjectChange } from "../project-live";
@@ -692,6 +693,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
           ${fullWidth(d) ? "" : html`<button class="ghost icon" aria-pressed=${wide ? "true" : "false"} title=${t(wide ? "doc.narrow" : "doc.wide")} aria-label=${t(wide ? "doc.narrow" : "doc.wide")}
             @click=${() => setWideReading(!wide)}>${icon(wide ? "Minimize2" : "Maximize2", 15)}</button>`}
           ${visitor ? "" : html`<a class="btn ghost" href="/p/${this.project}/d/${d.id}/history">${icon("History", 14)} ${t("doc.history")}</a>`}
+          ${pluginDocActions.get().map((pa) => html`<a class="btn ghost icon" href="/x/${this.project}/${pa.screen}/${d.slug}" target="_blank" rel="noopener" title=${uiLabel(pa)} aria-label=${uiLabel(pa)}>${icon((pa.icon || "puzzle").split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(""), 15)}</a>`)}
           ${d.type === "link" ? "" : html`<a class="btn ghost icon" href="/kiosk/${this.project}/${d.slug}" target="_blank" rel="noopener" title=${t("kiosk.open")} aria-label=${t("kiosk.open")}>${icon("MonitorPlay", 15)}</a>`}
           ${["markdown", "adr", "link"].includes(d.type) ? html`<a class="btn ghost icon" href="/p/${this.project}/replace?doc=${encodeURIComponent(d.id)}" title=${t("replace.in_page")} aria-label=${t("replace.in_page")}>${icon("TextSearch", 15)}</a>` : ""}
           <a class="btn ghost icon" href="/print/${this.project}?doc=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title=${t("print.page")} aria-label=${t("print.page")}>${icon("FileDown", 15)}</a>

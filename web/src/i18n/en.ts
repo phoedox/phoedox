@@ -5990,4 +5990,6 @@ export const en: Record<keyof typeof de, string> = {
   "plugindoc.edit": "Edit",
   "plugindoc.published": "Published",
   "plugindoc.discard_confirm": "Discard the draft for everyone? The published version stays.",
+  "notif.kind.plugin.notice": "Notices from plugins",
+  "notif.plugin.notice": "Notice",
 };

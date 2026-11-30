@@ -21,6 +21,11 @@ import "./topology-view";
 import "./locations";
 import "./entity-table";
 import "./household";
+import "./plugin-ui";
+import { pluginTabs, uiLabel } from "../plugin-host";
+
+/** Lucide names of plugins ("monitor-play") as the app's icon names ("MonitorPlay"). */
+const pascalIcon = (n: string) => n.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("");
 import "./calendar";
 import "./ipam";
 import "./doc-view";
@@ -261,6 +266,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
     { path: "topology", render: () => this.knowledge("topology") },
     { path: "ipam", render: () => this.knowledge("ipam") },
     { path: "household", render: () => this.gated("household", html`<phx-household .project=${this.slug}></phx-household>`) },
+    { path: "t/:tab", render: ({ tab }) => html`<phx-plugin-tab .project=${this.slug} .tab=${tab!}></phx-plugin-tab>` },
     { path: "calendar", render: () => this.gated("calendar", html`<div class="enter wide" style="padding:24px 28px 60px"><h1 style="margin-bottom:14px">${t("cal.title")}</h1><phx-calendar filters .project=${this.slug}></phx-calendar></div>`) },
     { path: "locations", render: () => this.knowledge("locations") },
     { path: "discovered", render: () => this.knowledge("discovered") },
@@ -871,6 +877,7 @@ export class PhxProject extends SignalWatcher(LitElement) {
               ${failing ? html`<span class="num bad" title=${t("health.failing", { count: failing })}>${failing}</span>` : gaps ? html`<span class="num" title=${t("health.gaps", { count: gaps })}>${gaps}</span>` : ""}</a>`}
             ${docOnly || !hasFeature(proj, "calendar") ? "" : html`<a href="/p/${this.slug}/calendar" class=${at("calendar") ? "on" : ""}>${icon("CalendarDays", 15)} ${t("cal.title")}</a>`}
             ${!member || !hasFeature(proj, "household") ? "" : html`<a href="/p/${this.slug}/household" class=${at("household") ? "on" : ""}>${icon("House", 15)} ${t("house.title")}</a>`}
+            ${!member ? "" : pluginTabs.get().map((tb) => html`<a href="/p/${this.slug}/t/${tb.id}" class=${at(`t/${tb.id}`) ? "on" : ""}>${icon(pascalIcon(tb.icon || "puzzle"), 15)} ${uiLabel(tb)}</a>`)}
             ${!member || !portals ? "" : html`<a href="/p/${this.slug}/feedback" class=${at("feedback") ? "on" : ""}>${icon("MessageSquareText", 15)} ${t("fb.nav")}
               ${newTopics ? html`<span class="num" title=${t("fb.new_topics", { n: newTopics })}>${newTopics}</span>` : ""}</a>`}</div>
           ${this.tree(here, canEdit)}

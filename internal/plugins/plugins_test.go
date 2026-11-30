@@ -425,3 +425,5 @@ func TestManifest(t *testing.T) {
 }
 
 func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
+
+func (f *fakeEnv) Notify(context.Context, Notice) (any, error) { return map[string]int{"sent": 1}, nil }

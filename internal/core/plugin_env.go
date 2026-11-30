@@ -8,7 +8,10 @@ import (
 	"fmt"
 	"maps"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/phoedox/phoedox/internal/plugins"
 	"github.com/phoedox/phoedox/internal/store"
@@ -299,4 +302,64 @@ func (e *pluginEnv) KVSet(ctx context.Context, key string, value json.RawMessage
 		return fmt.Errorf("%w: value is not JSON", plugins.ErrInvalid)
 	}
 	return e.s.DB.SetPluginKV(ctx, e.p.ID, e.ap.row.ID, key, string(value), pluginKVKeys)
+}
+
+// pluginNoticeLimit caps the notices of one plugin per project and day.
+const pluginNoticeLimit = 50
+
+var noticeLinkRe = regexp.MustCompile(`^[A-Za-z0-9_\-/?=&.%]*$`)
+
+// Notify sends a plugin's notice once per key to the entry's responsible
+// person, or to the project's owners.
+func (e *pluginEnv) Notify(ctx context.Context, n plugins.Notice) (any, error) {
+	type result struct {
+		Sent int  `json:"sent"`
+		Seen bool `json:"seen,omitempty"` // the key was sent before
+	}
+	if strings.TrimSpace(n.Key) == "" || !noticeLinkRe.MatchString(n.Link) || strings.Contains(n.Link, "..") {
+		return nil, fmt.Errorf("%w: a notice needs a key and a link inside the project", plugins.ErrInvalid)
+	}
+	key := "plugin.notice:" + e.p.ID + ":" + e.ap.row.ID + ":" + n.Key
+	if done, _ := e.s.DB.Setting(ctx, key, ""); done != "" {
+		return result{Seen: true}, nil
+	}
+	day := time.Now().UTC().Format(time.DateOnly)
+	countKey := "plugin.notices:" + e.p.ID + ":" + e.ap.row.ID + ":" + day
+	cnt, _ := e.s.DB.Setting(ctx, countKey, "0")
+	if c, _ := strconv.Atoi(cnt); c >= pluginNoticeLimit {
+		return nil, fmt.Errorf("%w: at most %d notices a day", plugins.ErrInvalid, pluginNoticeLimit)
+	} else {
+		_ = e.s.DB.SetSetting(ctx, countKey, strconv.Itoa(c+1), "plugin:"+e.ap.row.ID)
+	}
+	var to []string
+	if n.Entity != "" {
+		ent, err := e.s.DB.GetEntity(ctx, e.p.ID, n.Entity)
+		if err != nil {
+			return nil, err
+		}
+		if m, err := e.s.DB.GetEntityMeta(ctx, ent.ID); err == nil && m.OwnerID != "" {
+			to = append(to, m.OwnerID)
+		}
+	}
+	if len(to) == 0 {
+		members, err := e.s.DB.ListMembers(ctx, e.p.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range members {
+			if m.Role == store.RoleOwner {
+				to = append(to, m.UserID)
+			}
+		}
+	}
+	_ = e.s.DB.SetSetting(ctx, key, time.Now().UTC().Format(time.RFC3339), "plugin:"+e.ap.row.ID)
+	res := result{}
+	for _, id := range to {
+		if u, err := e.s.DB.UserByID(ctx, id); err == nil && !u.Disabled {
+			e.s.notify(ctx, u, Note{Kind: "plugin.notice", ProjectID: e.p.ID, Project: e.p.Name, Subject: key, Title: n.Title,
+				Body: n.Body, Link: "/p/" + e.p.Slug + "/" + strings.TrimPrefix(n.Link, "/"), Actor: e.ap.pkg.Manifest.Name})
+			res.Sent++
+		}
+	}
+	return res, nil
 }

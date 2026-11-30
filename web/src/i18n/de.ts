@@ -5988,4 +5988,6 @@ export const de = {
   "plugindoc.edit": "Bearbeiten",
   "plugindoc.published": "Veröffentlicht",
   "plugindoc.discard_confirm": "Den Entwurf für alle verwerfen? Die veröffentlichte Fassung bleibt.",
+  "notif.kind.plugin.notice": "Hinweise von Plugins",
+  "notif.plugin.notice": "Hinweis",
 } as const;

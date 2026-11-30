@@ -114,6 +114,11 @@ func (a *api) pluginDocTypes(w http.ResponseWriter, r *http.Request) {
 	respond(w, v, err)
 }
 
+func (a *api) movedUI(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.MovedUI(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "key"))
+	respond(w, v, err)
+}
+
 func (a *api) movedDocType(w http.ResponseWriter, r *http.Request) {
 	v, err := a.core.MovedDocType(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "type"))
 	respond(w, v, err)

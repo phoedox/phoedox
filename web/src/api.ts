@@ -241,9 +241,13 @@ export interface ProjectPlugin {
   kinds: string[]; tools: string[]; frontend?: string; secrets?: Record<string, boolean>; lastRun: string | null; lastError?: string;
   problem?: string; recall?: string;
   icon?: string; category?: string; logo?: string; logoDark?: string;
+  /** Tabs, full-screen views and document actions of the plugin (ADR-0087), when enabled here. */
+  tabs?: PluginUIDef[]; screens?: PluginUIDef[]; documentActions?: PluginDocActionDef[];
   /** The plugin's options in this project and their values (owners). */
   settings?: PluginSetting[]; settingValues?: Record<string, unknown>;
 }
+export interface PluginUIDef { id: string; label: string; description?: string; icon?: string; element: string; i18n?: Record<string, { label?: string; description?: string }> }
+export interface PluginDocActionDef { id: string; label: string; icon?: string; screen: string; i18n?: Record<string, { label?: string }> }
 export interface PluginSetting {
   name: string; type: "boolean" | "string" | "integer" | "number"; title?: string; description?: string;
   enum?: string[]; default?: unknown; minimum?: number; maximum?: number;

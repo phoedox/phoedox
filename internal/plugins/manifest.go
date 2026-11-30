@@ -85,6 +85,12 @@ type Contributes struct {
 	// doc_validate (checks content) and doc_render (a picture for
 	// publications, print and readers without plugin code).
 	DocumentTypes []DocTypeDef `json:"documentTypes,omitempty"`
+
+	// Tabs are tabs of a project, Screens full-screen views and
+	// DocumentActions buttons on documents that open a screen (ADR-0087).
+	Tabs            []TabDef       `json:"tabs,omitempty"`
+	Screens         []ScreenDef    `json:"screens,omitempty"`
+	DocumentActions []DocActionDef `json:"documentActions,omitempty"`
 }
 
 // DocTypeDef is a document type a plugin adds. Its documents keep their
@@ -201,7 +207,7 @@ var (
 	argRe     = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 	idRe      = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9-]+)+$`)
 	semverRe  = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
-	permRe    = regexp.MustCompile(`^(graph|docs|assets|events|ai|ha):(read|write|use|emit|control)(:[a-z0-9_,]+)?$|^graph:link$|^net:fetch:[a-z0-9.-]+$|^secrets:[a-z0-9_]+$`)
+	permRe    = regexp.MustCompile(`^(graph|docs|assets|events|ai|ha):(read|write|use|emit|control)(:[a-z0-9_,]+)?$|^graph:link$|^notify:send$|^net:fetch:[a-z0-9.-]+$|^secrets:[a-z0-9_]+$`)
 	kindRe    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 	blockRe   = regexp.MustCompile(`^[a-z][a-z0-9]{1,29}$`)
 	pageRe    = regexp.MustCompile(`^[a-z][a-z0-9-]{1,39}$`)
@@ -657,6 +663,46 @@ func (m Manifest) validatePages() error {
 			return err
 		}
 	}
+	for _, tb := range m.Contributes.Tabs {
+		switch {
+		case !blockRe.MatchString(tb.ID) || seen["t:"+tb.ID]:
+			return fmt.Errorf("manifest: tab %q must be a unique id of 2–30 lowercase letters and digits", tb.ID)
+		case !elementRe.MatchString(tb.Element):
+			return fmt.Errorf("manifest: tab %s: element %q must be phx-<name>", tb.ID, tb.Element)
+		case m.Frontend == nil:
+			return fmt.Errorf("manifest: tab %s needs a frontend that defines %s", tb.ID, tb.Element)
+		}
+		seen["t:"+tb.ID] = true
+		if err := texts("tab", tb.ID, tb.Label, tb.Description, tb.Icon, tb.I18n); err != nil {
+			return err
+		}
+	}
+	for _, sc := range m.Contributes.Screens {
+		switch {
+		case !blockRe.MatchString(sc.ID) || seen["s:"+sc.ID]:
+			return fmt.Errorf("manifest: screen %q must be a unique id of 2–30 lowercase letters and digits", sc.ID)
+		case !elementRe.MatchString(sc.Element):
+			return fmt.Errorf("manifest: screen %s: element %q must be phx-<name>", sc.ID, sc.Element)
+		case m.Frontend == nil:
+			return fmt.Errorf("manifest: screen %s needs a frontend that defines %s", sc.ID, sc.Element)
+		}
+		seen["s:"+sc.ID] = true
+		if err := texts("screen", sc.ID, sc.Label, sc.Description, sc.Icon, sc.I18n); err != nil {
+			return err
+		}
+	}
+	for _, da := range m.Contributes.DocumentActions {
+		if !pageRe.MatchString(da.ID) || seen["a:"+da.ID] {
+			return fmt.Errorf("manifest: document action %q must be a unique id of 2–40 lowercase letters, digits and -", da.ID)
+		}
+		seen["a:"+da.ID] = true
+		if !seen["s:"+da.Screen] {
+			return fmt.Errorf("manifest: document action %s: screen %q is not one of the plugin's screens", da.ID, da.Screen)
+		}
+		if err := texts("document action", da.ID, da.Label, "", da.Icon, da.I18n); err != nil {
+			return err
+		}
+	}
 	for _, im := range m.Contributes.Importers {
 		if !pageRe.MatchString(im.ID) || seen["i:"+im.ID] {
 			return fmt.Errorf("manifest: importer %q must be a unique id of 2–40 lowercase letters, digits and -", im.ID)
@@ -683,4 +729,38 @@ func (m Manifest) validatePages() error {
 		}
 	}
 	return nil
+}
+
+// TabDef is a tab of a project (ADR-0087): an entry in the project's
+// navigation that shows the element as a page of the project (route
+// /p/<project>/t/<id>). The element gets the property project.
+type TabDef struct {
+	ID          string           `json:"id"`
+	Label       string           `json:"label"`
+	Description string           `json:"description,omitempty"`
+	Icon        string           `json:"icon,omitempty"`
+	Element     string           `json:"element"`
+	I18n        map[string]Texts `json:"i18n,omitempty"`
+}
+
+// ScreenDef is a full-screen view without the app around it (ADR-0087,
+// e.g. a wall display): route /x/<project>/<id>/<rest>. The element gets
+// project, path (the rest of the address) and params (the query).
+type ScreenDef struct {
+	ID          string           `json:"id"`
+	Label       string           `json:"label"`
+	Description string           `json:"description,omitempty"`
+	Icon        string           `json:"icon,omitempty"`
+	Element     string           `json:"element"`
+	I18n        map[string]Texts `json:"i18n,omitempty"`
+}
+
+// DocActionDef is a button in the header of every document that opens one
+// of the plugin's screens for it (/x/<project>/<screen>/<document slug>).
+type DocActionDef struct {
+	ID     string           `json:"id"`
+	Label  string           `json:"label"`
+	Icon   string           `json:"icon,omitempty"`
+	Screen string           `json:"screen"`
+	I18n   map[string]Texts `json:"i18n,omitempty"`
 }

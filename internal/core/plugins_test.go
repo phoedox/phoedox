@@ -305,6 +305,21 @@ func TestPlugins(t *testing.T) {
 	if withLink.CanWriteKind("server") {
 		t.Fatal("graph:link does not change entries")
 	}
+
+	// Notices go to the entry's responsible person or the owners, once per key.
+	n := plugins.Notice{Entity: "nas", Title: "Warranty of NAS ends", Body: "2026-12-24", Link: "e/nas", Key: "warranty:nas"}
+	if r, err := ownerEnv.Notify(ctx, n); err != nil || fmt.Sprint(r) != "{1 false}" {
+		t.Fatalf("notify: %v %v", err, r)
+	}
+	if r, _ := ownerEnv.Notify(ctx, n); fmt.Sprint(r) != "{0 true}" {
+		t.Fatalf("once per key: %v", r)
+	}
+	if _, err := ownerEnv.Notify(ctx, plugins.Notice{Title: "x", Key: "k", Link: "../admin"}); err == nil {
+		t.Fatal("links stay inside the project")
+	}
+	if nl, _ := s.Notifications(ctx, owner, false, 10); len(nl.Items) == 0 || nl.Items[0].Kind != "plugin.notice" || nl.Items[0].Link != "/p/"+p.Slug+"/e/nas" {
+		t.Fatalf("notifications: %+v", nl)
+	}
 }
 
 func TestPluginLicense(t *testing.T) {
@@ -803,5 +818,59 @@ func TestPluginCrossRelations(t *testing.T) {
 	}
 	if _, err := s.Link(ctx, owner, p.Slug, EdgeInput{From: "fritz", Rel: "fed_by", To: "usv"}); invalidKey(err) != "validation.rel_not_allowed" {
 		t.Fatalf("fed_by only from servers: %v", err)
+	}
+}
+
+// Plugins add project tabs, full-screen views and document actions
+// (ADR-0087); tabs and views that left the core show what is missing and
+// projects that used them get the plugin (ADR-0088).
+func TestPluginTabsAndScreens(t *testing.T) {
+	ctx := context.Background()
+	s, owner, reader, _, priv := pluginSetup(t)
+	admin := owner
+	admin.User.IsAdmin = true
+	m := strings.Replace(plugintest.Manifest, `"settings": "schemas/settings.json"`, `"settings": "schemas/settings.json",
+		"tabs": [{ "id": "house", "label": "Household", "icon": "house", "element": "phx-house", "i18n": {"de": {"label": "Haushalt"}} }],
+		"screens": [{ "id": "wall", "label": "Wall display", "element": "phx-wall" }],
+		"documentActions": [{ "id": "show-wall", "label": "Wall display", "icon": "monitor-play", "screen": "wall" }]`, 1)
+	for _, bad := range []string{
+		strings.Replace(m, `"screen": "wall"`, `"screen": "nope"`, 1),
+		strings.Replace(m, `"element": "phx-house"`, `"element": "house"`, 1),
+	} {
+		if _, err := plugins.ParseManifest([]byte(bad)); err == nil {
+			t.Error("accepted a bad tab, screen or action")
+		}
+	}
+	data := plugintest.Package(t, m)
+	if _, err := s.InstallPlugin(ctx, admin, data, signed(t, priv, data), "upload"); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := s.CreateProject(ctx, owner, ProjectInput{Name: "Haus"})
+	_ = s.SetMember(ctx, owner, p.Slug, reader.User.Email, store.RoleReader)
+
+	movedUI["tab:house"] = MovedBlock{Plugin: "de.example.ups", Label: "Household"}
+	movedFeatures["house"] = MovedBlock{Plugin: "de.example.ups", Label: "Household"}
+	t.Cleanup(func() { delete(movedUI, "tab:house"); delete(movedFeatures, "house") })
+	if mp, err := s.MovedUI(ctx, reader, p.Slug, "tab:house"); err != nil || mp == nil || !mp.Installed || mp.Plugin != "de.example.ups" {
+		t.Fatalf("moved tab: %v %+v", err, mp)
+	}
+	if _, err := s.MovedUI(ctx, reader, p.Slug, "screen:nope"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("not moved: %v", err)
+	}
+	// The project had the tab switched on: the job enables the plugin there.
+	p.Features = append(p.Features, "house")
+	if err := s.DB.UpdateProject(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.InstallMovedBlockPlugins(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.MovedUI(ctx, reader, p.Slug, "tab:house"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("enabled for the project that had the tab: %v", err)
+	}
+	list, err := s.ProjectPlugins(ctx, reader, p.Slug)
+	if err != nil || len(list) != 1 || len(list[0].Tabs) != 1 || list[0].Tabs[0].I18n["de"].Label != "Haushalt" ||
+		len(list[0].Screens) != 1 || len(list[0].DocumentActions) != 1 || list[0].DocumentActions[0].Screen != "wall" {
+		t.Fatalf("plugin ui: %v %+v", err, list)
 	}
 }

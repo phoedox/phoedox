@@ -763,6 +763,7 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/plugin-blocks", a.pluginBlocks)
 			r.Get("/plugin-doc-types", a.pluginDocTypes)
 			r.Get("/plugin-doc-types/{type}/missing", a.movedDocType)
+			r.Get("/plugin-ui/{key}/missing", a.movedUI)
 			r.Get("/documents/{d}/render", a.renderPluginDoc)
 			r.Get("/plugin-pages", a.pluginPages)
 			r.Get("/plugin-importers", a.pluginImporters)

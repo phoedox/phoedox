@@ -410,20 +410,25 @@ func (s *Service) PluginGeneration() int64 { return s.pluginGen.Load() }
 
 // ProjectPluginInfo is a plugin as a project sees it.
 type ProjectPluginInfo struct {
-	ID          string          `json:"id"`
-	Name        string          `json:"name"`
-	Version     string          `json:"version"`
-	Description string          `json:"description,omitempty"`
-	Icon        string          `json:"icon,omitempty"`
-	Category    string          `json:"category,omitempty"`
-	Logo        string          `json:"logo,omitempty"`
-	LogoDark    string          `json:"logoDark,omitempty"`
-	Enabled     bool            `json:"enabled"`
-	Permissions []string        `json:"permissions,omitempty"`
-	Kinds       []string        `json:"kinds"`
-	Tools       []string        `json:"tools"`
-	Frontend    string          `json:"frontend,omitempty"` // module URL path
-	Secrets     map[string]bool `json:"secrets,omitempty"`  // name -> set
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Version     string   `json:"version"`
+	Description string   `json:"description,omitempty"`
+	Icon        string   `json:"icon,omitempty"`
+	Category    string   `json:"category,omitempty"`
+	Logo        string   `json:"logo,omitempty"`
+	LogoDark    string   `json:"logoDark,omitempty"`
+	Enabled     bool     `json:"enabled"`
+	Permissions []string `json:"permissions,omitempty"`
+	Kinds       []string `json:"kinds"`
+	Tools       []string `json:"tools"`
+	Frontend    string   `json:"frontend,omitempty"` // module URL path
+	// Tabs, Screens and DocumentActions the plugin adds (ADR-0087), when
+	// it is enabled in the project and its frontend can load.
+	Tabs            []plugins.TabDef       `json:"tabs,omitempty"`
+	Screens         []plugins.ScreenDef    `json:"screens,omitempty"`
+	DocumentActions []plugins.DocActionDef `json:"documentActions,omitempty"`
+	Secrets         map[string]bool        `json:"secrets,omitempty"` // name -> set
 	// Settings are the plugin's options and their values (owners).
 	Settings      []PluginSetting `json:"settings,omitempty"`
 	SettingValues map[string]any  `json:"settingValues,omitempty"`
@@ -542,6 +547,9 @@ func (s *Service) ProjectPlugins(ctx context.Context, a Actor, ref string) ([]Pr
 		}
 		if m.Frontend != nil && problem == "" {
 			info.Frontend = "/api/v1/plugins/" + row.ID + "/" + row.Version + "/files/" + strings.TrimPrefix(m.Frontend.Module, "./")
+			if i >= 0 {
+				info.Tabs, info.Screens, info.DocumentActions = m.Contributes.Tabs, m.Contributes.Screens, m.Contributes.DocumentActions
+			}
 		}
 		if owner {
 			info.Permissions = m.Permissions

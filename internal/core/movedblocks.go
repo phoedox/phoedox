@@ -42,6 +42,16 @@ var movedDocTypes = map[string]MovedBlock{
 	"floorplan": {Plugin: "com.phoedox.floorplan", Label: "Floor plan"},
 }
 
+// movedUI maps tabs ("tab:<id>") and screens ("screen:<id>") that left the
+// core to their plugin (ADR-0087). Old addresses (/p/<project>/household,
+// /kiosk/…) show what is missing until the plugin is active.
+var movedUI = map[string]MovedBlock{}
+
+// movedFeatures maps project tabs that were switched on per project
+// (store.Project.Features) to their plugin: projects that had the tab get
+// the plugin (ADR-0088).
+var movedFeatures = map[string]MovedBlock{}
+
 // MissingPlugin tells a client which plugin a block needs.
 type MissingPlugin struct {
 	Plugin string `json:"plugin"`
@@ -164,6 +174,22 @@ func (s *Service) InstallMovedBlockPlugins(ctx context.Context) error {
 				need[pl] = map[string]bool{}
 			}
 			need[pl][u.ProjectID] = true
+		}
+	}
+	if len(movedFeatures) > 0 {
+		projects, err := s.DB.ListProjects(ctx, "", true)
+		if err != nil {
+			return err
+		}
+		for _, p := range projects {
+			for _, f := range p.Features {
+				if mb, ok := movedFeatures[f]; ok {
+					if need[mb.Plugin] == nil {
+						need[mb.Plugin] = map[string]bool{}
+					}
+					need[mb.Plugin][p.ID] = true
+				}
+			}
 		}
 	}
 	for _, d := range docs {
@@ -291,6 +317,31 @@ func (s *Service) MovedDocType(ctx context.Context, a Actor, ref, typ string) (*
 	if _, by, err := s.pluginDocTypes(ctx, p.ID); err == nil {
 		if _, active := by[typ]; active {
 			return nil, ErrNotFound
+		}
+	}
+	return s.missingFor(ctx, mb), nil
+}
+
+// MovedUI tells whether a tab or screen ("tab:<id>", "screen:<id>") moved
+// into a plugin that is not active in the project, and what can be done.
+func (s *Service) MovedUI(ctx context.Context, a Actor, ref, key string) (*MissingPlugin, error) {
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
+	if err != nil {
+		return nil, err
+	}
+	mb, ok := movedUI[key]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	if pps, err := s.DB.ProjectPlugins(ctx, p.ID); err == nil {
+		for _, pp := range pps {
+			if pp.PluginID == mb.Plugin {
+				if row, err := s.DB.GetPlugin(ctx, mb.Plugin); err == nil {
+					if pkg, err := s.pkg(ctx, row.SHA256); err == nil && s.usable(ctx, row, pkg.Manifest) == "" {
+						return nil, ErrNotFound // active: the web app shows it
+					}
+				}
+			}
 		}
 	}
 	return s.missingFor(ctx, mb), nil

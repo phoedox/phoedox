@@ -1,5 +1,5 @@
 import { signal } from "@lit-labs/signals";
-import { api, type ProjectPlugin } from "./api";
+import { api, shareURL, type PluginDocActionDef, type PluginUIDef, type ProjectPlugin } from "./api";
 import { iconSVG } from "./icon";
 
 /** An icon as a DOM element. */
@@ -17,6 +17,8 @@ import { CLIP_PREFIX } from "./whiteboard";
 import { blockState } from "./blocks/util";
 import { fileURL, uploadFile } from "./files";
 import { attrLabel, findKind, formatValue, groupColor, kindName, loadModel, relLabel, type Attr } from "./model";
+import { renderMarkdown } from "./md";
+import { onProjectChange, watchProject } from "./project-live";
 
 /**
  * Loads the frontend modules of a project's plugins and gives them the SDK
@@ -43,6 +45,17 @@ export const pluginCommands = signal<PluginCommand[]>([]);
 /** kind -> element tag of the current project's plugins. */
 /** Plugin elements per entry kind (several plugins may add one each). */
 export const pluginViews = signal<Record<string, string[]>>({});
+
+/** A tab or full-screen view of a plugin (ADR-0087), with the plugin it comes from. */
+export interface PluginUI extends PluginUIDef { plugin: string }
+export interface PluginDocAction extends PluginDocActionDef { plugin: string }
+/** Tabs, full-screen views and document actions of the current project's plugins. */
+export const pluginTabs = signal<PluginUI[]>([]);
+export const pluginScreens = signal<PluginUI[]>([]);
+export const pluginDocActions = signal<PluginDocAction[]>([]);
+
+/** The label of a plugin's tab, view or action in the reader's language. */
+export const uiLabel = (x: { label: string; i18n?: Record<string, { label?: string }> }) => x.i18n?.[locale()]?.label || x.label;
 
 const tagRe = /^phx-[a-z0-9]+(-[a-z0-9]+)*$/;
 const loaded = new Map<string, Promise<PluginDef | undefined>>();
@@ -123,8 +136,39 @@ function makeSdk(pluginId: string) {
         api<{ svg: string; problems: { line: number; message: string; severity: string }[] }>("POST", `/projects/${project()}/plugin-blocks/${encodeURIComponent(kind)}/render`, { source, width, locale: document.documentElement.lang || "en" }),
     },
     tool: <T>(name: string, input: unknown) => api<T>("POST", `/projects/${project()}/plugins/${pluginId}/tools/${encodeURIComponent(name)}`, input ?? {}),
+    // The current project as the reader sees it.
+    project: () => {
+      const p = currentProject.get();
+      return p ? { slug: p.slug, name: p.name, role: p.role, mainLocale: p.mainLocale ?? "" } : null;
+    },
+    // Read-only links to pages for people without an account (editors), like Share does.
+    share: {
+      create: async (doc: string, o?: { label?: string; days?: number }) => {
+        const l = await api<{ token: string; expiresAt: string | null }>("POST", `/projects/${project()}/share-links`, { document: doc, label: o?.label ?? "", days: o?.days ?? 0 });
+        return { url: shareURL(l.token), expiresAt: l.expiresAt };
+      },
+    },
+    // A QR code as SVG (drawn by Phoedox, nothing leaves the instance).
+    qr: async (text: string) => (await api<{ svg: string }>("POST", "/qr", { text: String(text) })).svg,
+    // Calls fn when something in the project changes (documents, entries, tasks …); returns the stop function.
+    live: {
+      onChange: (fn: () => void) => {
+        watchProject(project());
+        return onProjectChange(/.*/, () => fn());
+      },
+    },
     ui: {
       toast: (message: string, kind?: string) => (kind === "error" ? toast(String(message), "error") : toast(String(message))),
+      // Markdown of the project as HTML (sanitized, links and mentions resolved), e.g. to print pages.
+      markdown: (md: string, doc = "") => renderMarkdown(String(md), project(), doc),
+      // Phoedox's own view of a document; kiosk: without editing, for a wall display. The element has reload().
+      documentView: (doc: string, o?: { kiosk?: boolean }) => {
+        const el = document.createElement("phx-doc-view") as HTMLElement & { project: string; docSlug: string; kiosk: boolean };
+        el.project = project();
+        el.docSlug = String(doc);
+        el.kiosk = !!o?.kiosk;
+        return el;
+      },
       locale: () => locale(),
       // Only pages of the current project: "d/<slug>", "e/<entry>", "board" …
       open(path: string) {
@@ -185,13 +229,25 @@ export async function loadProjectPlugins(slug: string) {
   current = slug;
   pluginCommands.set([]);
   pluginViews.set({});
+  pluginTabs.set([]);
+  pluginScreens.set([]);
+  pluginDocActions.set([]);
   void loadPluginBlocks(slug, true);
   void loadPluginDocTypes(slug, true);
   const list = await api<ProjectPlugin[]>("GET", `/projects/${slug}/plugins`).catch(() => [] as ProjectPlugin[]);
   const views: Record<string, string[]> = {};
-  for (const p of (list ?? []).filter((x) => x.enabled && x.frontend)) {
+  const enabled = (list ?? []).filter((x) => x.enabled && x.frontend);
+  // Ids are unique per project: the first plugin wins.
+  const uniq = <T extends { id: string }>(xs: T[]) => xs.filter((x, i) => xs.findIndex((y) => y.id === x.id) === i);
+  pluginDocActions.set(uniq(enabled.flatMap((p) => (p.documentActions ?? []).map((a) => ({ ...a, plugin: p.id })))));
+  for (const p of enabled) {
     const def = await load(p);
     if (current !== slug) return;
+    if (def) {
+      // Tabs and screens show once their elements exist.
+      pluginTabs.set(uniq([...pluginTabs.get(), ...(p.tabs ?? []).filter((x) => tagRe.test(x.element)).map((x) => ({ ...x, plugin: p.id }))]));
+      pluginScreens.set(uniq([...pluginScreens.get(), ...(p.screens ?? []).filter((x) => tagRe.test(x.element)).map((x) => ({ ...x, plugin: p.id }))]));
+    }
     for (const [kind, tag] of Object.entries(def?.views ?? {})) {
       // Own kinds and core kinds; the element decides whether an entry is its business.
       // "*": the element shows on every entry's page (e.g. where it is on a floor plan).

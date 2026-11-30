@@ -57,6 +57,9 @@ type Env interface {
 	TextExtract(ctx context.Context, data []byte, filename string) (any, error)
 	// AIAsk asks the AI with the project's background AI budget (ai:use).
 	AIAsk(ctx context.Context, in AIAsk) (string, error)
+	// Notify sends a notice to the people responsible for an entry, or to
+	// the project's owners (notify:send).
+	Notify(ctx context.Context, n Notice) (any, error)
 }
 
 // AIAsk is a request of a plugin to the AI: its own instructions, the
@@ -517,6 +520,18 @@ func (r *Runtime) dispatch(st *callState, req hostRequest) (any, error) {
 			return nil, fmt.Errorf("%w: secrets:%s", ErrDenied, a.Name)
 		}
 		return st.env.Secret(ctx, a.Name)
+	case "notify.send":
+		if !m.Has("notify:send") {
+			return nil, fmt.Errorf("%w: notify:send", ErrDenied)
+		}
+		n, err := decode[Notice](req.Args)
+		if err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(n.Title) == "" || len(n.Title) > 200 || len(n.Body) > 1000 || len(n.Key) > 200 || len(n.Link) > 300 {
+			return nil, fmt.Errorf("%w: a notice needs a title (up to 200 characters), a body up to 1000, a key and a link up to 300", ErrInvalid)
+		}
+		return st.env.Notify(ctx, n)
 	case "kv.get", "kv.set":
 		a, err := decode[struct {
 			Key   string
@@ -681,4 +696,16 @@ func ParseFetchMap(v string) (map[string]*url.URL, error) {
 		out[strings.ToLower(strings.TrimSpace(host))] = u
 	}
 	return out, nil
+}
+
+// Notice is a notification a plugin sends (notify.send). Entity names the
+// entry whose responsible person gets it (else the project's owners); Link
+// is a path inside the project ("e/<entry>", "d/<page>", "t/<tab>"); Key
+// makes it once only: the same key is not sent twice.
+type Notice struct {
+	Entity string `json:"entity,omitempty"`
+	Title  string `json:"title"`
+	Body   string `json:"body,omitempty"`
+	Link   string `json:"link,omitempty"`
+	Key    string `json:"key"`
 }

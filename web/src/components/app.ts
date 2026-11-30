@@ -20,6 +20,7 @@ import "./lang-switcher";
 import { base } from "./shared";
 import "./auth-pages";
 import "./kiosk";
+import "./plugin-ui";
 import "./shared-app";
 import "./pay";
 import "./dpa";
@@ -108,6 +109,9 @@ export class PhxApp extends SignalWatcher(LitElement) {
     { path: "/shared/app/:token", render: ({ token }) => html`<phx-shared-app .token=${token!}></phx-shared-app>` },
     { path: "/identify", render: () => html`<phx-identify></phx-identify>` },
     { path: "/kiosk/:project/:doc", render: ({ project, doc }) => html`<phx-kiosk .project=${project!} .doc=${doc!}></phx-kiosk>` },
+    // Full-screen views of plugins (ADR-0087): /x/<project>/<screen>/<rest>.
+    { path: "/x/:project/:screen/*", render: ({ project, screen, 0: rest }) => html`<phx-plugin-screen .project=${project!} .screen=${screen!} .path=${rest ?? ""}></phx-plugin-screen>` },
+    { path: "/x/:project/:screen", render: ({ project, screen }) => html`<phx-plugin-screen .project=${project!} .screen=${screen!}></phx-plugin-screen>` },
     // A whiteboard alone, filling the window (the editor loads only when needed).
     { path: "/wb/:project/:doc", render: ({ project, doc }) => { void import("./whiteboard-page"); return html`<phx-whiteboard-page .project=${project!} .doc=${doc!}></phx-whiteboard-page>`; } },
     { path: "/render/:kind/:project/:doc", render: ({ kind, project, doc }) => { void import("./render-view"); return html`<phx-render-view .kind=${kind!} .project=${project!} .doc=${doc!}></phx-render-view>`; } },
@@ -256,7 +260,7 @@ export class PhxApp extends SignalWatcher(LitElement) {
       return html`<phx-shared-view .project=${this.publicProject} .doc=${decodeURIComponent(doc)}></phx-shared-view>`;
     }
     // Shared pages and the wall display show no app header.
-    const shared = location.pathname.startsWith("/s/") || location.pathname.startsWith("/kiosk/") || location.pathname.startsWith("/wb/") || location.pathname.startsWith("/print/") || location.pathname.startsWith("/render/") || location.pathname.startsWith("/feedback/") || location.pathname.startsWith("/shared/") || location.pathname === "/pay";
+    const shared = location.pathname.startsWith("/s/") || location.pathname.startsWith("/kiosk/") || location.pathname.startsWith("/x/") || location.pathname.startsWith("/wb/") || location.pathname.startsWith("/print/") || location.pathname.startsWith("/render/") || location.pathname.startsWith("/feedback/") || location.pathname.startsWith("/shared/") || location.pathname === "/pay";
     // The window title names the open project, so tabs are told apart (shared pages set their own).
     if (!shared) document.title = windowTitle(location.pathname.startsWith("/p/") ? currentProject.get()?.name : undefined, appOrg.get()?.name);
     return html`
