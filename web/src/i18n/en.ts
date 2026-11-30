@@ -5967,4 +5967,6 @@ export const en: Record<keyof typeof de, string> = {
   "validation.import_excalidraw_size": "The drawing has more than {max} elements.",
   "validation.import_excalidraw_suggest": "The whiteboard became a suggestion for review; import the pictures after it is accepted.",
   "validation.import_excalidraw_target": "This page is not a whiteboard.",
+  "perm.graph_link": "Links any entries of the knowledge graph",
+  "perm.notify_send": "Sends notices to the people responsible (at most 50 a day)",
 };

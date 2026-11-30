@@ -7,6 +7,8 @@ export function permLabel(perm: string): string {
   if (area === "net" && action === "fetch") return t("perm.net_fetch", { host: rest ?? "" });
   if (area === "secrets") return t("perm.secret", { name: action ?? "" });
   if (area === "ai" && action === "use") return t("perm.ai_use");
+  if (perm === "graph:link") return t("perm.graph_link");
+  if (perm === "notify:send") return t("perm.notify_send");
   if (area === "docs" && action === "write" && rest) return t("perm.docs_write_only", { types: rest.split(",").join(", ") });
   const what = t(`perm.area.${area}` as never);
   if (rest) return t(`perm.${action}_only` as never, { area: what, kinds: rest.split(",").join(", ") });

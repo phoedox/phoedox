@@ -5965,4 +5965,6 @@ export const de = {
   "validation.import_excalidraw_size": "Die Zeichnung hat mehr als {max} Elemente.",
   "validation.import_excalidraw_suggest": "Das Whiteboard wurde ein Vorschlag zur Prüfung; importiere die Bilder, wenn er angenommen ist.",
   "validation.import_excalidraw_target": "Diese Seite ist kein Whiteboard.",
+  "perm.graph_link": "Verknüpft beliebige Einträge des Wissensnetzes",
+  "perm.notify_send": "Schickt Hinweise an die Verantwortlichen (höchstens 50 am Tag)",
 } as const;
