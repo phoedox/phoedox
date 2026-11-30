@@ -85,8 +85,15 @@ func WriteOffline(ctx context.Context, w io.Writer, d core.OfflineData, open fun
 		})
 	}
 	page := func(slug string) string { return "p-" + slug + ".html" }
+	offlineFile := func(id string) string { return filePath[id] }
 	links := Links{
 		File: "files/",
+		PluginBlock: func(kind, source string) string {
+			if d.PluginBlock == nil {
+				return ""
+			}
+			return d.PluginBlock(kind, source, offlineFile)
+		},
 		Page: func(project, doc string) string {
 			for _, x := range d.Docs {
 				if x.Slug == doc {
@@ -141,15 +148,22 @@ func WriteOffline(ctx context.Context, w io.Writer, d core.OfflineData, open fun
 		case store.DocBoard:
 			b.WriteString(md(str("description")))
 			b.WriteString(offlineBoard(doc, d.Tasks[doc.ID], t))
-		case store.DocFloorplan:
-			b.WriteString(md(str("description")))
-			b.WriteString(floorplanSVG(doc, "files/", ""))
 		case store.DocWhiteboard:
 			b.WriteString(whiteboardSVG(doc, "files/"))
 		case store.DocApp:
 			fmt.Fprintf(&b, `<p>%s</p>`, template.HTMLEscapeString(t["app_not_public"]))
 		case store.DocCalendar:
 			fmt.Fprintf(&b, `<p>%s</p>`, template.HTMLEscapeString(t["calendar_not_public"]))
+		default:
+			// Documents of plugins (a floor plan …): the plugin's picture.
+			if core.IsPluginType(doc.Type) {
+				b.WriteString(md(str("description")))
+				if d.PluginDoc != nil {
+					if svg := d.PluginDoc(doc, offlineFile); svg != "" {
+						b.WriteString(`<figure class="plugin-doc">` + svg + `</figure>`)
+					}
+				}
+			}
 		}
 		if err := write(page(doc.Slug), doc.Title, b.String()); err != nil {
 			return err

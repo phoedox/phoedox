@@ -20,6 +20,11 @@ type OfflineData struct {
 	Edges    []store.Edge
 	Files    []store.File
 	Model    Model
+	// PluginDoc and PluginBlock draw documents and blocks of the project's
+	// plugins (doc_render, block_render); files gives a file's address in
+	// the copy.
+	PluginDoc   func(doc store.Document, files func(id string) string) string  `json:"-"`
+	PluginBlock func(kind, source string, files func(id string) string) string `json:"-"`
 }
 
 // MaxOfflineFiles limits the size of the attachments in an offline copy.
@@ -72,6 +77,21 @@ func (s *Service) Offline(ctx context.Context, a Actor, ref string) (OfflineData
 	}
 	if d.Model, err = s.DataModel(ctx, a, ref); err != nil {
 		return d, err
+	}
+	locale := p.MainLocale
+	d.PluginDoc = func(doc store.Document, files func(string) string) string {
+		svg, err := s.renderPluginDoc(ctx, p, doc, "", locale, 960, false, nil)
+		if err != nil {
+			return ""
+		}
+		return FileRefs(svg, files)
+	}
+	d.PluginBlock = func(kind, source string, files func(string) string) string {
+		r, err := s.renderPluginBlock(ctx, p, kind, source, locale, 720, false, nil)
+		if err != nil {
+			return ""
+		}
+		return FileRefs(r.SVG, files)
 	}
 	s.event(ctx, a, "project.offline_copy", p.ID, map[string]any{"documents": len(d.Docs), "entities": len(d.Entities), "files": len(d.Files)})
 	return d, nil

@@ -126,20 +126,20 @@ func TestBlockImagesFromPublication(t *testing.T) {
 }
 
 func TestDataBlocksOnPublishedPages(t *testing.T) {
-	plan := store.Document{Title: "EG", Type: store.DocFloorplan, Content: []byte(`{"width":10000,"height":8000,"rooms":[{"id":"k","name":"Küche","points":[[0,0],[4000,0],[4000,4000],[0,4000]]},{"id":"b","name":"Bad","points":[[4000,0],[8000,0],[8000,4000]]}],"devices":[]}`)}
-	links := Links{File: "/f/", Floorplan: func(p, room string) string {
-		if p != "eg" {
-			return ""
+	// Moved blocks are plugin blocks: without a plugin to draw them they are
+	// left out, so entries stay private.
+	links := Links{File: "/f/", PluginBlock: func(kind, source string) string {
+		if kind == "floorplan" {
+			return `<svg xmlns="http://www.w3.org/2000/svg"><text>plan</text></svg>`
 		}
-		return floorplanSVG(plan, "/f/", room)
+		return ""
 	}}
 	out := Markdown("```tree\nroot: @router\n```\n\n```rack\n@rack\n```\n\n```floorplan\nplan: eg\nroom: Küche\n```", links)
 	if strings.Contains(out, "router") || strings.Contains(out, "@rack") {
 		t.Fatalf("entries must stay private: %s", out)
 	}
-	// Cut to the kitchen (with a margin); the bathroom fades.
-	if !strings.Contains(out, `viewBox="-240 -240 4480 4480"`) || !strings.Contains(out, "Küche") || !strings.Contains(out, `opacity=".35"`) {
-		t.Fatalf("floor plan excerpt: %s", out)
+	if !strings.Contains(out, "<text>plan</text>") {
+		t.Fatalf("the floor plan plugin draws its block: %s", out)
 	}
 }
 

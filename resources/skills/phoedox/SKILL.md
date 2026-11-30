@@ -45,7 +45,7 @@ examples:
 | `adr` | a decision, numbered ADR-0001 … | `create_decision`, `create_decisions` | decisions.md |
 | `link` | external documentation | `create_link` | pages.md |
 | `board` | a task board; its cards are tasks | `create_board` | tasks.md |
-| `floorplan` | the floor plan of one floor | `save_floorplan` | floorplans.md |
+| `floorplan` | the floor plan of one floor (plugin com.phoedox.floorplan) | `save_floorplan` / `plugin_floorplan_save` | floorplans.md |
 | `whiteboard` | a canvas drawn together live; also clickable prototypes | `draw_diagram` or `draw_screens` (without `document`), or `save_whiteboard` | whiteboards.md |
 | `app` | a small web program (HTML/JS or React) in an isolated frame | `create_app` | apps.md |
 | `calendar` | the project's dates and external calendars as a month or a list, with filters | `create_calendar` | blocks/calendar.md |

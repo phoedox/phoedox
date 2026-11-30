@@ -34,9 +34,6 @@ type Links struct {
 	Whiteboard func(ref string) string
 	// Include renders an included page (```include) or returns "".
 	Include func(ref string) string
-	// Floorplan renders a floor plan of the publication (```floorplan), cut
-	// to a room if one is given, or returns "".
-	Floorplan func(plan, room string) string
 	// PluginBlock draws a block kind a plugin of the project adds (ADR-0086)
 	// as a cleaned SVG, or returns "" when no plugin draws it.
 	PluginBlock func(kind, source string) string
@@ -269,13 +266,7 @@ func (r fenceRenderer) render(w util.BufWriter, src []byte, n ast.Node, entering
 	text := strings.TrimSpace(body.String())
 	esc := html.EscapeString(text)
 	if def, ok := blocks.Get(lang); ok && def.Data {
-		// Blocks of project data: entries stay private; floor plans of the
-		// publication are drawn, the rest is left out.
-		if lang == "floorplan" && r.links.Floorplan != nil {
-			if plan, room, _ := blocks.ParsePlan([]byte(text)); plan != "" {
-				r.trust(w, r.links.Floorplan(plan, room))
-			}
-		}
+		// Blocks of project data: entries stay private, the block is left out.
 		return ast.WalkSkipChildren, nil
 	}
 	if _, ok := blocks.Get(lang); ok {

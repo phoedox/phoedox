@@ -19,6 +19,9 @@ import (
 	"github.com/phoedox/phoedox/internal/store"
 )
 
+// planIDRe: ids of elements inside a document (whiteboard elements, screens).
+var planIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
+
 // Whiteboards (ADR-0068): a canvas of shapes, lines, text, sticky notes,
 // frames, images, embeds and entries, drawn together live. Unlike pages
 // and floor plans there is no draft: changes are published automatically

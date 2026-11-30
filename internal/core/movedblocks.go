@@ -24,20 +24,23 @@ type MovedBlock struct {
 
 // movedBlocks maps each moved kind to its plugin.
 var movedBlocks = map[string]MovedBlock{
-	"gantt":   {Plugin: "com.phoedox.gantt", Label: "Schedule (Gantt)"},
-	"calc":    {Plugin: "com.phoedox.calc", Label: "Calculator"},
-	"matrix":  {Plugin: "com.phoedox.matrix", Label: "Decision matrix"},
-	"poll":    {Plugin: "com.phoedox.poll", Label: "Poll"},
-	"quiz":    {Plugin: "com.phoedox.quiz", Label: "Quiz"},
-	"mindmap": {Plugin: "com.phoedox.mindmap", Label: "Mind map"},
-	"tree":    {Plugin: "com.phoedox.tree", Label: "Tree"},
-	"rack":    {Plugin: "com.phoedox.rack", Label: "Rack"},
+	"gantt":     {Plugin: "com.phoedox.gantt", Label: "Schedule (Gantt)"},
+	"calc":      {Plugin: "com.phoedox.calc", Label: "Calculator"},
+	"matrix":    {Plugin: "com.phoedox.matrix", Label: "Decision matrix"},
+	"poll":      {Plugin: "com.phoedox.poll", Label: "Poll"},
+	"quiz":      {Plugin: "com.phoedox.quiz", Label: "Quiz"},
+	"mindmap":   {Plugin: "com.phoedox.mindmap", Label: "Mind map"},
+	"tree":      {Plugin: "com.phoedox.tree", Label: "Tree"},
+	"rack":      {Plugin: "com.phoedox.rack", Label: "Rack"},
+	"floorplan": {Plugin: "com.phoedox.floorplan", Label: "Floor plan"},
 }
 
 // movedDocTypes maps each document type that left the core to its plugin
 // (ADR-0087); its documents keep their content and get the plugin like
 // moved blocks do (ADR-0088).
-var movedDocTypes = map[string]MovedBlock{}
+var movedDocTypes = map[string]MovedBlock{
+	"floorplan": {Plugin: "com.phoedox.floorplan", Label: "Floor plan"},
+}
 
 // MissingPlugin tells a client which plugin a block needs.
 type MissingPlugin struct {

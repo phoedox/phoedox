@@ -38,13 +38,12 @@ type docState struct {
 	mentioned map[string]bool // entity id → a live page mentions it
 	connected map[string]bool // entity id → has an edge
 	placed    map[string]bool // entity id → has a location edge
-	onPlan    map[string]bool // entity slug → drawn on a floor plan
 	personFor map[string]bool // entity id → a person entry is responsible_for it
 	metas     map[string]store.EntityMeta
 }
 
 func (s *Service) docState(ctx context.Context, p store.Project) (*docState, error) {
-	st := &docState{kinds: map[string]Kind{}, connected: map[string]bool{}, placed: map[string]bool{}, onPlan: map[string]bool{}, personFor: map[string]bool{}}
+	st := &docState{kinds: map[string]Kind{}, connected: map[string]bool{}, placed: map[string]bool{}, personFor: map[string]bool{}}
 	edges, err := s.DB.EdgesOfProject(ctx, p.ID)
 	if err != nil {
 		return nil, err
@@ -65,27 +64,13 @@ func (s *Service) docState(ctx context.Context, p store.Project) (*docState, err
 			st.personFor[e.To] = true
 		}
 	}
-	if plans, err := s.DB.ListDocuments(ctx, p.ID, store.DocFilter{Type: store.DocFloorplan}); err == nil {
-		for _, d := range plans {
-			full, err := s.DB.GetDocument(ctx, p.ID, d.ID)
-			if err != nil {
-				continue
-			}
-			var fp Floorplan
-			if json.Unmarshal(full.Content, &fp) == nil {
-				for _, dev := range fp.Devices {
-					st.onPlan[dev.Entity] = true
-				}
-			}
-		}
-	}
 	if st.metas, err = s.DB.EntityMetas(ctx, p.ID); err != nil {
 		return nil, err
 	}
 	return st, nil
 }
 
-func (st *docState) isPlaced(e store.Entity) bool { return st.placed[e.ID] || st.onPlan[e.Slug] }
+func (st *docState) isPlaced(e store.Entity) bool { return st.placed[e.ID] }
 
 func (st *docState) rules(kind string) KindRules {
 	if r := st.kinds[kind].Rules; r != nil {

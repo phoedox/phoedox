@@ -42,39 +42,18 @@ func TestCheckBlocks(t *testing.T) {
 	}
 }
 
-// Floor plan blocks name documents; validate_blocks warns when they do not
-// exist in the project. Tree and rack blocks moved into plugins (ADR-0087):
-// without them they say which plugin they need.
+// Floor plan, tree and rack blocks moved into plugins (ADR-0087): without
+// them they say which plugin they need.
 func TestGraphBlockChecks(t *testing.T) {
 	ctx := context.Background()
 	s, owner, _, _ := setup(t)
 	p, _ := s.CreateProject(ctx, owner, ProjectInput{Name: "Haus"})
-	fp := Floorplan{Width: 10000, Height: 8000, Rooms: []FloorRoom{{ID: "r1", Name: "Küche", Points: [][2]float64{{0, 0}, {4000, 0}, {4000, 4000}}}}}
-	if _, err := s.CreateDocument(ctx, owner, p.Slug, DocumentInput{Type: "floorplan", Title: "Erdgeschoss", Slug: "eg", Floorplan: &fp}); err != nil {
-		t.Fatal(err)
-	}
-	ok := "```floorplan\nplan: eg\nroom: küche\n```"
-	if ps, err := s.ValidateBlocks(ctx, owner, p.Slug, "", &ok); err != nil || len(ps) > 0 {
-		t.Fatalf("valid blocks: %v %v", ps, err)
-	}
-	bad := "```floorplan\nplan: eg\nroom: Bad\n```\n```floorplan\nplan: og\n```"
-	ps, err := s.ValidateBlocks(ctx, owner, p.Slug, "", &bad)
-	if err != nil || len(ps) != 2 {
-		t.Fatalf("expected 2 warnings: %v %v", ps, err)
-	}
-	for _, want := range []string{`no room "Bad"`, `floor plan "og"`} {
-		found := false
-		for _, p := range ps {
-			found = found || strings.Contains(p.Message, want)
-		}
-		if !found {
-			t.Errorf("missing warning %s in %v", want, ps)
-		}
-	}
-	moved := "```tree\nroot: @router\n```\n```rack\n@rack-keller\n```"
-	ps, _ = s.ValidateBlocks(ctx, owner, p.Slug, "", &moved)
+	moved := "```tree\nroot: @router\n```\n```rack\n@rack-keller\n```\n```floorplan\nplan: eg\n```"
+	ps, _ := s.ValidateBlocks(ctx, owner, p.Slug, "", &moved)
 	text := fmt.Sprint(ps)
-	if !strings.Contains(text, "com.phoedox.tree") || !strings.Contains(text, "com.phoedox.rack") {
-		t.Fatalf("moved blocks: %v", ps)
+	for _, pl := range []string{"com.phoedox.tree", "com.phoedox.rack", "com.phoedox.floorplan"} {
+		if !strings.Contains(text, pl) {
+			t.Fatalf("moved blocks: %v", ps)
+		}
 	}
 }

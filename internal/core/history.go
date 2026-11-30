@@ -104,10 +104,6 @@ func (s *Service) RestoreVersion(ctx context.Context, a Actor, ref, docRef strin
 		var c Board
 		_ = json.Unmarshal(v.Content, &c)
 		patch.Board = &c
-	case store.DocFloorplan:
-		var c Floorplan
-		_ = json.Unmarshal(v.Content, &c)
-		patch.Floorplan = &c
 	case store.DocWhiteboard:
 		var c Whiteboard
 		_ = json.Unmarshal(v.Content, &c)

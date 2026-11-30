@@ -168,10 +168,14 @@ func translationContent(typ string, in TranslationInput) (store.JSON, error) {
 		// Proposed decisions may have no decision text yet.
 		v = adrText{Context: str(in.Context), Decision: str(in.Decision), Consequences: str(in.Consequences), Alternatives: str(in.Alternatives),
 			SupersedesScope: strings.TrimSpace(str(in.SupersedesScope))}
-	case store.DocLink, store.DocBoard, store.DocFloorplan, store.DocWhiteboard, store.DocApp:
+	case store.DocLink, store.DocBoard, store.DocWhiteboard, store.DocApp:
 		v = map[string]string{"description": str(in.Description)}
 	default:
-		return nil, invalid("validation.doc_type", nil, "unknown document type")
+		// Documents of plugins (a floor plan …) translate their description.
+		if !isPluginType(typ) {
+			return nil, invalid("validation.doc_type", nil, "unknown document type")
+		}
+		v = map[string]string{"description": str(in.Description)}
 	}
 	return json.Marshal(v)
 }

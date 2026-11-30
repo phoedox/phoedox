@@ -269,7 +269,7 @@ var adrStatus = map[string]bool{"proposed": true, "accepted": true, "rejected": 
 
 // DocumentInput creates a document.
 type DocumentInput struct {
-	Type     string `json:"type"` // markdown | adr | link | board | floorplan | whiteboard
+	Type     string `json:"type"` // markdown | adr | link | board | whiteboard | app | calendar | a plugin's type (floorplan …)
 	Title    string `json:"title"`
 	Slug     string `json:"slug,omitempty"`
 	Category string `json:"category,omitempty"`
@@ -278,8 +278,10 @@ type DocumentInput struct {
 	ADR      *ADR   `json:"adr,omitempty"`
 	Link     *Link  `json:"link,omitempty"`
 	Board    *Board `json:"board,omitempty"`
-	// Floorplan is the content of a floor plan document.
-	Floorplan *Floorplan `json:"floorplan,omitempty"`
+	// Floorplan is the content of a floor plan document; floor plans moved
+	// into the plugin com.phoedox.floorplan (ADR-0087), this is the same as
+	// content and stays for older clients.
+	Floorplan json.RawMessage `json:"floorplan,omitempty"`
 	// Whiteboard is the content of a whiteboard document.
 	Whiteboard *Whiteboard `json:"whiteboard,omitempty"`
 	// App is the content of an app document.
@@ -300,18 +302,18 @@ type DocumentInput struct {
 
 // DocumentPatch changes a document; nil fields stay as they are.
 type DocumentPatch struct {
-	Title      *string       `json:"title,omitempty"`
-	Slug       *string       `json:"slug,omitempty"`
-	Category   *string       `json:"category,omitempty"`
-	Position   *int          `json:"position,omitempty"`
-	Markdown   *string       `json:"markdown,omitempty"`
-	ADR        *ADR          `json:"adr,omitempty"`
-	Link       *Link         `json:"link,omitempty"`
-	Board      *Board        `json:"board,omitempty"`
-	Floorplan  *Floorplan    `json:"floorplan,omitempty"`
-	Whiteboard *Whiteboard   `json:"whiteboard,omitempty"`
-	App        *App          `json:"app,omitempty"`
-	Calendar   *CalendarSpec `json:"calendar,omitempty"`
+	Title      *string         `json:"title,omitempty"`
+	Slug       *string         `json:"slug,omitempty"`
+	Category   *string         `json:"category,omitempty"`
+	Position   *int            `json:"position,omitempty"`
+	Markdown   *string         `json:"markdown,omitempty"`
+	ADR        *ADR            `json:"adr,omitempty"`
+	Link       *Link           `json:"link,omitempty"`
+	Board      *Board          `json:"board,omitempty"`
+	Floorplan  json.RawMessage `json:"floorplan,omitempty"` // = content (older clients)
+	Whiteboard *Whiteboard     `json:"whiteboard,omitempty"`
+	App        *App            `json:"app,omitempty"`
+	Calendar   *CalendarSpec   `json:"calendar,omitempty"`
 	// Content replaces the content of a document of a plugin's type.
 	Content       json.RawMessage `json:"content,omitempty"`
 	ExtRef        *string         `json:"extRef,omitempty"`
@@ -335,7 +337,7 @@ type DocResult struct {
 
 // content builds and validates the JSON content for a type and returns the
 // text used for mention extraction.
-func content(typ, markdown string, adr *ADR, link *Link, board *Board, fp *Floorplan, extra ...any) (store.JSON, string, error) {
+func content(typ, markdown string, adr *ADR, link *Link, board *Board, extra ...any) (store.JSON, string, error) {
 	switch typ {
 	case store.DocCalendar:
 		var cs *CalendarSpec
@@ -363,8 +365,6 @@ func content(typ, markdown string, adr *ADR, link *Link, board *Board, fp *Floor
 		return appContent(app)
 	case store.DocBoard:
 		return boardContent(board)
-	case store.DocFloorplan:
-		return floorplanContent(fp)
 	case store.DocMarkdown:
 		b, _ := json.Marshal(map[string]string{"markdown": markdown})
 		return b, markdown, nil
@@ -409,7 +409,7 @@ func content(typ, markdown string, adr *ADR, link *Link, board *Board, fp *Floor
 				return v.content, v.text, nil
 			}
 		}
-		return nil, "", invalid("validation.doc_type", nil, "type must be markdown, adr, link, board, floorplan, whiteboard, app, calendar or a type of an active plugin")
+		return nil, "", invalid("validation.doc_type", nil, "type must be markdown, adr, link, board, whiteboard, app, calendar or a type of an active plugin (e.g. floorplan)")
 	}
 }
 
@@ -474,6 +474,9 @@ func (s *Service) CreateDocument(ctx context.Context, a Actor, ref string, in Do
 	if in.Title == "" {
 		return DocResult{}, invalid("validation.title_required", nil, "title is required")
 	}
+	if len(in.Floorplan) > 0 && len(in.Content) == 0 {
+		in.Content = in.Floorplan // older clients (ADR-0087)
+	}
 	if in.Type == store.DocApp && s.effectiveAppPolicy(ctx, p).Off {
 		return DocResult{}, errAppsOff()
 	}
@@ -497,7 +500,7 @@ func (s *Service) CreateDocument(ctx context.Context, a Actor, ref string, in Do
 		}
 		in.Content = json.RawMessage(pd.content)
 	}
-	if _, _, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Floorplan, in.Whiteboard, in.App, in.Calendar, pd); err != nil {
+	if _, _, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Whiteboard, in.App, in.Calendar, pd); err != nil {
 		return DocResult{}, err
 	}
 	in.ExtRef = strings.TrimSpace(in.ExtRef)
@@ -506,11 +509,6 @@ func (s *Service) CreateDocument(ctx context.Context, a Actor, ref string, in Do
 	}
 	if in.Type == store.DocWhiteboard {
 		if err := s.wbFiles(ctx, p, in.Whiteboard); err != nil {
-			return DocResult{}, err
-		}
-	}
-	if in.Type == store.DocFloorplan {
-		if err := s.planFiles(ctx, p, in.Floorplan); err != nil {
 			return DocResult{}, err
 		}
 	}
@@ -548,7 +546,7 @@ func (s *Service) createDocument(ctx context.Context, a Actor, p store.Project, 
 			return DocResult{}, err
 		}
 	}
-	c, text, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Floorplan, in.Whiteboard, in.App, in.Calendar, pd)
+	c, text, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Whiteboard, in.App, in.Calendar, pd)
 	if err != nil {
 		return DocResult{}, err
 	}
@@ -580,9 +578,6 @@ func (s *Service) createDocument(ctx context.Context, a Actor, p store.Project, 
 		return DocResult{}, err
 	}
 	s.linkMentions(ctx, p, doc.ID, text)
-	if doc.Type == store.DocFloorplan {
-		s.syncFloorplan(ctx, a, p, doc)
-	}
 	s.pluginDocSaved(ctx, a, p, doc)
 	s.event(ctx, a, "document.create", doc.ID, map[string]any{"project": p.ID, "slug": doc.Slug, "number": doc.Number})
 	s.relatedEvents(ctx, a, doc, related)
@@ -699,7 +694,6 @@ func (s *Service) patched(ctx context.Context, p store.Project, cur store.Docume
 	var adr *ADR
 	var link *Link
 	var board *Board
-	var fp *Floorplan
 	var wb *Whiteboard
 	var app *App
 	var cal *CalendarSpec
@@ -725,15 +719,6 @@ func (s *Service) patched(ctx context.Context, p store.Project, cur store.Docume
 		if patch.Whiteboard != nil {
 			wb = patch.Whiteboard
 			if err := s.wbFiles(ctx, p, wb); err != nil {
-				return doc, "", nil, err
-			}
-		}
-	case store.DocFloorplan:
-		fp = &Floorplan{}
-		_ = json.Unmarshal(cur.Content, fp)
-		if patch.Floorplan != nil {
-			fp = patch.Floorplan
-			if err := s.planFiles(ctx, p, fp); err != nil {
 				return doc, "", nil, err
 			}
 		}
@@ -790,7 +775,7 @@ func (s *Service) patched(ctx context.Context, p store.Project, cur store.Docume
 			return doc, "", nil, err
 		}
 	}
-	c, text, err := content(cur.Type, md, adr, link, board, fp, wb, app, cal, pd)
+	c, text, err := content(cur.Type, md, adr, link, board, wb, app, cal, pd)
 	doc.Content = c
 	return doc, text, related, err
 }
@@ -802,7 +787,7 @@ func (s *Service) updateDocument(ctx context.Context, a Actor, p store.Project, 
 		return res, err
 	}
 	// Approval projects: editors' changes go into a draft for review (ADR-0042).
-	if hasDrafts(cur.Type) && (patch.Markdown != nil || patch.Floorplan != nil || patch.Content != nil || patch.Title != nil) && (s.needsApproval(ctx, p) || s.fourEyes(ctx, p) || !s.mayPublish(ctx, a, p)) {
+	if hasDrafts(cur.Type) && (patch.Markdown != nil || patch.Content != nil || patch.Title != nil) && (s.needsApproval(ctx, p) || s.fourEyes(ctx, p) || !s.mayPublish(ctx, a, p)) {
 		if err := s.openDraft(ctx, a, cur); err != nil {
 			return DocResult{}, err
 		}
@@ -853,9 +838,6 @@ func (s *Service) publishPatch(ctx context.Context, a Actor, p store.Project, cu
 		s.contentChanged(ctx, a, doc.ID)
 		if doc.Type == store.DocBoard {
 			s.afterBoardChange(ctx, doc)
-		}
-		if doc.Type == store.DocFloorplan {
-			s.syncFloorplan(ctx, a, p, doc)
 		}
 		s.pluginDocSaved(ctx, a, p, doc)
 	}

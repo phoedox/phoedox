@@ -71,7 +71,7 @@ type saveFloorplanIn struct {
 	Document  string         `json:"document,omitempty" jsonschema:"slug of an existing floor plan to replace; empty creates a new one"`
 	Title     string         `json:"title,omitempty" jsonschema:"title of a new floor plan, e.g. Ground floor"`
 	Category  string         `json:"category,omitempty"`
-	Floorplan core.Floorplan `json:"floorplan" jsonschema:"the whole plan in millimetres: width, height, rooms (id, name, entity slug of a room entry, points [[x,y],…] clockwise, color gray|red|orange|yellow|green|blue|purple|pink), devices (id, entity slug, x, y), floor (slug of a floor entry). Saving links devices located_in the room they stand in."`
+	Floorplan map[string]any `json:"floorplan" jsonschema:"the whole plan in millimetres: width, height, rooms (id, name, entity slug of a room entry, points [[x,y],…] clockwise, color gray|red|orange|yellow|green|blue|purple|pink), devices (id, entity slug, x, y), walls, openings, cables, photos, floor (slug of a floor entry). Saving links devices located_in the room they stand in."`
 }
 
 type wbDocIn struct {
@@ -361,7 +361,7 @@ type updateProjectIn struct {
 
 type listDocsIn struct {
 	Project     string `json:"project" jsonschema:"project slug"`
-	Type        string `json:"type,omitempty" jsonschema:"markdown, adr, link, board or floorplan"`
+	Type        string `json:"type,omitempty" jsonschema:"markdown, adr, link, board, whiteboard, app, calendar or a plugin's type (floorplan …)"`
 	Category    string `json:"category,omitempty"`
 	Lang        string `json:"lang,omitempty" jsonschema:"multilingual projects: show titles in this translation where one exists"`
 	Translation string `json:"translation,omitempty" jsonschema:"multilingual projects: only documents whose translation is outdated, missing or either (stale) in some further language (or in lang)"`
@@ -1003,9 +1003,10 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 				"title": dr.Title, "category": dr.Category, "markdown": dr.Markdown, "updatedAt": dr.UpdatedAt,
 				"participants": dr.Participants, "note": "Unpublished draft. A person publishes it in Phoedox.",
 			}
-			if d.Type == "floorplan" {
+			if core.IsPluginType(d.Type) {
+				// Plugin documents (a floor plan …) keep their content as JSON.
 				delete(draft, "markdown")
-				draft["floorplan"] = json.RawMessage(dr.Markdown)
+				draft["content"] = json.RawMessage(dr.Markdown)
 			}
 			return map[string]any{"document": v, "draft": draft}, nil
 		}
@@ -1059,7 +1060,7 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		}
 		return svc.Glossary(ctx, a, in.Project)
 	})
-	tool(s, "validate_blocks", "Check the mermaid, dbmodel, chart, beforeafter, annotate, tree, rack and floorplan blocks and the blocks of the project's plugins (e.g. gantt, matrix, calc, mindmap, poll, quiz) of a page (its open draft if any) or of Markdown you are about to save: unknown diagram types, Mermaid keywords used as names, unclosed blocks, unbalanced brackets or quotes, dbmodel tables that are not defined anywhere in the project, chart JSON that does not parse or does not fit (y not a number, unknown colour, dates the axis cannot read), images that are not project files or https addresses, markers outside 0–100, trees, racks and floor plan excerpts naming entries, floor plans or rooms the project does not have. The Mermaid check catches common mistakes, not everything the renderer rejects. create_document and update_document return the same findings as blockProblems.", func(ctx context.Context, a core.Actor, in validateBlocksIn) (any, error) {
+	tool(s, "validate_blocks", "Check the mermaid, dbmodel, chart, beforeafter and annotate blocks and the blocks of the project's plugins (e.g. floorplan, tree, rack, gantt, matrix, calc, mindmap, poll, quiz) of a page (its open draft if any) or of Markdown you are about to save: unknown diagram types, Mermaid keywords used as names, unclosed blocks, unbalanced brackets or quotes, dbmodel tables that are not defined anywhere in the project, chart JSON that does not parse or does not fit (y not a number, unknown colour, dates the axis cannot read), images that are not project files or https addresses, markers outside 0–100, trees, racks and floor plan excerpts naming entries, floor plans or rooms the project does not have. The Mermaid check catches common mistakes, not everything the renderer rejects. create_document and update_document return the same findings as blockProblems.", func(ctx context.Context, a core.Actor, in validateBlocksIn) (any, error) {
 		if in.Document == "" && in.Markdown == nil {
 			return nil, errors.New("give document or markdown")
 		}
@@ -1099,11 +1100,15 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 	tool(s, "link_task_code", "Link a commit, pull request or release of a connected repository to a task card. Phoedox links the first release that contains a linked commit by itself. Only where AI writes directly.", func(ctx context.Context, a core.Actor, in linkCodeIn) (any, error) {
 		return svc.LinkTaskCode(ctx, a, in.Project, in.Task, in.CodeLinkInput)
 	})
-	tool(s, "save_floorplan", "Create or replace a floor plan (document type floorplan). Read it first with get_document when replacing, and create the room and device entries before referencing them.", func(ctx context.Context, a core.Actor, in saveFloorplanIn) (any, error) {
-		if in.Document != "" {
-			return svc.UpdateDocument(ctx, a, in.Project, in.Document, core.DocumentPatch{Floorplan: &in.Floorplan})
+	// Floor plans moved into the plugin com.phoedox.floorplan (ADR-0087); this
+	// stays for AI clients that know it and runs the plugin's floorplan.save.
+	tool(s, "save_floorplan", "Create or replace a floor plan (document type floorplan of the plugin com.phoedox.floorplan, the same as its tool floorplan.save). Read it first when replacing, and create the room and device entries before referencing them.", func(ctx context.Context, a core.Actor, in saveFloorplanIn) (any, error) {
+		args, _ := json.Marshal(map[string]any{"document": in.Document, "title": in.Title, "category": in.Category, "floorplan": in.Floorplan})
+		out, err := svc.PluginTool(ctx, a, in.Project, "com.phoedox.floorplan", "floorplan.save", args)
+		if err != nil {
+			return nil, err
 		}
-		return svc.CreateDocument(ctx, a, in.Project, core.DocumentInput{Type: store.DocFloorplan, Title: in.Title, Category: in.Category, Floorplan: &in.Floorplan})
+		return out, nil
 	})
 	tool(s, "get_whiteboard", "Read a whiteboard (document type whiteboard): elements with id, type, text, box [x,y,w,h] or points, bound ends (from/to), frames with their content, linked entries, embeds with title and status, prototypes (screens are frames with screen, components have ui and actions) and the open comments with the element they point to. Coordinates are board units (about pixels at 100 %); y grows downwards.", func(ctx context.Context, a core.Actor, in wbDocIn) (any, error) {
 		return svc.WhiteboardView(ctx, a, in.Project, in.Document)
@@ -1171,7 +1176,7 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		di := core.DocumentInput{Type: store.DocMarkdown, Title: in.Title, Slug: in.Slug, Category: in.Category, Position: in.Position, Markdown: in.Markdown, After: in.After}
 		if in.Type != "" && in.Type != store.DocMarkdown {
 			if !core.IsPluginType(in.Type) {
-				return nil, fmt.Errorf("type %q has its own tool (create_board, create_decision, save_floorplan …); type is for document types of plugins", in.Type)
+				return nil, fmt.Errorf("type %q has its own tool (create_board, create_decision, save_whiteboard …); type is for document types of plugins", in.Type)
 			}
 			di.Type, di.Content = in.Type, in.Content
 		}

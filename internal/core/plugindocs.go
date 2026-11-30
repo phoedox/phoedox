@@ -41,7 +41,7 @@ type PluginDocType struct {
 
 // builtinDocTypes cannot be taken over by plugins.
 var builtinDocTypes = map[string]bool{
-	store.DocMarkdown: true, store.DocADR: true, store.DocLink: true, store.DocBoard: true, store.DocFloorplan: true,
+	store.DocMarkdown: true, store.DocADR: true, store.DocLink: true, store.DocBoard: true,
 	store.DocWhiteboard: true, store.DocApp: true, store.DocCalendar: true,
 }
 
@@ -176,7 +176,7 @@ func docInput(in *DocumentInput, raw json.RawMessage) error {
 	switch in.Type {
 	case store.DocMarkdown:
 		return json.Unmarshal(raw, in)
-	case store.DocADR, store.DocLink, store.DocBoard, store.DocFloorplan, store.DocWhiteboard, store.DocApp, store.DocCalendar:
+	case store.DocADR, store.DocLink, store.DocBoard, store.DocWhiteboard, store.DocApp, store.DocCalendar:
 		return json.Unmarshal([]byte(`{"`+in.Type+`":`+string(raw)+`}`), in)
 	}
 	in.Content = raw
@@ -191,7 +191,7 @@ func docPatch(patch *DocumentPatch, typ string, raw json.RawMessage) error {
 	switch typ {
 	case store.DocMarkdown:
 		return json.Unmarshal(raw, patch)
-	case store.DocADR, store.DocLink, store.DocBoard, store.DocFloorplan, store.DocWhiteboard, store.DocApp, store.DocCalendar:
+	case store.DocADR, store.DocLink, store.DocBoard, store.DocWhiteboard, store.DocApp, store.DocCalendar:
 		return json.Unmarshal([]byte(`{"`+typ+`":`+string(raw)+`}`), patch)
 	}
 	patch.Content = raw
