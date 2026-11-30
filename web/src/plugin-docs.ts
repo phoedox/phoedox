@@ -16,7 +16,7 @@ export interface PluginDocType {
 }
 
 /** The document types of the core; every other type comes from a plugin. */
-export const coreDocTypes = ["markdown", "adr", "link", "board", "floorplan", "whiteboard", "app", "calendar"];
+export const coreDocTypes = ["markdown", "adr", "link", "board", "whiteboard", "app", "calendar"];
 
 export const isPluginDocType = (type: string) => !!type && !coreDocTypes.includes(type);
 

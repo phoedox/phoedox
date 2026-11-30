@@ -279,6 +279,18 @@ export class PhxPluginDoc extends LitElement {
     }
   }
 
+  /** Ctrl/⌘+Z and +Y (or +Shift+Z) undo and redo in the live draft. */
+  private onKey = (e: KeyboardEvent) => {
+    if (!this.editing || !this.live || !(e.ctrlKey || e.metaKey)) return;
+    const tag = (e.composedPath()[0] as HTMLElement | undefined)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return; // the field's own undo
+    const k = e.key.toLowerCase();
+    if (k === "z" && !e.shiftKey) this.live.undo();
+    else if (k === "y" || (k === "z" && e.shiftKey)) this.live.redo();
+    else return;
+    e.preventDefault();
+  };
+
   /** The bar above a document with drafts: edit, or the live session's controls. */
   private draftBar() {
     if (!this.drafts || !this.editable || this.state !== "ready") return nothing;
@@ -351,7 +363,7 @@ export class PhxPluginDoc extends LitElement {
       return html`<div class="missing">${icon("Puzzle", 18)}<b>${t("plugindoc.missing_title")}</b>
         <span class="muted">${info ? t("plugindoc.not_loaded", { label: docTypeTexts(info).label }) : t("plugindoc.missing", { type: d.type })}</span></div>`;
     }
-    return html`${this.draftBar()}<div class="host"></div>${this.editable && !this.drafts ? html`<div class="saving" aria-live="polite">${this.saving ? t("plugindoc.saving") : ""}</div>` : ""}`;
+    return html`${this.draftBar()}<div class="host" @keydown=${this.onKey}></div>${this.editable && !this.drafts ? html`<div class="saving" aria-live="polite">${this.saving ? t("plugindoc.saving") : ""}</div>` : ""}`;
   }
 }
 customElements.get("phx-plugin-doc") || customElements.define("phx-plugin-doc", PhxPluginDoc);

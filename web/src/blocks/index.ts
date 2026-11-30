@@ -2,5 +2,4 @@
 import "./chart";
 import "./beforeafter";
 import "./annotate";
-import "./floorplanblock";
 export * from "./registry";

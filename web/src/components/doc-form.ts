@@ -110,12 +110,6 @@ export class PhxDocForm extends LitElement {
       if (this.plugPage) body.markdown = this.plugPage.template.replace(/\{\{entity:([^}]*)\}\}/g, (_, k: string) => s(`entity_${k}`));
     }
     if (this.type === "link") body.link = { url: s("url"), description: s("description") };
-    if (this.type === "floorplan") {
-      // With an open draft the change goes into the draft: start from its plan, not the published one.
-      const draft = this.doc ? await api<DraftInfo>("GET", `/projects/${this.project}/documents/${this.doc.id}/draft`).catch(() => undefined) : undefined;
-      const base = draft ? JSON.parse(draft.markdown || "{}") : this.doc?.content ?? {};
-      body.floorplan = { ...base, description: s("description") };
-    }
     if (this.type === "whiteboard" && !this.doc) body.whiteboard = { elements: [] };
     if (this.type === "calendar" && !this.doc) body.calendar = { view: "month" };
     if (this.type === "app" && !this.doc) {
@@ -233,8 +227,8 @@ export class PhxDocForm extends LitElement {
           </select>
           ${(this.plugEntities[k] ?? []).length ? "" : html`<span class="hint">${t("doc.plugin_none", { kind: (this.plugKindNames[k] ?? k) })}</span>`}</label>`)}` : ""}
 
-      ${this.type === "board" || this.type === "floorplan" ? html`
-        <label class="field">${t(this.type === "board" ? "board.description" : "plan.description")}<textarea name="description" .value=${c.description ?? ""}></textarea></label>` : ""}
+      ${this.type === "board" ? html`
+        <label class="field">${t("board.description")}<textarea name="description" .value=${c.description ?? ""}></textarea></label>` : ""}
       ${this.type === "link" ? html`
         <label class="field">${t("link.url")}<input name="url" type="url" .value=${c.url ?? ""} required placeholder="https://" /></label>
         <label class="field">${t("link.description")}<textarea name="description" .value=${c.description ?? ""}></textarea></label>` : ""}

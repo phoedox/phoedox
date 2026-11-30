@@ -15,7 +15,6 @@ import { pluginBlocks } from "../plugin-blocks";
 import { contentLocale, currentProject, docsVersion, favorites, navigate, setWideReading, wideReading } from "../state";
 import "./request-block";
 import "./board";
-import "./floorplan";
 import "./calendar";
 import { recordView } from "../recent";
 import { blockStyles } from "./blocks";
@@ -55,7 +54,7 @@ export const prose = `
 
 /** Documents that always use the whole width (boards, plans, plugin types that ask for it). */
 function fullWidth(d: Doc): boolean {
-  return ["board", "floorplan", "whiteboard", "app", "calendar"].includes(d.type) || !!pluginDocType(d.type)?.wide;
+  return ["board", "whiteboard", "app", "calendar"].includes(d.type) || !!pluginDocType(d.type)?.wide;
 }
 
 export class PhxDocView extends SignalWatcher(LitElement) {
@@ -165,7 +164,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
     const doc = await api<Doc>("GET", `/projects/${this.project}/documents/${this.docSlug}${this.lang ? `?lang=${this.lang}` : ""}`).catch(() => undefined);
     if (doc) {
       // A draft may have been opened, published or discarded meanwhile.
-      this.draft = !this.kiosk && (doc.type === "markdown" || doc.type === "floorplan" || doc.type === "adr" || !!pluginDocType(doc.type)?.drafts) && ["editor", "owner"].includes(doc.role ?? currentProject.get()?.role ?? "")
+      this.draft = !this.kiosk && (doc.type === "markdown" || doc.type === "adr" || !!pluginDocType(doc.type)?.drafts) && ["editor", "owner"].includes(doc.role ?? currentProject.get()?.role ?? "")
         ? await api<DraftInfo>("GET", `/projects/${this.project}/documents/${doc.id}/draft`).catch(() => undefined)
         : undefined;
       this.doc = doc;
@@ -216,7 +215,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
         }
         this.draft = undefined;
         this.showDiff = false;
-        if (!this.kiosk && (doc.type === "markdown" || doc.type === "floorplan") && ["editor", "owner"].includes(doc.role ?? currentProject.get()?.role ?? "")) {
+        if (!this.kiosk && (doc.type === "markdown" || !!pluginDocType(doc.type)?.drafts) && ["editor", "owner"].includes(doc.role ?? currentProject.get()?.role ?? "")) {
           this.draft = await api<DraftInfo>("GET", `/projects/${this.project}/documents/${doc.id}/draft`).catch(() => undefined);
         }
         const queue = doc.type === "adr" && !this.kiosk && this.queueMode() ? await this.loadQueue() : undefined;
@@ -471,7 +470,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
   private draftNotice(d: Doc) {
     const dr = this.draft;
     // Drafts belong to the main language; floor plans show their own note.
-    if (!dr || d.translation || d.type === "floorplan" || pluginDocType(d.type)) return "";
+    if (!dr || d.translation || pluginDocType(d.type)) return "";
     const names = dr.participants.map((p) => (p.ai ? t("draft.ai_participant", { name: p.name }) : p.name)).join(", ");
     const code = dr.code ? html`<br>${icon("GitPullRequest", 14)} ${dr.code.pr
       ? html`<a href=${dr.code.url ?? "#"} target="_blank" rel="noopener external">${dr.code.repo}#${dr.code.pr}</a>`
@@ -501,8 +500,6 @@ export class PhxDocView extends SignalWatcher(LitElement) {
     const c = d.content ?? {};
     if (d.type === "board") return html`${c.description ? html`<div class="prose">${unsafeHTML(renderMarkdown(c.description, this.project, d.id))}</div>` : ""}
       <phx-board .project=${this.project} .doc=${d} @changed=${() => this.reload()}></phx-board>`;
-    if (d.type === "floorplan") return html`${c.description ? html`<div class="prose">${unsafeHTML(renderMarkdown(c.description, this.project, d.id))}</div>` : ""}
-      <phx-floorplan .project=${this.project} .doc=${d} .draft=${this.draft} ?canEdit=${["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")} @changed=${() => this.reload()}></phx-floorplan>`;
     if (d.type === "whiteboard") {
       // The editor (with Rough.js) loads only when a whiteboard is opened.
       void import("./whiteboard");
@@ -523,7 +520,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
       ${c.description ? html`<div class="prose">${unsafeHTML(renderMarkdown(c.description, this.project))}</div>` : ""}`;
     if (isPluginDocType(d.type)) {
       // A plugin's document type (ADR-0087): its element shows and edits it.
-      return html`<phx-plugin-doc .project=${this.project} .doc=${d} .draft=${this.draft} @changed=${() => this.reload()} ?editable=${!this.kiosk && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")} data-types=${pluginDocTypes.get().size}></phx-plugin-doc>`;
+      return html`${typeof c.description === "string" && c.description ? html`<div class="prose">${unsafeHTML(renderMarkdown(c.description, this.project, d.id))}</div>` : ""}<phx-plugin-doc .project=${this.project} .doc=${d} .draft=${this.draft} @changed=${() => this.reload()} ?editable=${!this.kiosk && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")} data-types=${pluginDocTypes.get().size}></phx-plugin-doc>`;
     }
     const part = (key: "adr.context" | "adr.decision" | "adr.consequences" | "adr.alternatives", md: string) =>
       md ? html`<section><h2>${t(key)}</h2><div class="prose">${unsafeHTML(renderMarkdown(md, this.project))}</div></section>` : "";
@@ -700,7 +697,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
           <a class="btn ghost icon" href="/print/${this.project}?doc=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title=${t("print.page")} aria-label=${t("print.page")}>${icon("FileDown", 15)}</a>
           ${canEdit ? html`<button class="ghost" @click=${() => this.renderRoot.querySelector<PhxDocShare>("phx-doc-share")!.open()}>${icon("Share2", 14)} ${t("share.button")}</button>
           ${this.translateButton(d)}
-          ${this.draft && d.type !== "floorplan" ? "" : html`<a class="btn ghost" href="/p/${this.project}/d/${d.id}/edit">${icon("Pencil", 14)} ${t("doc.edit")}</a>`}
+          ${this.draft && !pluginDocType(d.type) ? "" : html`<a class="btn ghost" href="/p/${this.project}/d/${d.id}/edit">${icon("Pencil", 14)} ${t("doc.edit")}</a>`}
           ${this.confirming
             ? html`<span class="muted">${t("doc.delete_confirm")}</span><button class="danger" @click=${this.deleteDoc}>${t("doc.delete")}</button><button class="ghost" @click=${() => (this.confirming = false)}>${t("doc.cancel")}</button>`
             : html`<button class="danger" @click=${() => (this.confirming = true)}>${icon("Trash2", 14)} ${t("doc.delete")}</button>`}` : ""}

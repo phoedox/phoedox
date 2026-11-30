@@ -1,3 +1,4 @@
+import { isPluginDocType } from "../plugin-docs";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, type Doc } from "../api";
 import { diffLines, fold, type Hunk } from "../diff";
@@ -14,8 +15,11 @@ function textOf(type: Doc["type"], v: VersionInfo): string[] {
   const c = v.content ?? {};
   const lines = [`${t("history.title_label")}: ${v.title}`, ""];
   if (type === "markdown") lines.push(...String(c.markdown ?? "").split("\n"));
-  if (type === "floorplan") lines.push(...String(c.description ?? "").split("\n"), "", ...(c.rooms ?? []).map((r: any) => `▢ ${r.name}${r.entity ? ` (@${r.entity})` : ""}`),
-    ...(c.devices ?? []).map((d: any) => `• @${d.entity} ${Math.round(d.x)},${Math.round(d.y)}`));
+  // Documents of plugins (a floor plan …): the description, then the content as indented JSON.
+  if (isPluginDocType(type)) {
+    const { description, ...rest } = c as Record<string, unknown>;
+    lines.push(...String(description ?? "").split("\n"), "", ...JSON.stringify(rest, null, 1).split("\n"));
+  }
   if (type === "whiteboard") lines.push(...(c.elements ?? []).filter((e: any) => e.text || e.entity || e.url).map((e: any) => `${e.type}: ${e.text ?? e.preview?.title ?? e.url ?? "@" + e.entity}`),
     ...(c.comments ?? []).map((n: any) => `💬 ${n.name ?? ""}: ${n.text ?? "✎"}${n.resolved ? " ✓" : ""}`));
   if (type === "board") lines.push(...String(c.description ?? "").split("\n"), "", ...(c.columns ?? []).map((col: any) => `- ${col.name}${col.done ? " ✓" : ""}`));
