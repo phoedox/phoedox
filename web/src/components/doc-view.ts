@@ -165,7 +165,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
     const doc = await api<Doc>("GET", `/projects/${this.project}/documents/${this.docSlug}${this.lang ? `?lang=${this.lang}` : ""}`).catch(() => undefined);
     if (doc) {
       // A draft may have been opened, published or discarded meanwhile.
-      this.draft = !this.kiosk && (doc.type === "markdown" || doc.type === "floorplan" || doc.type === "adr") && ["editor", "owner"].includes(doc.role ?? currentProject.get()?.role ?? "")
+      this.draft = !this.kiosk && (doc.type === "markdown" || doc.type === "floorplan" || doc.type === "adr" || !!pluginDocType(doc.type)?.drafts) && ["editor", "owner"].includes(doc.role ?? currentProject.get()?.role ?? "")
         ? await api<DraftInfo>("GET", `/projects/${this.project}/documents/${doc.id}/draft`).catch(() => undefined)
         : undefined;
       this.doc = doc;
@@ -471,7 +471,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
   private draftNotice(d: Doc) {
     const dr = this.draft;
     // Drafts belong to the main language; floor plans show their own note.
-    if (!dr || d.translation || d.type === "floorplan") return "";
+    if (!dr || d.translation || d.type === "floorplan" || pluginDocType(d.type)) return "";
     const names = dr.participants.map((p) => (p.ai ? t("draft.ai_participant", { name: p.name }) : p.name)).join(", ");
     const code = dr.code ? html`<br>${icon("GitPullRequest", 14)} ${dr.code.pr
       ? html`<a href=${dr.code.url ?? "#"} target="_blank" rel="noopener external">${dr.code.repo}#${dr.code.pr}</a>`
@@ -523,7 +523,7 @@ export class PhxDocView extends SignalWatcher(LitElement) {
       ${c.description ? html`<div class="prose">${unsafeHTML(renderMarkdown(c.description, this.project))}</div>` : ""}`;
     if (isPluginDocType(d.type)) {
       // A plugin's document type (ADR-0087): its element shows and edits it.
-      return html`<phx-plugin-doc .project=${this.project} .doc=${d} ?editable=${!this.kiosk && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")} data-types=${pluginDocTypes.get().size}></phx-plugin-doc>`;
+      return html`<phx-plugin-doc .project=${this.project} .doc=${d} .draft=${this.draft} @changed=${() => this.reload()} ?editable=${!this.kiosk && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")} data-types=${pluginDocTypes.get().size}></phx-plugin-doc>`;
     }
     const part = (key: "adr.context" | "adr.decision" | "adr.consequences" | "adr.alternatives", md: string) =>
       md ? html`<section><h2>${t(key)}</h2><div class="prose">${unsafeHTML(renderMarkdown(md, this.project))}</div></section>` : "";

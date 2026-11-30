@@ -6134,4 +6134,7 @@ export const en: Record<keyof typeof de, string> = {
   "validation.handoff_ai_start": "Choose off, suggestion, directly or like the AI write mode.",
   "validation.run_model": "The project has no model \"{model}\".",
   "plugindoc.moved_kept": "The document is kept as it is and shows again once the plugin is active.",
+  "plugindoc.edit": "Edit",
+  "plugindoc.published": "Published",
+  "plugindoc.discard_confirm": "Discard the draft for everyone? The published version stays.",
 };

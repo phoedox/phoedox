@@ -15,6 +15,8 @@ import { locale } from "./i18n";
 import { currentProject, navigate } from "./state";
 import { CLIP_PREFIX } from "./whiteboard";
 import { blockState } from "./blocks/util";
+import { fileURL, uploadFile } from "./files";
+import { attrLabel, findKind, formatValue, groupColor, kindName, loadModel, relLabel, type Attr } from "./model";
 
 /**
  * Loads the frontend modules of a project's plugins and gives them the SDK
@@ -58,6 +60,11 @@ function makeSdk(pluginId: string) {
   return {
     graph: {
       get: async (id: string) => (await api<{ entity: Entity }>("GET", `/projects/${project()}/entities/${encodeURIComponent(id)}`)).entity,
+      // All entries and edges of the project, with the reader's rights.
+      all: () => api<{ entities: Entity[]; edges: unknown[] }>("GET", `/projects/${project()}/graph`),
+      // A new entry with the user's rights (AI and approval rules apply): the entry, or null for a suggestion.
+      create: async (kind: string, name: string, attrs?: Record<string, unknown>) =>
+        (await api<{ applied: boolean; entity?: Entity }>("POST", `/projects/${project()}/entities`, { kind, name, attrs })).entity ?? null,
       watch(id: string, cb: (e: Entity) => void) {
         let stopped = false;
         const tick = async () => {
@@ -78,6 +85,26 @@ function makeSdk(pluginId: string) {
       // content: further fields of the documents API (markdown, adr …); type and title win.
       create: async (type: string, title?: string, content?: Record<string, unknown>) =>
         (await api<{ document: { id: string; slug: string } }>("POST", `/projects/${project()}/documents`, { ...(content ?? {}), type, title: title ?? "" })).document,
+      // With the reader's rights; list has no content, get has it.
+      list: async (type?: string) => (await api<unknown[]>("GET", `/projects/${project()}/documents${type ? `?type=${encodeURIComponent(type)}` : ""}`)) ?? [],
+      get: (ref: string) => api<unknown>("GET", `/projects/${project()}/documents/${encodeURIComponent(ref)}`),
+    },
+    // Project files with the reader's rights (ADR-0087: floor plan backgrounds, photos …).
+    files: {
+      upload: (file: File, attach?: { doc?: string; entity?: string }) =>
+        uploadFile(project(), file, { document: attach?.doc, entity: attach?.entity }),
+      url: (id: string, name = "file") => fileURL({ id: String(id), name: String(name) }),
+      // The first page of a PDF as a PNG file (e.g. a plan as background); images come back as they are.
+      pageImage: (id: string) => api<unknown>("POST", `/projects/${project()}/files/${encodeURIComponent(id)}/plan-image`),
+    },
+    // The project's data model with the app's own names (kinds, fields, relations).
+    model: {
+      get: () => loadModel(project()),
+      kindName: (kind: string) => loadModel(project()).then((m) => kindName(findKind(m, kind), kind)),
+      relLabel: (rel: string) => relLabel(rel),
+      attrLabel: (attr: Attr) => attrLabel(attr),
+      formatValue: (attr: Attr | undefined, v: unknown) => formatValue(attr, v),
+      groupColor: (group: string) => groupColor[group] ?? "var(--muted)",
     },
     // Read-only helpers with the reader's rights (plugin blocks, ADR-0086).
     tasks: {
