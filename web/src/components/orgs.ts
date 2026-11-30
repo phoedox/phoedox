@@ -15,6 +15,7 @@ import "./audit-log";
 import "./org-roles";
 import { toast } from "./toasts";
 import "./org-domain";
+import "./org-instructions";
 
 const fail = (e: unknown) => toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
 
@@ -237,6 +238,9 @@ export class PhxOrg extends SignalWatcher(LitElement) {
         <phx-app-policy scope="org" .org=${this.slug}></phx-app-policy>
         <h2 id="store">${icon("Store", 16)} ${t("store.org_title")}</h2>
         <phx-org-store .org=${this.slug} .groups=${o.groups}></phx-org-store>` : ""}
+
+      <h2 id="ai-instructions">${icon("ShieldCheck", 16)} ${t("orginst.title")}</h2>
+      <phx-org-instructions .org=${this.slug}></phx-org-instructions>
 
       <phx-org-providers .org=${this.slug} ?admin=${admin} .projects=${this.orgProjects}></phx-org-providers>
 

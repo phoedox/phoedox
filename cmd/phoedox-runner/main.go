@@ -1,8 +1,8 @@
 // Command phoedox-runner runs the tools of coding agents that Phoedox runs
 // for a hand-off (ADR-0094). It connects outbound to the instance with the
 // project's runner token, works in throw-away folders and never sees AI
-// keys or repository tokens. Run it in a container or VM: with
-// --allow-commands the agent may run shell commands (tests, builds).
+// keys or repository tokens. Run it in a container or VM: the agent may
+// run shell commands there (tests, builds) unless --no-commands is set.
 package main
 
 import (
@@ -32,7 +32,7 @@ func env(k, def string) string {
 func main() {
 	url := flag.String("url", env("PHOEDOX_URL", ""), "address of the Phoedox instance (PHOEDOX_URL)")
 	work := flag.String("work", env("PHOEDOX_RUNNER_WORK", filepath.Join(os.TempDir(), "phoedox-runner")), "folder for the runs' workspaces")
-	commands := flag.Bool("allow-commands", env("PHOEDOX_RUNNER_COMMANDS", "") == "true", "let the agent run shell commands in the workspace (PHOEDOX_RUNNER_COMMANDS=true)")
+	noCommands := flag.Bool("no-commands", env("PHOEDOX_RUNNER_COMMANDS", "true") == "false", "do not let the agent run shell commands in the workspace (PHOEDOX_RUNNER_COMMANDS=false)")
 	timeout := flag.Duration("command-timeout", 5*time.Minute, "time limit of one command")
 	version := flag.Bool("version", false, "print the version")
 	flag.Parse()
@@ -51,8 +51,8 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	c := &runner.Client{URL: *url, Token: token, WorkDir: *work, Commands: *commands, Timeout: *timeout, Version: Version}
-	slog.Info("phoedox-runner started", "url", *url, "work", *work, "commands", *commands, "version", Version)
+	c := &runner.Client{URL: *url, Token: token, WorkDir: *work, Commands: !*noCommands, Timeout: *timeout, Version: Version}
+	slog.Info("phoedox-runner started", "url", *url, "work", *work, "commands", !*noCommands, "version", Version)
 	if err := c.Run(ctx); err != nil && ctx.Err() == nil {
 		slog.Error("runner stopped", "err", err)
 		os.Exit(1)

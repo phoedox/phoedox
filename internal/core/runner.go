@@ -337,18 +337,19 @@ func (s *Service) onlineRunner(ctx context.Context, projectID string) (store.Run
 }
 
 // startRun begins a run of the coding agent for a hand-off.
-func (s *Service) startRun(ctx context.Context, a Actor, p store.Project, h store.Handoff, sv HandoffSettingsV, pkg HandoffPackage, notes string) (store.Run, error) {
+func (s *Service) startRun(ctx context.Context, a Actor, p store.Project, h store.Handoff, sv HandoffSettingsV, pkg HandoffPackage, notes, model string) (store.Run, error) {
 	runner, err := s.onlineRunner(ctx, p.ID)
 	if err != nil {
 		return store.Run{}, err
 	}
-	if _, _, err := s.bgModel(ctx, p); errors.Is(err, ErrNoBackgroundAI) {
+	m, _, err := s.runModel(ctx, p, model)
+	if errors.Is(err, ErrNoBackgroundAI) {
 		return store.Run{}, invalid("validation.plugin_ai_unavailable", nil, "the project has no AI for background jobs (instance AI, organization setting or monthly budget)")
 	} else if err != nil {
 		return store.Run{}, err
 	}
 	run := store.Run{ID: newID(), ProjectID: p.ID, HandoffID: h.ID, RunnerID: runner.ID, Status: "queued", MaxSteps: max(sv.RunMaxSteps, 1),
-		BudgetMicros: int64(sv.RunBudgetCents) * 10000, CreatedBy: a.User.ID, CreatedAt: store.Now()}
+		BudgetMicros: int64(s.runBudget(ctx, p, sv.RunBudgetCents)) * 10000, Model: m.Ref, CreatedBy: a.User.ID, CreatedAt: store.Now()}
 	if err := s.DB.SaveRun(ctx, run); err != nil {
 		return run, err
 	}
@@ -367,6 +368,22 @@ func (s *Service) startRun(ctx context.Context, a Actor, p store.Project, h stor
 		s.runAgent(bg, a, p, h, runner, run, pkg, notes)
 	}()
 	return run, nil
+}
+
+// runModel is the model of a run: one of the project's models by its ref
+// ("provider/model"), or the project's default model.
+func (s *Service) runModel(ctx context.Context, p store.Project, ref string) (ChatModel, ai.Provider, error) {
+	m, client, err := s.bgModel(ctx, p)
+	if err != nil || ref == "" || ref == m.Ref {
+		return m, client, err
+	}
+	for _, x := range s.projectModels(ctx, p) {
+		if x.Ref == ref {
+			c, err := s.aiClient(x.source)
+			return x, c, err
+		}
+	}
+	return m, nil, invalid("validation.run_model", map[string]any{"model": ref}, "the project has no model %q", ref)
 }
 
 // runTools are the coding agent's tools (all but finish run on the runner).
@@ -431,12 +448,12 @@ func (s *Service) runAgent(ctx context.Context, a Actor, p store.Project, h stor
 	save()
 
 	// 2. The loop.
-	m, client, err := s.bgModel(ctx, p)
+	m, client, err := s.runModel(ctx, p, run.Model)
 	if err != nil {
 		finish("failed", err.Error())
 		return
 	}
-	run.Model = m.Model
+	run.Model = m.Ref
 	in, _ := s.bindingInstructions(ctx, p)
 	system := []string{resources.Prompt("runner-system")}
 	if len(in.Pages) > 0 {

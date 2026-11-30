@@ -120,3 +120,39 @@ func (a *api) cancelRun(w http.ResponseWriter, r *http.Request) {
 	err := a.core.CancelRun(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "id"))
 	respond(w, map[string]bool{"ok": true}, err)
 }
+
+// Organization defaults (ADR-0094): own binding text and run budget.
+
+func (a *api) orgInstructions(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.OrgAIInstructions(r.Context(), actorOf(r), chi.URLParam(r, "o"))
+	respond(w, v, err)
+}
+
+func (a *api) setOrgInstructions(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Text string `json:"text"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	v, err := a.core.SetOrgAIInstructions(r.Context(), actorOf(r), chi.URLParam(r, "o"), in.Text)
+	respond(w, v, err)
+}
+
+func (a *api) orgRunDefaults(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.OrgRunDefaults(r.Context(), actorOf(r), chi.URLParam(r, "o"))
+	respond(w, v, err)
+}
+
+func (a *api) setOrgRunDefaults(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		BudgetCents int `json:"budgetCents"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	v, err := a.core.SetOrgRunDefaults(r.Context(), actorOf(r), chi.URLParam(r, "o"), in.BudgetCents)
+	respond(w, v, err)
+}

@@ -220,7 +220,7 @@ func (w *Workspace) Do(ctx context.Context, tool string, input json.RawMessage) 
 		out = "deleted"
 	case "run_command":
 		if !w.Commands {
-			return "commands are not allowed on this runner (start it with --allow-commands)", false
+			return "commands are switched off on this runner (it was started with --no-commands)", false
 		}
 		return w.command(ctx, in.Command)
 	default:

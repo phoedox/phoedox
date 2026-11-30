@@ -186,7 +186,7 @@ settings under **Code**, choose how:
   issue for the coding agent of your CI (Claude Code action, Copilot coding agent,
   Gitea Actions).
 - **Through Phoedox:** Phoedox runs the coding agent itself with the project's AI.
-  Its file tools, and commands if you allow them, run on **phoedox-runner**. The runner
+  Its file tools and commands run on **phoedox-runner**. The runner
   is a small program you start in a container or VM. It connects outbound to Phoedox,
   works in a throw-away copy of the branch and never sees AI keys or the repository
   token. Phoedox commits the result to the hand-off branch and opens a pull request.
@@ -201,14 +201,13 @@ docker run -d --name phoedox-runner \
   ghcr.io/phoedox/phoedox-runner:main
 ```
 
-To let the agent run tests and builds:
+The agent may run commands (tests, builds) in the workspace. Switch that off with
+`PHOEDOX_RUNNER_COMMANDS=false` (or `--no-commands`). For the repository's toolchain,
+build your own image `FROM ghcr.io/phoedox/phoedox-runner:main`.
 
-- set `PHOEDOX_RUNNER_COMMANDS=true` (or `--allow-commands`);
-- build your own image `FROM ghcr.io/phoedox/phoedox-runner:main` with the
-  repository's toolchain.
-
-Each run is limited by a budget and a number of steps (project settings). The project's
-background AI budget applies too. Runs live in the Phoedox process, so a restart ends
+Each run is limited by a budget and a number of steps. The budget's default is set per
+instance (Administration → AI) and per organization; projects can set their own. The
+project's background AI budget applies too. Runs live in the Phoedox process, so a restart ends
 the running ones.
 
 ## Repositories

@@ -11,7 +11,7 @@ import type { AIProvider } from "./ai-providers";
 import { toast } from "./toasts";
 
 interface AIChat { enabled: boolean; configured: boolean; defaultModel: string; orgBudget: number; userBudget: number; instanceCap: number; usedCents: number; chargedCents?: number; pricesHiddenPersonal?: boolean }
-interface Settings { aiChat: AIChat; aiEnabled: boolean; quotaProjectMb: number; vulnCheck: boolean; pluginBeta: boolean; signup: boolean; publicProjects: boolean; vault: { kind: string; url: string; connected: boolean }; tools?: Record<string, boolean> }
+interface Settings { runBudgetCents: number; aiChat: AIChat; aiEnabled: boolean; quotaProjectMb: number; vulnCheck: boolean; pluginBeta: boolean; signup: boolean; publicProjects: boolean; vault: { kind: string; url: string; connected: boolean }; tools?: Record<string, boolean> }
 
 /** Instance settings for system admins, one section per page of the
  * administration (ADR-0070): sign-up, ai, storage, security, plugins. */
@@ -112,6 +112,8 @@ export class PhxAdminSettings extends SignalWatcher(LitElement) {
       case "ai":
         return html`${pageHead(t("sx.admin.ai"), t("sx.admin.ai_text"))}
           ${scard(t("sx.admin.ai_access"), "", srow(t("admin.ai"), t("admin.ai_hint"), sswitch(s.aiEnabled, t("admin.ai"), (on) => this.set({ aiEnabled: on }))))}
+          ${scard(t("admin.run_title"), "", srow(t("run.budget"), t("admin.run_budget_hint"), html`<form class="row" style="flex-wrap:nowrap" @submit=${(e: SubmitEvent) => { e.preventDefault(); this.set({ runBudgetCents: Math.round(Number(new FormData(e.target as HTMLFormElement).get("budget") || 0) * 100) }); }}>
+              <input name="budget" type="number" min="0.01" max="1000" step="0.01" .value=${((s.runBudgetCents ?? 500) / 100).toFixed(2)} style="width:120px" aria-label=${t("run.budget")}> US$ <button class="ghost" type="submit">${t("doc.save")}</button></form>`))}
           ${s.aiChat ? this.aiChat(s.aiChat) : ""}`;
       case "storage":
         return html`${pageHead(t("sx.admin.storage"), "")}

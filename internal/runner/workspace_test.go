@@ -90,7 +90,7 @@ func TestWorkspace(t *testing.T) {
 	if _, ok := ws.Do(ctx, "delete_file", in(map[string]any{"path": "old.txt"})); !ok {
 		t.Fatal("delete")
 	}
-	if out, ok := ws.Do(ctx, "run_command", in(map[string]any{"command": "echo hi"})); ok || !strings.Contains(out, "not allowed") {
+	if out, ok := ws.Do(ctx, "run_command", in(map[string]any{"command": "echo hi"})); ok || !strings.Contains(out, "switched off") {
 		t.Fatalf("command without permission: %q", out)
 	}
 	ch, err := ws.Changes()

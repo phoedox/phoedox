@@ -87,6 +87,9 @@ type HandoffInput struct {
 	// Mode: ci (an issue for the customer's CI) or phoedox (Phoedox runs the
 	// coding agent on a runner); default from the project's settings.
 	Mode string `json:"mode,omitempty"`
+	// Model of the coding agent ("provider/model" of the project's models);
+	// default the project's default model (mode phoedox).
+	Model string `json:"model,omitempty"`
 }
 
 // HandoffResult is a hand-off (or, for a dry run, only its package) and
@@ -97,14 +100,24 @@ type HandoffResult struct {
 	Updated bool            `json:"updated,omitempty"`
 	Earlier []store.Handoff `json:"earlier"`
 	// Run is the run of the coding agent (mode phoedox).
-	Run      *store.Run       `json:"run,omitempty"`
-	Settings HandoffSettingsV `json:"settings"`
+	Run *store.Run `json:"run,omitempty"`
+	// Suggestion: an AI client's request to start, waiting for a person.
+	Suggestion *store.Suggestion `json:"suggestion,omitempty"`
+	Settings   HandoffSettingsV  `json:"settings"`
 }
 
 // HandoffSettingsV are the settings as clients see them.
 type HandoffSettingsV struct {
 	store.HandoffSettings
 	Repos []store.CodeRepo `json:"repos"`
+	// RunBudget is the budget a run gets (the project's, else the
+	// organization's, else the instance's); InheritedBudget what it would
+	// be without the project's own.
+	RunBudget       int `json:"runBudget"`
+	InheritedBudget int `json:"inheritedBudget"`
+	// Models are the project's AI models for runs (default first).
+	Models       []ChatModel `json:"models,omitempty"`
+	DefaultModel string      `json:"defaultModel,omitempty"`
 }
 
 // HandoffSettingsInput changes a project's hand-off settings.
@@ -118,8 +131,11 @@ type HandoffSettingsInput struct {
 	Board     string   `json:"board"`
 	Column    string   `json:"column"`
 	// Limits of each run through Phoedox; 0 keeps the current value.
-	RunBudgetCents int `json:"runBudgetCents,omitempty"`
-	RunMaxSteps    int `json:"runMaxSteps,omitempty"`
+	// RunBudgetCents: nil keeps the current value, 0 inherits the default.
+	RunBudgetCents *int `json:"runBudgetCents,omitempty"`
+	// AIStart: off, suggest, direct or auto; "" keeps the current value.
+	AIStart     string `json:"aiStart,omitempty"`
+	RunMaxSteps int    `json:"runMaxSteps,omitempty"`
 }
 
 // HandoffSettings returns a project's hand-off settings (editors).
@@ -140,7 +156,10 @@ func (s *Service) handoffSettings(ctx context.Context, p store.Project) (Handoff
 	if err != nil {
 		return HandoffSettingsV{}, err
 	}
-	return HandoffSettingsV{HandoffSettings: st, Repos: repos}, nil
+	out := HandoffSettingsV{HandoffSettings: st, Repos: repos, RunBudget: s.runBudget(ctx, p, st.RunBudgetCents), InheritedBudget: s.runBudget(ctx, p, 0)}
+	out.Models = s.projectModels(ctx, p)
+	out.DefaultModel = s.defaultModel(ctx, p, out.Models)
+	return out, nil
 }
 
 var loginRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.\[\]-]{0,62}$`)
@@ -166,12 +185,22 @@ func (s *Service) SaveHandoffSettings(ctx context.Context, a Actor, ref string, 
 		return HandoffSettingsV{}, err
 	}
 	st := store.HandoffSettings{ProjectID: p.ID, Mode: in.Mode, Base: strings.TrimSpace(in.Base), Mention: strings.TrimSpace(in.Mention), Column: strings.TrimSpace(in.Column),
-		RunBudgetCents: cur.RunBudgetCents, RunMaxSteps: cur.RunMaxSteps}
-	if in.RunBudgetCents != 0 {
-		if in.RunBudgetCents < 1 || in.RunBudgetCents > 100000 {
-			return HandoffSettingsV{}, invalid("validation.run_budget", nil, "the budget per run must be between 0.01 and 1000")
+		RunBudgetCents: cur.RunBudgetCents, RunMaxSteps: cur.RunMaxSteps, AIStart: cur.AIStart}
+	if in.RunBudgetCents != nil {
+		if err := checkBudget(*in.RunBudgetCents); err != nil {
+			return HandoffSettingsV{}, err
 		}
-		st.RunBudgetCents = in.RunBudgetCents
+		st.RunBudgetCents = *in.RunBudgetCents
+	}
+	switch in.AIStart {
+	case "":
+	case AIStartOff, AIStartSuggest, AIStartDirect, AIStartAuto:
+		st.AIStart = in.AIStart
+	default:
+		return HandoffSettingsV{}, invalid("validation.handoff_ai_start", nil, "aiStart must be off, suggest, direct or auto")
+	}
+	if st.AIStart == "" {
+		st.AIStart = AIStartOff
 	}
 	if in.RunMaxSteps != 0 {
 		if in.RunMaxSteps < 5 || in.RunMaxSteps > 500 {
@@ -226,7 +255,7 @@ func (s *Service) SaveHandoffSettings(ctx context.Context, a Actor, ref string, 
 		return HandoffSettingsV{}, err
 	}
 	s.event(ctx, a, "handoff.settings", p.ID, map[string]any{"mode": st.Mode, "repo": st.RepoID, "labels": st.Labels, "assignees": st.Assignees, "board": st.BoardID,
-		"runBudgetCents": st.RunBudgetCents, "runMaxSteps": st.RunMaxSteps})
+		"runBudgetCents": st.RunBudgetCents, "runMaxSteps": st.RunMaxSteps, "aiStart": st.AIStart})
 	return s.handoffSettings(ctx, p)
 }
 
@@ -482,8 +511,24 @@ func (s *Service) CreateHandoff(ctx context.Context, a Actor, ref string, in Han
 	if err != nil {
 		return HandoffResult{}, err
 	}
-	if !in.DryRun && (a.Via == "mcp" || a.Plugin != "") {
-		return HandoffResult{}, invalid("validation.handoff_people", nil, "AI clients only prepare a hand-off (dry run); a person starts it in Phoedox")
+	if !in.DryRun && a.Plugin != "" {
+		return HandoffResult{}, invalid("validation.handoff_people", nil, "plugins only prepare a hand-off (dry run); a person starts it in Phoedox")
+	}
+	if !in.DryRun && a.Via == "mcp" {
+		// AI clients start hand-offs only where the project allows it.
+		st, err := s.DB.GetHandoffSettings(ctx, p.ID)
+		if err != nil {
+			return HandoffResult{}, err
+		}
+		switch s.aiMayStart(ctx, a, p, st.AIStart) {
+		case AIStartDirect:
+		case AIStartSuggest:
+			in2 := in
+			sug, _, err := s.forceSuggest(ctx, a, p, "handoff.create", "Hand-off „"+in.Entity+"“", opPayload{Project: p.ID, Handoff: &in2})
+			return HandoffResult{Suggestion: sug}, err
+		default:
+			return HandoffResult{}, invalid("validation.handoff_people", nil, "AI clients only prepare a hand-off (dry run); a person starts it in Phoedox")
+		}
 	}
 	e, err := s.DB.GetEntity(ctx, p.ID, strings.TrimSpace(in.Entity))
 	if err != nil {
@@ -642,7 +687,7 @@ func (s *Service) CreateHandoff(ctx context.Context, a Actor, ref string, in Han
 	}
 	res.Handoff = &saved
 	if mode == HandoffPhoedox {
-		run, err := s.startRun(ctx, a, p, saved, sv, pkg, in.Notes)
+		run, err := s.startRun(ctx, a, p, saved, sv, pkg, in.Notes, in.Model)
 		if err != nil {
 			return res, err
 		}

@@ -2,8 +2,8 @@
 # phoedox-runner (ADR-0094): runs the tools of coding agents that Phoedox
 # runs for a hand-off. Build from the repository root:
 #   docker build -f deploy/runner/Dockerfile .
-# The image has a shell and git so the agent can run commands when the
-# runner is started with --allow-commands (PHOEDOX_RUNNER_COMMANDS=true).
+# The image has a shell, git and make so the agent can run commands (tests,
+# builds); switch them off with PHOEDOX_RUNNER_COMMANDS=false.
 # Add the repository's toolchain (Go, Node, Java …) in an image of your own:
 #   FROM ghcr.io/phoedox/phoedox-runner:main
 #   USER root

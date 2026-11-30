@@ -22,6 +22,8 @@ type opPayload struct {
 	Plugin string          `json:"plugin,omitempty"`
 	Tool   string          `json:"tool,omitempty"`
 	Args   json.RawMessage `json:"args,omitempty"`
+	// handoff.create: an AI client's request to start a hand-off (ADR-0094).
+	Handoff *HandoffInput `json:"handoff,omitempty"`
 }
 
 // maybeSuggest stores a suggestion instead of applying the change when an
@@ -30,6 +32,11 @@ func (s *Service) maybeSuggest(ctx context.Context, a Actor, p store.Project, op
 	if a.Via != "mcp" || (p.AIWriteMode != "suggest" && !s.fourEyes(ctx, p) && s.can(ctx, a, s.projectRole(ctx, a, p), PermAIWrite)) {
 		return nil, false, nil
 	}
+	return s.forceSuggest(ctx, a, p, op, summary, payload)
+}
+
+// forceSuggest stores a suggestion whatever the project's AI write mode.
+func (s *Service) forceSuggest(ctx context.Context, a Actor, p store.Project, op, summary string, payload opPayload) (*store.Suggestion, bool, error) {
 	b, err := json.Marshal(payload)
 	if err != nil {
 		return nil, true, err
@@ -112,6 +119,8 @@ func (s *Service) DecideSuggestion(ctx context.Context, a Actor, id string, acce
 		if out, err = s.PluginTool(ctx, a, p.Slug, op.Plugin, op.Tool, op.Args); err == nil {
 			res = out
 		}
+	case "handoff.create":
+		res, err = s.CreateHandoff(ctx, a, p.Slug, *op.Handoff)
 	case "edge.unlink":
 		err = s.DB.UnlinkEntities(ctx, op.Edge.From, op.Edge.Rel, op.Edge.To)
 	default:

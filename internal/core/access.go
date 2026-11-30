@@ -63,6 +63,8 @@ type InstanceSettings struct {
 	Signup bool `json:"signup"`
 	// PublicProjects lets project owners make projects public (ADR-0100).
 	PublicProjects bool `json:"publicProjects"`
+	// RunBudgetCents is the default budget of a coding agent's run (ADR-0094).
+	RunBudgetCents int `json:"runBudgetCents"`
 	// Vault is the external vault for environment secrets.
 	Vault VaultConfig `json:"vault"`
 	// AIChat holds switch and budgets of the AI chat (ADR-0066).
@@ -79,6 +81,7 @@ type SettingsPatch struct {
 	PluginBeta     *bool        `json:"pluginBeta,omitempty"`
 	Signup         *bool        `json:"signup,omitempty"`
 	PublicProjects *bool        `json:"publicProjects,omitempty"`
+	RunBudgetCents *int         `json:"runBudgetCents,omitempty"`
 	VaultKind      *string      `json:"vaultKind,omitempty"`
 	VaultURL       *string      `json:"vaultUrl,omitempty"`
 	VaultToken     *string      `json:"vaultToken,omitempty"` // write-only
@@ -110,7 +113,7 @@ func (s *Service) settings(ctx context.Context) InstanceSettings {
 	tools := s.Preview.Available()
 	tools["virus_scan"] = s.Scanner != nil
 	vault, _ := s.vaultConfig(ctx)
-	return InstanceSettings{AIEnabled: s.AIEnabled(ctx), QuotaProjectMB: s.instanceQuotaMB(ctx), VulnCheck: s.vulnCheckOn(ctx), PluginBeta: s.pluginChannel(ctx) == "beta", Signup: s.SignupOpen(ctx), PublicProjects: s.publicProjectsOn(ctx), Vault: vault, AIChat: s.aiChatSettings(ctx), Tools: tools}
+	return InstanceSettings{AIEnabled: s.AIEnabled(ctx), QuotaProjectMB: s.instanceQuotaMB(ctx), VulnCheck: s.vulnCheckOn(ctx), PluginBeta: s.pluginChannel(ctx) == "beta", Signup: s.SignupOpen(ctx), PublicProjects: s.publicProjectsOn(ctx), RunBudgetCents: s.instanceRunBudget(ctx), Vault: vault, AIChat: s.aiChatSettings(ctx), Tools: tools}
 }
 
 // Settings returns the instance settings (admins only).
@@ -154,6 +157,17 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, in SettingsPatch)
 	}
 	if in.PublicProjects != nil {
 		if err := s.DB.SetSetting(ctx, settingPublicProjects, strconv.FormatBool(*in.PublicProjects), a.String()); err != nil {
+			return InstanceSettings{}, err
+		}
+	}
+	if in.RunBudgetCents != nil {
+		if *in.RunBudgetCents < 1 {
+			return InstanceSettings{}, invalid("validation.run_budget", nil, "the budget per run must be between 0.01 and 1000")
+		}
+		if err := checkBudget(*in.RunBudgetCents); err != nil {
+			return InstanceSettings{}, err
+		}
+		if err := s.DB.SetSetting(ctx, settingRunBudget, strconv.Itoa(*in.RunBudgetCents), a.String()); err != nil {
 			return InstanceSettings{}, err
 		}
 	}

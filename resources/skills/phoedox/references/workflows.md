@@ -121,13 +121,15 @@ instructions come together in a hand-off (ADR-0094):
    A second hand-off updates the same branch and comments on the issue.
 5. The coding agent of their CI opens a pull request that names the issue
    (`Fixes #12`) or uses the branch; Phoedox links it to the card and follows it
-   until it is merged. You cannot start a hand-off yourself.
+   until it is merged. You may start a hand-off yourself with `start_handoff` only
+   where the project allows it (Project settings → Code: off, as a suggestion, directly,
+   or like the project's AI write mode); otherwise people start it.
 6. Projects set to hand off **through Phoedox** (Project settings → Code) need no CI
    agent: Phoedox runs its own coding agent with the project's AI. Its file tools and
    commands run on the customer's runner (`phoedox-runner`), within a budget and step
    limit per run. Phoedox commits the result to `phoedox/<entry>` and opens the pull
-   request. People start these runs as well. The entry page shows each run's steps,
-   cost and summary.
+   request. These runs start the same way (`start_handoff`, `mode: phoedox`, optional
+   `model`). The entry page shows each run's steps, cost and summary.
 
 When you are the coding agent: read `docs/phoedox/<entry>.md` and `AGENTS.md` first,
 name each requirement's number in a test or the pull request, and never push to the

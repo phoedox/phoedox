@@ -33,7 +33,7 @@ examples:
 | Apps: build, fix errors, data bridge levels, storage, collections, files, devices, assets, screenshots, watching comments | `references/apps.md` |
 | Languages: translations, stale translations, folder names | `references/languages.md` |
 | Monitoring, APIs, maintenance, real devices, plugins, documentation health | `references/operations.md` |
-| Flows across areas: document a network, onboard a server, troubleshoot, move existing docs in, prototype a process and hand it off to Git (`prototype_brief`, `handoff_package`) | `references/workflows.md` |
+| Flows across areas: document a network, onboard a server, troubleshoot, move existing docs in, prototype a process and hand it off to Git (`prototype_brief`, `handoff_package`, `start_handoff`) | `references/workflows.md` |
 
 ## Document types
 

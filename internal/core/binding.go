@@ -53,6 +53,15 @@ func (s *Service) bindingInstructions(ctx context.Context, p store.Project) (Ins
 	}
 	out := Instructions{Pages: []BindingPage{}}
 	var b strings.Builder
+	// The organization's own text (Organization settings) comes first.
+	if text := s.orgInstructionsText(ctx, p.OrgID); text != "" {
+		name := p.OrgName
+		if name == "" {
+			name = p.OrgID
+		}
+		out.Pages = append(out.Pages, BindingPage{Ref: "org", Title: name, Scope: BindingOrg, URL: s.absLink("/orgs/" + p.OrgID)})
+		fmt.Fprintf(&b, "## %s\n\n_(organization)_\n\n%s\n\n", name, text)
+	}
 	for _, bp := range pages {
 		out.Pages = append(out.Pages, BindingPage{Ref: bp.Project + "/" + bp.Slug, Title: bp.Title, Scope: bp.Scope, Version: bp.Version,
 			URL: s.absLink("/p/" + bp.Project + "/d/" + bp.Slug)})

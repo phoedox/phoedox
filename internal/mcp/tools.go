@@ -695,6 +695,14 @@ type handoffIn struct {
 	Repo    string `json:"repo,omitempty" jsonschema:"repository id or owner/name; default from the project's hand-off settings"`
 }
 
+type startHandoffIn struct {
+	Project string `json:"project" jsonschema:"project slug"`
+	Entity  string `json:"entity" jsonschema:"slug of the entry to hand off, usually a process"`
+	Mode    string `json:"mode,omitempty" jsonschema:"ci (issue for the customer's CI) or phoedox (Phoedox runs the coding agent); default from the project's settings"`
+	Notes   string `json:"notes,omitempty" jsonschema:"notes for the coding agent (Markdown)"`
+	Model   string `json:"model,omitempty" jsonschema:"model of the coding agent for mode phoedox (provider/model of the project's models); default the project's default"`
+}
+
 type processBriefIn struct {
 	Project string `json:"project" jsonschema:"project slug"`
 	Entity  string `json:"entity" jsonschema:"slug of the process (or another entry with steps)"`
@@ -835,7 +843,10 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 	tool(s, "request_prototype_approval", "Ask people to approve the current version of a prototype whiteboard: Phoedox creates a proposed decision \"Approve prototype: … (version N)\" with the options Approve and Needs changes; people decide in Phoedox. Asking again for the same version returns the open decision; a new version replaces an open request. Use a note to say what changed since the last round. Where AI changes are suggestions, the request is a suggestion too.", func(ctx context.Context, a core.Actor, in prototypeApprovalIn) (any, error) {
 		return svc.RequestPrototypeApproval(ctx, a, in.Project, core.PrototypeApprovalInput{Document: in.Document, Note: in.Note})
 	})
-	tool(s, "handoff_package", "Prepare a hand-off to Git (ADR-0094) without starting it: the implementation package Phoedox would write for an entry (usually a process) – steps with roles, systems and flows, requirements as acceptance criteria, screens, related pages, AGENTS.md with the binding instructions and the issue text – plus earlier hand-offs of the entry with their issue, pull request and status. Use it to check the package and to tell people what is missing (steps without roles, requirements no step satisfies). A person starts the hand-off in Phoedox (entry page → Hand off to Git); AI clients cannot.", func(ctx context.Context, a core.Actor, in handoffIn) (any, error) {
+	tool(s, "start_handoff", "Start a hand-off to Git (ADR-0094) – only where the project allows AI clients to (Project settings → Code → \"AI clients may start hand-offs\"): off refuses, suggest stores a suggestion people accept, direct starts it, auto follows the project's AI write mode. Check the package with handoff_package first and say what you start. mode phoedox runs Phoedox's coding agent on the project's runner (budget and steps limited); mode ci opens an issue for the customer's CI.", func(ctx context.Context, a core.Actor, in startHandoffIn) (any, error) {
+		return svc.CreateHandoff(ctx, a, in.Project, core.HandoffInput{Entity: in.Entity, Mode: in.Mode, Notes: in.Notes, Model: in.Model})
+	})
+	tool(s, "handoff_package", "Prepare a hand-off to Git (ADR-0094) without starting it: the implementation package Phoedox would write for an entry (usually a process) – steps with roles, systems and flows, requirements as acceptance criteria, screens, related pages, AGENTS.md with the binding instructions and the issue text – plus earlier hand-offs of the entry with their issue, pull request and status. Use it to check the package and to tell people what is missing (steps without roles, requirements no step satisfies). A person starts the hand-off in Phoedox (entry page → Hand off to Git), or you with start_handoff where the project allows it.", func(ctx context.Context, a core.Actor, in handoffIn) (any, error) {
 		return svc.CreateHandoff(ctx, a, in.Project, core.HandoffInput{Entity: in.Entity, Notes: in.Notes, Title: in.Title, Repo: in.Repo, DryRun: true})
 	})
 	tool(s, "get_project", "Overview of a project: settings, documents grouped by category, entity kinds, pending suggestions. Start here. Projects with many documents get only the number of documents per category; list them with list_documents (category) or set documents: full.", func(ctx context.Context, a core.Actor, in getProjectIn) (any, error) {

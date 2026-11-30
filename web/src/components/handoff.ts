@@ -21,6 +21,8 @@ export interface Handoff {
 interface HandoffSettings {
   mode: "ci" | "phoedox" | "both"; repoId?: string; base?: string; labels: string[]; assignees: string[];
   mention?: string; boardId?: string; column?: string; repos: CodeRepo[]; runBudgetCents: number; runMaxSteps: number;
+  aiStart: "off" | "suggest" | "direct" | "auto"; runBudget: number; inheritedBudget: number;
+  models?: { ref: string; label: string; level?: string }[]; defaultModel?: string;
 }
 export interface Run {
   id: string; status: "queued" | "running" | "done" | "failed" | "cancelled"; model?: string; steps: number; maxSteps: number;
@@ -91,7 +93,7 @@ export class PhxHandoff extends LitElement {
   busy = false;
   tab = 0;
   private loaded = "";
-  private form = { repo: "", title: "", notes: "", base: "", mode: "ci" };
+  private form = { repo: "", title: "", notes: "", base: "", mode: "ci", model: "" };
   /** Runs per hand-off, loaded when opened. */
   runs: Record<string, Run[] | undefined> = {};
   private timer?: number;
@@ -113,7 +115,7 @@ export class PhxHandoff extends LitElement {
   }
 
   private async open() {
-    this.form = { repo: this.settings?.repoId ?? this.settings?.repos[0]?.id ?? "", title: "", notes: "", base: this.settings?.base ?? "", mode: this.settings?.mode === "phoedox" ? "phoedox" : "ci" };
+    this.form = { repo: this.settings?.repoId ?? this.settings?.repos[0]?.id ?? "", title: "", notes: "", base: this.settings?.base ?? "", mode: this.settings?.mode === "phoedox" ? "phoedox" : "ci", model: this.settings?.defaultModel ?? "" };
     this.preview = undefined;
     this.tab = 0;
     await this.updateComplete;
@@ -124,7 +126,7 @@ export class PhxHandoff extends LitElement {
   private async run(dryRun: boolean) {
     this.busy = true;
     try {
-      const res = await api<HandoffResult>("POST", `/projects/${this.project}/handoffs`, { entity: this.entity, repo: this.form.repo, title: this.form.title, notes: this.form.notes, base: this.form.base, mode: this.form.mode, dryRun });
+      const res = await api<HandoffResult>("POST", `/projects/${this.project}/handoffs`, { entity: this.entity, repo: this.form.repo, title: this.form.title, notes: this.form.notes, base: this.form.base, mode: this.form.mode, model: this.form.mode === "phoedox" ? this.form.model : "", dryRun });
       if (dryRun) {
         this.preview = res;
       } else {
@@ -221,7 +223,7 @@ export class PhxHandoff extends LitElement {
       <h2 id="ht">${icon("GitBranchPlus", 18)} ${t("handoff.title")}</h2>
       <p class="muted">${t("handoff.intro")}</p>
       ${noRepo ? html`<p class="note">${icon("Info", 14)} ${t("handoff.no_repo")} <a href="/p/${this.project}/settings/code">${t("handoff.settings_link")}</a></p>` : nothing}
-      ${viaPhoedox ? html`<p class="note">${icon("Bot", 14)} ${t("run.intro", { budget: ((s?.runBudgetCents ?? 0) / 100).toFixed(2), steps: s?.runMaxSteps ?? 0 })}</p>` : nothing}
+      ${viaPhoedox ? html`<p class="note">${icon("Bot", 14)} ${t("run.intro", { budget: ((s?.runBudget ?? 0) / 100).toFixed(2), steps: s?.runMaxSteps ?? 0 })}</p>` : nothing}
       <div class="grid">
         ${both ? html`<div class="modes" role="radiogroup" aria-label=${t("handoff.mode")}>
           ${(["ci", "phoedox"] as const).map((m) => html`<label><input type="radio" name="hmode" .checked=${this.form.mode === m} @change=${() => (this.form = { ...this.form, mode: m })}> ${t(`handoff.mode_${m}` as Key)}</label>`)}
@@ -231,6 +233,8 @@ export class PhxHandoff extends LitElement {
             ${(s?.repos ?? []).map((r) => html`<option value=${r.id} ?selected=${r.id === this.form.repo}>${r.owner}/${r.name}</option>`)}
           </select>${repo && !repo.tokenVar ? html`<small class="bad">${t("handoff.no_token")}</small>` : nothing}</label>
         <label class="field">${t("handoff.base")}<input .value=${this.form.base} placeholder=${t("handoff.base_default")} @input=${this.input("base")} spellcheck="false"></label>
+        ${viaPhoedox && s?.models?.length ? html`<label class="field wide">${t("run.model")}
+          <select @change=${this.input("model")}>${s.models.map((m) => html`<option value=${m.ref} ?selected=${m.ref === this.form.model}>${m.label}${m.ref === s.defaultModel ? ` · ${t("run.model_default")}` : ""}</option>`)}</select></label>` : nothing}
         <label class="field wide">${t("handoff.issue_title")}<input .value=${this.form.title} placeholder=${p?.title ?? ""} @input=${this.input("title")}></label>
         <label class="field wide">${t("handoff.notes")}<textarea .value=${this.form.notes} @input=${this.input("notes")} placeholder=${t("handoff.notes_hint")}></textarea></label>
       </div>
@@ -302,7 +306,8 @@ export class PhxHandoffSettings extends LitElement {
       this.s = await api<HandoffSettings>("PUT", `/projects/${this.project}/handoff-settings`, {
         mode: f.get("mode"), repoId: f.get("repo"), base: String(f.get("base") ?? "").trim(), labels: list("labels"), assignees: list("assignees"),
         mention: String(f.get("mention") ?? "").trim(), board: f.get("board"), column: String(f.get("column") ?? "").trim(),
-        runBudgetCents: Math.round(Number(f.get("budget") ?? 0) * 100) || 0, runMaxSteps: Number(f.get("steps") ?? 0) || 0,
+        runBudgetCents: String(f.get("budget") ?? "").trim() ? Math.round(Number(f.get("budget")) * 100) : 0, runMaxSteps: Number(f.get("steps") ?? 0) || 0,
+        aiStart: f.get("aistart") ?? "off",
       });
       toast(t("handoff.saved"));
     } catch (err) {
@@ -332,8 +337,11 @@ export class PhxHandoffSettings extends LitElement {
         <option value="">${t("handoff.board_none")}</option>
         ${this.boards.map((b) => html`<option value=${b.id} ?selected=${b.id === s.boardId}>${b.title}</option>`)}</select></label>
       <label class="field">${t("handoff.column")}<input name="column" .value=${s.column ?? ""} placeholder=${t("handoff.column_default")} ?disabled=${ro}></label>
-      ${s.mode !== "ci" ? html`<label class="field">${t("run.budget")}<input name="budget" type="number" min="0.01" max="1000" step="0.01" .value=${(s.runBudgetCents / 100).toFixed(2)} ?disabled=${ro}><small>${t("run.budget_hint")}</small></label>
+      ${s.mode !== "ci" ? html`<label class="field">${t("run.budget")}<input name="budget" type="number" min="0.01" max="1000" step="0.01" .value=${s.runBudgetCents ? (s.runBudgetCents / 100).toFixed(2) : ""} placeholder=${(s.inheritedBudget / 100).toFixed(2)} ?disabled=${ro}><small>${t("run.budget_hint_inherit", { budget: (s.inheritedBudget / 100).toFixed(2) })}</small></label>
       <label class="field">${t("run.max_steps")}<input name="steps" type="number" min="5" max="500" step="1" .value=${String(s.runMaxSteps)} ?disabled=${ro}><small>${t("run.max_steps_hint")}</small></label>` : nothing}
+      <label class="field wide">${t("handoff.ai_start")}<select name="aistart" ?disabled=${ro}>
+        ${(["off", "suggest", "direct", "auto"] as const).map((m) => html`<option value=${m} ?selected=${(s.aiStart ?? "off") === m}>${t(`handoff.ai_start_${m}` as Key)}</option>`)}
+      </select><small>${t("handoff.ai_start_hint")}</small></label>
       ${this.owner ? html`<div class="wide"><button ?disabled=${this.busy}>${t("handoff.save")}</button></div>` : nothing}
     </form>`;
   }
