@@ -584,8 +584,6 @@ var apiDocs = map[string]op{
 	"DELETE /projects/{p}/queries/{q}":                       {Tag: "graph", Summary: "Delete a saved query (editors)."},
 	"GET /projects/{p}/queries/{q}/run":                      {Tag: "graph", Summary: "Run a saved query by slug or id.", Out: core.QueryResult{}},
 	"POST /projects/{p}/entities/bulk":                       {Tag: "graph", Summary: "Create, change or delete many entries at once (table view, CSV import; editors).", In: core.BulkInput{}, Out: core.BulkResult{}},
-	"GET /projects/{p}/household":                            {Tag: "graph", Summary: "Household overview: inventory value, warranties and yearly power cost of entries.", Out: core.Household{}},
-	"PUT /projects/{p}/household/price":                      {Tag: "graph", Summary: "Set the electricity price per kWh (editors).", In: powerPriceIn{}, Out: powerPriceIn{}},
 	"GET /speedtest/ping":                                    {Tag: "me", Summary: "Speed test: round trip (no content)."},
 	"GET /speedtest/down":                                    {Tag: "me", Summary: "Speed test: random bytes to download (?bytes, at most 100 MB)."},
 	"POST /speedtest/up":                                     {Tag: "me", Summary: "Speed test: upload bytes; answers how many arrived.", Out: speedUpOut{}},

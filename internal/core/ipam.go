@@ -3,9 +3,11 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"math/big"
 	"net/netip"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/phoedox/phoedox/internal/store"
@@ -242,3 +244,17 @@ func slicesHasIP(list []IPAddress, ip netip.Addr) bool {
 	}
 	return false
 }
+
+// num reads a number from an attribute (number, or text with "," or ".").
+func num(v any) float64 {
+	switch x := v.(type) {
+	case float64:
+		return x
+	case string:
+		f, _ := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(x), ",", "."), 64)
+		return f
+	}
+	return 0
+}
+
+func round2(f float64) float64 { return math.Round(f*100) / 100 }

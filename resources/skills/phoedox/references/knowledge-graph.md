@@ -35,7 +35,7 @@ Pages mention entries with `@slug`.
 | What changed on a device, when it last failed | `entity_timeline` (changed fields, check failures and recoveries, switching actions, agent jobs, mentioning comments and cards; newest first) |
 | Something does not work | `diagnose` (network path with status per station), `traverse` (e.g. `uplink` to the internet, `depends_on`), `software_tree`, `get_readings` |
 | Lists over entries | `query_entities` (field and relation conditions), `list_saved_queries`, `run_saved_query`, `list_entities` |
-| Locations, household, network | `list_locations`, `household_overview`, `ip_addresses` |
+| Locations, household, network | `list_locations`, `household_overview` (plugin com.phoedox.household), `ip_addresses` |
 
 ## Devices from the network
 

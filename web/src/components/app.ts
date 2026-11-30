@@ -19,7 +19,6 @@ import "./project-switcher";
 import "./lang-switcher";
 import { base } from "./shared";
 import "./auth-pages";
-import "./kiosk";
 import "./plugin-ui";
 import "./shared-app";
 import "./pay";
@@ -108,7 +107,8 @@ export class PhxApp extends SignalWatcher(LitElement) {
     { path: "/pay", render: () => html`<phx-pay></phx-pay>` },
     { path: "/shared/app/:token", render: ({ token }) => html`<phx-shared-app .token=${token!}></phx-shared-app>` },
     { path: "/identify", render: () => html`<phx-identify></phx-identify>` },
-    { path: "/kiosk/:project/:doc", render: ({ project, doc }) => html`<phx-kiosk .project=${project!} .doc=${doc!}></phx-kiosk>` },
+    // The wall display moved into the plugin com.phoedox.kiosk (ADR-0087): old addresses keep working.
+    { path: "/kiosk/:project/:doc", render: ({ project, doc }) => { location.replace(`/x/${project}/kiosk/${doc}${location.search}`); return html``; } },
     // Full-screen views of plugins (ADR-0087): /x/<project>/<screen>/<rest>.
     { path: "/x/:project/:screen/*", render: ({ project, screen, 0: rest }) => html`<phx-plugin-screen .project=${project!} .screen=${screen!} .path=${rest ?? ""}></phx-plugin-screen>` },
     { path: "/x/:project/:screen", render: ({ project, screen }) => html`<phx-plugin-screen .project=${project!} .screen=${screen!}></phx-plugin-screen>` },

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/phoedox/phoedox/internal/store"
@@ -45,12 +46,29 @@ var movedDocTypes = map[string]MovedBlock{
 // movedUI maps tabs ("tab:<id>") and screens ("screen:<id>") that left the
 // core to their plugin (ADR-0087). Old addresses (/p/<project>/household,
 // /kiosk/…) show what is missing until the plugin is active.
-var movedUI = map[string]MovedBlock{}
+var movedUI = map[string]MovedBlock{
+	"tab:household": {Plugin: "com.phoedox.household", Label: "Household"},
+	"screen:kiosk":  {Plugin: "com.phoedox.kiosk", Label: "Wall display"},
+}
 
 // movedFeatures maps project tabs that were switched on per project
 // (store.Project.Features) to their plugin: projects that had the tab get
 // the plugin (ADR-0088).
-var movedFeatures = map[string]MovedBlock{}
+var movedFeatures = map[string]MovedBlock{
+	"household": {Plugin: "com.phoedox.household", Label: "Household"},
+}
+
+// movedSettings fills a moved feature's plugin settings from what the core
+// kept before (the household's electricity price) when the job enables it.
+var movedSettings = map[string]func(s *Service, ctx context.Context, projectID string) map[string]any{
+	"com.phoedox.household": func(s *Service, ctx context.Context, projectID string) map[string]any {
+		v, _ := s.DB.Setting(ctx, "power.price:"+projectID, "")
+		if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {
+			return map[string]any{"power_price": f}
+		}
+		return nil
+	},
+}
 
 // MissingPlugin tells a client which plugin a block needs.
 type MissingPlugin struct {
@@ -265,6 +283,12 @@ func (s *Service) InstallMovedBlockPlugins(ctx context.Context) error {
 			if err := s.DB.EnablePlugin(ctx, p, id, ""); err != nil {
 				return err
 			}
+			if fill, ok := movedSettings[id]; ok {
+				if v := fill(s, ctx, p); v != nil {
+					b, _ := json.Marshal(v)
+					_ = s.DB.SetPluginSettings(ctx, p, id, string(b))
+				}
+			}
 			st.Enabled, changed = append(st.Enabled, pair), true
 			s.event(ctx, sys, "plugin.project", p, map[string]any{"plugin": id, "enabled": true, "auto": "moved_block"})
 			s.pluginsChanged()
@@ -345,4 +369,31 @@ func (s *Service) MovedUI(ctx context.Context, a Actor, ref, key string) (*Missi
 		}
 	}
 	return s.missingFor(ctx, mb), nil
+}
+
+// enableMovedFeatures enables the plugins of moved tabs a new project asks
+// for (e.g. the household of the home template) when they are installed;
+// otherwise the background job installs them from the store.
+func (s *Service) enableMovedFeatures(ctx context.Context, a Actor, p store.Project) {
+	if !s.pluginsOn() {
+		return
+	}
+	for _, f := range p.Features {
+		mb, ok := movedFeatures[f]
+		if !ok {
+			continue
+		}
+		row, err := s.DB.GetPlugin(ctx, mb.Plugin)
+		if err != nil {
+			continue
+		}
+		pkg, err := s.pkg(ctx, row.SHA256)
+		if err != nil || s.usable(ctx, row, pkg.Manifest) != "" {
+			continue
+		}
+		if err := s.DB.EnablePlugin(ctx, p.ID, mb.Plugin, a.User.ID); err == nil {
+			s.event(ctx, a, "plugin.project", p.ID, map[string]any{"plugin": mb.Plugin, "enabled": true, "auto": "moved_feature"})
+			s.pluginsChanged()
+		}
+	}
 }

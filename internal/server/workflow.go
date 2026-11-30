@@ -216,24 +216,6 @@ func (a *api) bulkEntities(w http.ResponseWriter, r *http.Request) {
 	respond(w, res, err)
 }
 
-func (a *api) household(w http.ResponseWriter, r *http.Request) {
-	res, err := a.core.Household(r.Context(), actorOf(r), chi.URLParam(r, "p"))
-	respond(w, res, err)
-}
-
-type powerPriceIn struct {
-	Price float64 `json:"price"`
-}
-
-func (a *api) setPowerPrice(w http.ResponseWriter, r *http.Request) {
-	var in powerPriceIn
-	if err := decode(r, &in); err != nil {
-		writeErr(w, err)
-		return
-	}
-	respond(w, in, a.core.SetPowerPrice(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.Price))
-}
-
 type qrIn struct {
 	Text string `json:"text"`
 }

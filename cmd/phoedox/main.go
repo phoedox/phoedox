@@ -128,7 +128,6 @@ func main() {
 					a.Core.SyncCalendars(ctx)
 					a.Core.RemindReviews(ctx, time.Now())
 					a.Core.RemindEntityReviews(ctx, time.Now())
-					a.Core.RemindWarranties(ctx, time.Now())
 					a.Core.RunRuleDates(ctx, time.Now())
 					a.Core.RunCodeReleases(ctx, time.Now())
 					a.Core.RunFeedbackForwards(ctx, time.Now())

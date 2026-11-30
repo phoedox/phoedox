@@ -850,7 +850,8 @@ func TestPluginTabsAndScreens(t *testing.T) {
 
 	movedUI["tab:house"] = MovedBlock{Plugin: "de.example.ups", Label: "Household"}
 	movedFeatures["house"] = MovedBlock{Plugin: "de.example.ups", Label: "Household"}
-	t.Cleanup(func() { delete(movedUI, "tab:house"); delete(movedFeatures, "house") })
+	movedSettings["de.example.ups"] = func(*Service, context.Context, string) map[string]any { return map[string]any{"notify": false} }
+	t.Cleanup(func() { delete(movedUI, "tab:house"); delete(movedFeatures, "house"); delete(movedSettings, "de.example.ups") })
 	if mp, err := s.MovedUI(ctx, reader, p.Slug, "tab:house"); err != nil || mp == nil || !mp.Installed || mp.Plugin != "de.example.ups" {
 		t.Fatalf("moved tab: %v %+v", err, mp)
 	}
@@ -867,6 +868,9 @@ func TestPluginTabsAndScreens(t *testing.T) {
 	}
 	if _, err := s.MovedUI(ctx, reader, p.Slug, "tab:house"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("enabled for the project that had the tab: %v", err)
+	}
+	if pps, _ := s.DB.ProjectPlugins(ctx, p.ID); len(pps) != 1 || pps[0].Settings != `{"notify":false}` {
+		t.Fatalf("settings the core kept are taken over: %+v", pps)
 	}
 	list, err := s.ProjectPlugins(ctx, reader, p.Slug)
 	if err != nil || len(list) != 1 || len(list[0].Tabs) != 1 || list[0].Tabs[0].I18n["de"].Label != "Haushalt" ||

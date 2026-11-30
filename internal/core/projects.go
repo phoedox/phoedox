@@ -36,7 +36,7 @@ type ProjectInput struct {
 }
 
 // Features are the optional tabs of a project.
-var Features = []string{"decisions", "graph", "model", "files", "household", "calendar"}
+var Features = []string{"decisions", "graph", "model", "files", "calendar"}
 
 func normalizeFeatures(in []string) ([]string, error) {
 	out := []string{}
@@ -46,6 +46,14 @@ func normalizeFeatures(in []string) ([]string, error) {
 		}
 	}
 	for _, f := range in {
+		if _, moved := movedFeatures[f]; moved {
+			// A tab that moved into a plugin (templates, older clients): kept as
+			// a marker, the plugin gets enabled for the project (ADR-0088).
+			if !slices.Contains(out, f) {
+				out = append(out, f)
+			}
+			continue
+		}
 		if !slices.Contains(Features, f) {
 			return nil, invalid("validation.feature", map[string]any{"feature": f}, "unknown feature %q", f)
 		}
@@ -182,6 +190,7 @@ func (s *Service) CreateProject(ctx context.Context, a Actor, in ProjectInput) (
 	if tplProject.ID != "" {
 		s.copyTemplateProject(ctx, a, p, tplProject)
 	}
+	s.enableMovedFeatures(ctx, a, p)
 	if full, err := s.DB.ProjectFor(ctx, p.ID, a.User.ID); err == nil {
 		full.Role = store.RoleOwner
 		p = full
@@ -229,7 +238,13 @@ func (s *Service) UpdateProject(ctx context.Context, a Actor, ref string, in Pro
 		}
 	}
 	if in.Features != nil {
-		if p.Features, err = normalizeFeatures(*in.Features); err != nil {
+		keep := []string{}
+		for _, f := range p.Features {
+			if _, moved := movedFeatures[f]; moved {
+				keep = append(keep, f) // markers of moved tabs stay
+			}
+		}
+		if p.Features, err = normalizeFeatures(append(*in.Features, keep...)); err != nil {
 			return p, err
 		}
 	}

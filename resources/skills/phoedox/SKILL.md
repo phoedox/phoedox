@@ -174,8 +174,10 @@ instead of rebuilding them in pages:
 - **PDF**: the PDF button on a page, or the whole project with cover and contents
   (project settings → Storage & export → "Whole project as PDF"); it opens a print
   view where the browser saves the PDF.
-- **Wall display** (kiosk mode) for a page, and **voice questions** through Home
-  Assistant Assist ("Where is the NAS?").
+- **Wall display** for a page (plugin com.phoedox.kiosk: the page's "Open as wall
+  display" button), the **household** tab with inventory, warranties, power cost,
+  access links, emergency folder and guest Wi-Fi card (plugin com.phoedox.household),
+  and **voice questions** through Home Assistant Assist ("Where is the NAS?").
 - **Process models** (plugin com.phoedox.bpmn): BPMN 2.0 files from Signavio, ARIS,
   Camunda, Bizagi or bpmn.io become process, step, role and system entries plus a
   whiteboard per process (New → Import, or the tool `bpmn.import`); `bpmn.process`

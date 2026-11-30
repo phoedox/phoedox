@@ -20,7 +20,6 @@ import type { PhxFolderPerms } from "./folder-perms";
 import "./topology-view";
 import "./locations";
 import "./entity-table";
-import "./household";
 import "./plugin-ui";
 import { pluginTabs, uiLabel } from "../plugin-host";
 
@@ -265,7 +264,8 @@ export class PhxProject extends SignalWatcher(LitElement) {
     { path: "import", render: () => html`<phx-import-dialog inline .project=${this.slug}></phx-import-dialog>` },
     { path: "topology", render: () => this.knowledge("topology") },
     { path: "ipam", render: () => this.knowledge("ipam") },
-    { path: "household", render: () => this.gated("household", html`<phx-household .project=${this.slug}></phx-household>`) },
+    // The household tab moved into the plugin com.phoedox.household (ADR-0087).
+    { path: "household", render: () => this.redirect("t/household") },
     { path: "t/:tab", render: ({ tab }) => html`<phx-plugin-tab .project=${this.slug} .tab=${tab!}></phx-plugin-tab>` },
     { path: "calendar", render: () => this.gated("calendar", html`<div class="enter wide" style="padding:24px 28px 60px"><h1 style="margin-bottom:14px">${t("cal.title")}</h1><phx-calendar filters .project=${this.slug}></phx-calendar></div>`) },
     { path: "locations", render: () => this.knowledge("locations") },
@@ -506,7 +506,6 @@ export class PhxProject extends SignalWatcher(LitElement) {
     if (here.endsWith("/health") || here.endsWith("/monitoring") || here.endsWith("/insights")) return t("health.title");
     if (here.endsWith("/locations")) return t("loc.title");
     if (here.endsWith("/table")) return t("table.title");
-    if (here.endsWith("/household")) return t("house.title");
     if (here.endsWith("/feedback")) return t("fb.nav");
     if (here.endsWith("/ipam")) return t("ipam.title");
     if (here.endsWith("/settings")) return t("nav.settings");
@@ -876,7 +875,6 @@ export class PhxProject extends SignalWatcher(LitElement) {
             ${!member ? "" : html`<a href="/p/${this.slug}/health" class=${at("health") || at("monitoring") || at("insights") ? "on" : ""}>${icon("HeartPulse", 15)} ${t("health.title")}
               ${failing ? html`<span class="num bad" title=${t("health.failing", { count: failing })}>${failing}</span>` : gaps ? html`<span class="num" title=${t("health.gaps", { count: gaps })}>${gaps}</span>` : ""}</a>`}
             ${docOnly || !hasFeature(proj, "calendar") ? "" : html`<a href="/p/${this.slug}/calendar" class=${at("calendar") ? "on" : ""}>${icon("CalendarDays", 15)} ${t("cal.title")}</a>`}
-            ${!member || !hasFeature(proj, "household") ? "" : html`<a href="/p/${this.slug}/household" class=${at("household") ? "on" : ""}>${icon("House", 15)} ${t("house.title")}</a>`}
             ${!member ? "" : pluginTabs.get().map((tb) => html`<a href="/p/${this.slug}/t/${tb.id}" class=${at(`t/${tb.id}`) ? "on" : ""}>${icon(pascalIcon(tb.icon || "puzzle"), 15)} ${uiLabel(tb)}</a>`)}
             ${!member || !portals ? "" : html`<a href="/p/${this.slug}/feedback" class=${at("feedback") ? "on" : ""}>${icon("MessageSquareText", 15)} ${t("fb.nav")}
               ${newTopics ? html`<span class="num" title=${t("fb.new_topics", { n: newTopics })}>${newTopics}</span>` : ""}</a>`}</div>

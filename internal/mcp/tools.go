@@ -1393,8 +1393,10 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 	tool(s, "query_entities", "Find entries of one kind by field conditions (op: eq, ne, contains, empty, set, gt, lt) and relation conditions (rel, in, to, kind, missing), e.g. servers without a located_in edge.", func(ctx context.Context, a core.Actor, in queryEntitiesIn) (any, error) {
 		return svc.RunQuery(ctx, a, in.Project, in.GraphQuery)
 	})
-	tool(s, "household_overview", "Household overview of a project: entries with price, purchase date, warranty end (days left) and yearly power use and cost, plus totals.", func(ctx context.Context, a core.Actor, in projectOnlyIn) (any, error) {
-		return svc.Household(ctx, a, in.Project)
+	// The household overview moved into the plugin com.phoedox.household
+	// (ADR-0087); this stays for AI clients that know it.
+	tool(s, "household_overview", "Household overview of a project (plugin com.phoedox.household, the same as its tool household.overview): entries with price, purchase date, warranty end (days left) and yearly power use and cost, plus totals.", func(ctx context.Context, a core.Actor, in projectOnlyIn) (any, error) {
+		return svc.PluginTool(ctx, a, in.Project, "com.phoedox.household", "household.overview", json.RawMessage(`{}`))
 	})
 	tool(s, "ip_addresses", "IP address management: subnets (entries of kind subnet) with used addresses and their entries, free count, next free address outside DHCP, conflicts (one address on several entries) and addresses outside any subnet.", func(ctx context.Context, a core.Actor, in projectOnlyIn) (any, error) {
 		return svc.IPAM(ctx, a, in.Project)
