@@ -218,7 +218,13 @@ func (s *Service) link(ctx context.Context, a Actor, in EdgeInput) (EntityResult
 	if in.Attrs == nil {
 		attrs = []byte("{}")
 	}
-	e, err := s.DB.LinkEntities(ctx, store.Edge{ID: newID(), From: in.From, Rel: in.Rel, To: in.To, Attrs: attrs, Source: "manual"})
+	// Edges a plugin draws carry it as their source ("plugin:<id>"), so it
+	// can tell its own edges from those people drew.
+	source := string(graph.SourceManual)
+	if a.Plugin != "" {
+		source = string(graph.SourcePlugin) + ":" + a.Plugin
+	}
+	e, err := s.DB.LinkEntities(ctx, store.Edge{ID: newID(), From: in.From, Rel: in.Rel, To: in.To, Attrs: attrs, Source: source})
 	if err != nil {
 		return EntityResult{}, err
 	}

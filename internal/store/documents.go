@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -468,4 +469,20 @@ func (d *DB) ProjectsWithDocTypes(ctx context.Context, types []string) ([]DocTyp
 		out = append(out, u)
 	}
 	return out, rows.Err()
+}
+
+// DocTypesStamp changes whenever a document of the types is added, changed
+// or removed in the project.
+func (d *DB) DocTypesStamp(ctx context.Context, projectID string, types []string) (string, error) {
+	if len(types) == 0 {
+		return "", nil
+	}
+	ph := strings.TrimSuffix(strings.Repeat("?, ", len(types)), ", ")
+	args := []any{projectID}
+	for _, t := range types {
+		args = append(args, t)
+	}
+	var n, sum int64
+	err := d.QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(version), 0) FROM documents WHERE project_id = ? AND deleted_at IS NULL AND doc_type IN (`+ph+`)`, args...).Scan(&n, &sum)
+	return fmt.Sprintf("%d/%d", n, sum), err
 }

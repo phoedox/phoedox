@@ -134,12 +134,14 @@ func (s *Service) RenderPluginBlock(ctx context.Context, a Actor, ref, kind, sou
 		return PluginBlockResult{}, err
 	}
 	// Readers who see only shared single pages are outside the project.
-	return s.renderPluginBlock(ctx, p, kind, source, locale, width, p.Role == store.RoleDoc)
+	r, err := s.renderPluginBlock(ctx, p, kind, source, locale, width, p.Role == store.RoleDoc, nil)
+	r.SVG = FileRefs(r.SVG, appFileURL)
+	return r, err
 }
 
 // renderPluginBlock draws a block; public pictures are for readers outside
 // the project (publications, shared single pages).
-func (s *Service) renderPluginBlock(ctx context.Context, p store.Project, kind, source, locale string, width int, public bool) (PluginBlockResult, error) {
+func (s *Service) renderPluginBlock(ctx context.Context, p store.Project, kind, source, locale string, width int, public bool, pub []store.Document) (PluginBlockResult, error) {
 	if len(source) > blocks.MaxSource {
 		return PluginBlockResult{}, invalid("validation.block_source", nil, "the block is larger than %d bytes", blocks.MaxSource)
 	}
@@ -170,13 +172,17 @@ func (s *Service) renderPluginBlock(ctx context.Context, p store.Project, kind, 
 		}
 		graph = stamp + "/" + fmt.Sprint(time.Now().Unix()/60)
 	}
-	h := sha256.Sum256([]byte(ap.row.SHA256 + "\x00" + kind + "\x00" + locale + "\x00" + fmt.Sprint(width) + "\x00" + p.Slug + "\x00" + fmt.Sprint(public) + "\x00" + graph + "\x00" + ap.pp.Settings + "\x00" + source))
+	docs, err := s.ownDocsStamp(ctx, p, ap, public, pub)
+	if err != nil {
+		return PluginBlockResult{}, err
+	}
+	h := sha256.Sum256([]byte(ap.row.SHA256 + "\x00" + kind + "\x00" + locale + "\x00" + fmt.Sprint(width) + "\x00" + p.Slug + "\x00" + fmt.Sprint(public) + "\x00" + graph + "\x00" + docs + "\x00" + ap.pp.Settings + "\x00" + source))
 	key := hex.EncodeToString(h[:])
 	if r, ok := blockCache.get(key); ok {
 		return r, nil
 	}
 	env := s.pluginEnv(Actor{Plugin: ap.row.ID}, p, ap)
-	env.readAll, env.public = true, public
+	env.readAll, env.public, env.pubDocs = true, public, pub
 	raw, err := s.Plugins.Runtime.CallWithin(ctx, ap.pkg, logKey(ctx, ap.row.ID), "block_render",
 		map[string]any{"kind": kind, "source": source, "project": p.Slug, "locale": locale, "width": width, "public": public}, env, pluginBlockTimeout)
 	if err != nil {
@@ -240,7 +246,7 @@ func (s *Service) checkPluginBlocks(ctx context.Context, p store.Project, md str
 		if !kinds[b.Lang] {
 			continue
 		}
-		r, err := s.renderPluginBlock(ctx, p, b.Lang, b.Body, "en", 720, false)
+		r, err := s.renderPluginBlock(ctx, p, b.Lang, b.Body, "en", 720, false, nil)
 		if err != nil {
 			out = append(out, BlockProblem{Kind: b.Lang, Block: i + 1, Line: b.Line, Severity: "warning", Message: "the plugin could not draw the block: " + err.Error()})
 			continue
@@ -254,13 +260,14 @@ func (s *Service) checkPluginBlocks(ctx context.Context, p store.Project, md str
 }
 
 // PubPluginBlock draws a plugin block of a published project ("" if the
-// kind is not a plugin block there or drawing fails).
-func (s *Service) PubPluginBlock(ctx context.Context, p store.Project, kind, source, locale string) string {
-	r, err := s.renderPluginBlock(ctx, p, kind, source, locale, 720, true)
+// kind is not a plugin block there or drawing fails). The plugin reads only
+// the published documents pub; files gives a file's address there.
+func (s *Service) PubPluginBlock(ctx context.Context, p store.Project, pub []store.Document, kind, source, locale string, files func(id string) string) string {
+	r, err := s.renderPluginBlock(ctx, p, kind, source, locale, 720, true, pub)
 	if err != nil {
 		return ""
 	}
-	return r.SVG
+	return FileRefs(r.SVG, files)
 }
 
 // renderCache keeps drawn blocks by plugin version and source.

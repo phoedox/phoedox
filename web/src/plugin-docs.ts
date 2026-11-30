@@ -11,6 +11,8 @@ export interface PluginDocType {
   plugin: string; version: string; element: string; frontend: string;
   /** The element uses the full width of the page. */
   wide?: boolean;
+  /** Edited in a shared draft (live editing, review). */
+  drafts?: boolean;
 }
 
 /** The document types of the core; every other type comes from a plugin. */

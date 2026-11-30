@@ -574,7 +574,7 @@ func (s *Site) links(r *http.Request, base string, site []core.PubProject, pp co
 			return ""
 		},
 		PluginBlock: func(kind, source string) string {
-			return s.Core.PubPluginBlock(r.Context(), pp.Project, kind, source, r.URL.Query().Get("lang"))
+			return s.Core.PubPluginBlock(r.Context(), pp.Project, pp.Docs, kind, source, r.URL.Query().Get("lang"), func(id string) string { return base + "/_files/" + id })
 		},
 		Floorplan: func(plan, room string) string {
 			for _, d := range pp.Docs {

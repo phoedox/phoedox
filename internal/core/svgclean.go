@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
+	"html"
 	"io"
 	"regexp"
 	"strings"
@@ -50,13 +51,36 @@ var (
 	cssURL      = regexp.MustCompile(`(?i)url\(\s*['"]?\s*([^'")\s]*)`)
 	cssBad      = regexp.MustCompile(`(?i)@import|expression\s*\(|javascript:|behavior\s*:|-moz-binding`)
 	dataImageRe = regexp.MustCompile(`^data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$`)
+	// fileRefRe: a project file in a plugin's picture ("phx-file:<id>"); the
+	// host turns it into the file's address where the picture is shown.
+	fileRefRe = regexp.MustCompile(`^phx-file:[A-Za-z0-9_-]{1,40}$`)
+	fileRefIn = regexp.MustCompile(`phx-file:([A-Za-z0-9_-]{1,40})`)
 )
 
-// safeRef: a link inside the picture (#id) or an embedded raster image.
+// safeRef: a link inside the picture (#id), an embedded raster image or a
+// project file (phx-file:<id>, images only).
 func safeRef(v string, image bool) bool {
 	v = strings.TrimSpace(v)
-	return strings.HasPrefix(v, "#") || image && dataImageRe.MatchString(v)
+	return strings.HasPrefix(v, "#") || image && (dataImageRe.MatchString(v) || fileRefRe.MatchString(v))
 }
+
+// FileRefs turns the file references of a cleaned plugin picture into
+// addresses (url returns "" for files that cannot be shown there).
+func FileRefs(svg string, url func(id string) string) string {
+	if !strings.Contains(svg, "phx-file:") {
+		return svg
+	}
+	return fileRefIn.ReplaceAllStringFunc(svg, func(m string) string {
+		u := url(fileRefIn.FindStringSubmatch(m)[1])
+		if u == "" {
+			return "#"
+		}
+		return html.EscapeString(u)
+	})
+}
+
+// appFileURL is a file's address inside Phoedox (access checked there).
+func appFileURL(id string) string { return "/api/v1/files/" + id }
 
 func safeStyle(v string) bool {
 	if cssBad.MatchString(v) {

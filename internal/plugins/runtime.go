@@ -26,7 +26,7 @@ type Env interface {
 	GraphQuery(ctx context.Context, q Query) (any, error)
 	// GraphApply applies ops atomically; allow tells which kinds the plugin
 	// may change (core checks it for linked entities too).
-	GraphApply(ctx context.Context, ops Ops, allow func(kind string) bool) (any, error)
+	GraphApply(ctx context.Context, ops Ops, allow, link func(kind string) bool) (any, error)
 	Secret(ctx context.Context, name string) (string, error)
 	KVGet(ctx context.Context, key string) (json.RawMessage, error)
 	KVSet(ctx context.Context, key string, value json.RawMessage) error
@@ -499,7 +499,7 @@ func (r *Runtime) dispatch(st *callState, req hostRequest) (any, error) {
 				return nil, fmt.Errorf("%w: graph:write:%s", ErrDenied, o.Kind)
 			}
 		}
-		return st.env.GraphApply(ctx, ops, m.CanWriteKind)
+		return st.env.GraphApply(ctx, ops, m.CanWriteKind, m.CanLink)
 	case "graph.record":
 		a, err := decode[struct {
 			Readings json.RawMessage `json:"readings"`

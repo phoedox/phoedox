@@ -116,6 +116,10 @@ func (s *Service) RestoreVersion(ctx context.Context, a Actor, ref, docRef strin
 		var c App
 		_ = json.Unmarshal(v.Content, &c)
 		patch.App = &c
+	default:
+		if isPluginType(doc.Type) {
+			patch.Content = json.RawMessage(v.Content)
+		}
 	}
 	res, err := s.UpdateDocument(ctx, a, ref, doc.ID, patch)
 	if err == nil && res.Applied {

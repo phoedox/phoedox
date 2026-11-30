@@ -68,27 +68,38 @@ type DraftPatch struct {
 	// Floorplan replaces the plan of a floor plan draft (live editing).
 	Floorplan *Floorplan `json:"floorplan,omitempty"`
 	// ADR is a decision's draft (only drafts tied to a pull request).
-	ADR      *ADR    `json:"adr,omitempty"`
-	Title    *string `json:"title,omitempty"`
-	Category *string `json:"category,omitempty"`
+	ADR *ADR `json:"adr,omitempty"`
+	// Content replaces the content of a plugin document's draft; the
+	// plugin checks it (doc_validate) like a saved change.
+	Content  json.RawMessage `json:"content,omitempty"`
+	Title    *string         `json:"title,omitempty"`
+	Category *string         `json:"category,omitempty"`
 }
 
-// errDraftOnly: drafts exist only for Markdown pages and floor plans.
+// errDraftOnly: drafts exist only for Markdown pages, floor plans and
+// documents of plugin types.
 func errDraftOnly() error {
-	return invalid("validation.draft_markdown", nil, "only Markdown pages and floor plans have drafts")
+	return invalid("validation.draft_markdown", nil, "only Markdown pages, floor plans and plugin documents have drafts")
 }
 
 // hasDrafts tells which document types are edited in drafts. A floor plan
 // draft keeps the plan as JSON where Markdown drafts keep their text.
 // Decisions have drafts only when tied to a pull request (LinkDraftCode);
 // their draft holds the decision as JSON, like floor plans.
+// Documents of plugin types keep their JSON content in the draft too; their
+// element decides whether people edit live in a draft (manifest "drafts").
 func hasDrafts(typ string) bool {
-	return typ == store.DocMarkdown || typ == store.DocFloorplan || typ == store.DocADR
+	return typ == store.DocMarkdown || typ == store.DocFloorplan || typ == store.DocADR || isPluginType(typ)
+}
+
+// jsonDraft: the draft holds the content as JSON instead of Markdown.
+func jsonDraft(typ string) bool {
+	return typ == store.DocFloorplan || typ == store.DocADR || isPluginType(typ)
 }
 
 // draftBody is what a new draft starts from.
 func draftBody(doc store.Document) string {
-	if doc.Type == store.DocFloorplan || doc.Type == store.DocADR {
+	if jsonDraft(doc.Type) {
 		return string(doc.Content)
 	}
 	return markdownOf(doc)
@@ -263,6 +274,9 @@ func (s *Service) SaveDraft(ctx context.Context, a Actor, ref, docRef string, pa
 	if err := s.planFiles(ctx, p, patch.Floorplan); err != nil {
 		return DraftInfo{}, err
 	}
+	if err := s.checkDraftContent(ctx, p, doc.Type, &patch); err != nil {
+		return DraftInfo{}, err
+	}
 	d, err := s.DB.GetDraft(ctx, doc.ID)
 	if errors.Is(err, store.ErrNotFound) {
 		// Ended meanwhile (published or cancelled): do not silently reopen.
@@ -307,6 +321,12 @@ func applyDraftPatch(d *store.Draft, typ string, patch DraftPatch) error {
 		}
 		return nil
 	}
+	if isPluginType(typ) {
+		if patch.Content != nil {
+			d.Markdown = string(patch.Content) // checked by checkDraftContent
+		}
+		return nil
+	}
 	if typ == store.DocFloorplan {
 		if patch.Floorplan != nil {
 			c, _, err := floorplanContent(patch.Floorplan)
@@ -330,7 +350,7 @@ func applyDraftPatch(d *store.Draft, typ string, patch DraftPatch) error {
 // suggestion, restored version) into an open draft. It reports whether a
 // draft was open. Live editors reload the draft.
 func (s *Service) draftWrite(ctx context.Context, a Actor, p store.Project, cur store.Document, patch DocumentPatch) (DocResult, bool, error) {
-	if !hasDrafts(cur.Type) || (patch.Markdown == nil && patch.Floorplan == nil && patch.ADR == nil && patch.Title == nil && patch.Category == nil) {
+	if !hasDrafts(cur.Type) || (patch.Markdown == nil && patch.Floorplan == nil && patch.ADR == nil && patch.Content == nil && patch.Title == nil && patch.Category == nil) {
 		return DocResult{}, false, nil
 	}
 	d, err := s.DB.GetDraft(ctx, cur.ID)
@@ -343,7 +363,11 @@ func (s *Service) draftWrite(ctx context.Context, a Actor, p store.Project, cur 
 	if err := s.planFiles(ctx, p, patch.Floorplan); err != nil {
 		return DocResult{}, true, err
 	}
-	if err := applyDraftPatch(&d, cur.Type, DraftPatch{Markdown: patch.Markdown, Floorplan: patch.Floorplan, ADR: patch.ADR, Title: patch.Title, Category: patch.Category}); err != nil {
+	dp := DraftPatch{Markdown: patch.Markdown, Floorplan: patch.Floorplan, ADR: patch.ADR, Content: patch.Content, Title: patch.Title, Category: patch.Category}
+	if err := s.checkDraftContent(ctx, p, cur.Type, &dp); err != nil {
+		return DocResult{}, true, err
+	}
+	if err := applyDraftPatch(&d, cur.Type, dp); err != nil {
 		return DocResult{}, true, err
 	}
 	d.AddWriter(a.String())
@@ -412,6 +436,9 @@ func (s *Service) publishDraft(ctx context.Context, a Actor, p store.Project, do
 			return DocResult{}, err
 		}
 		pub.Markdown, pub.Floorplan = nil, &fp
+		changed = changed || !sameJSON([]byte(d.Markdown), doc.Content)
+	} else if isPluginType(doc.Type) {
+		pub.Markdown, pub.Content = nil, json.RawMessage(d.Markdown)
 		changed = changed || !sameJSON([]byte(d.Markdown), doc.Content)
 	} else if doc.Type == store.DocADR {
 		var adr ADR
@@ -534,4 +561,21 @@ func (s *Service) mailDraftReminder(ctx context.Context, u store.User, p store.P
 	if err != nil {
 		slog.Warn("draft reminder mail failed", "user", u.ID, "err", err)
 	}
+}
+
+// checkDraftContent lets the plugin check (and normalize) the content of a
+// plugin document's draft, as for a saved change.
+func (s *Service) checkDraftContent(ctx context.Context, p store.Project, typ string, patch *DraftPatch) error {
+	if patch.Content == nil {
+		return nil
+	}
+	if !isPluginType(typ) {
+		return invalid("validation.doc_content", nil, "content is only for documents of plugin types")
+	}
+	pd, err := s.pluginDocContent(ctx, p, typ, patch.Content)
+	if err != nil {
+		return err
+	}
+	patch.Content = json.RawMessage(pd.content)
+	return nil
 }

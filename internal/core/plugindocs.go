@@ -36,6 +36,7 @@ type PluginDocType struct {
 	Element     string                   `json:"element"`
 	Frontend    string                   `json:"frontend"`
 	Wide        bool                     `json:"wide,omitempty"`
+	Drafts      bool                     `json:"drafts,omitempty"`
 }
 
 // builtinDocTypes cannot be taken over by plugins.
@@ -70,7 +71,7 @@ func (s *Service) pluginDocTypes(ctx context.Context, projectID string) ([]Plugi
 			}
 			by[d.ID] = ap
 			out = append(out, PluginDocType{Type: d.ID, Label: d.Label, Description: d.Description, Icon: d.Icon, I18n: d.I18n,
-				Plugin: ap.row.ID, Version: ap.row.Version, Element: d.Element, Frontend: pluginFrontendURL(ap), Wide: d.Wide})
+				Plugin: ap.row.ID, Version: ap.row.Version, Element: d.Element, Frontend: pluginFrontendURL(ap), Wide: d.Wide, Drafts: d.Drafts})
 		}
 	}
 	return out, by, nil
@@ -211,8 +212,18 @@ func (e *pluginEnv) ownType(typ string) bool {
 // inside the project (no user) see only documents of the plugin's own types.
 func (e *pluginEnv) DocsList(ctx context.Context, typ string) (any, error) {
 	if e.readAll {
-		if e.public || !e.ownType(typ) {
+		if !e.ownType(typ) {
 			return nil, ErrForbidden
+		}
+		if e.public {
+			out := []store.Document{}
+			for _, d := range e.pubDocs {
+				if d.Type == typ {
+					d.Content = nil
+					out = append(out, d)
+				}
+			}
+			return out, nil
 		}
 		return e.s.DB.ListDocuments(ctx, e.p.ID, store.DocFilter{Type: typ})
 	}
@@ -233,7 +244,12 @@ func (e *pluginEnv) DocsList(ctx context.Context, typ string) (any, error) {
 func (e *pluginEnv) DocsGet(ctx context.Context, ref string) (any, error) {
 	if e.readAll {
 		if e.public {
-			return nil, ErrForbidden
+			for _, d := range e.pubDocs {
+				if (d.ID == ref || d.Slug == ref) && e.ownType(d.Type) {
+					return d, nil
+				}
+			}
+			return nil, ErrNotFound
 		}
 		d, err := e.s.DB.GetDocument(ctx, e.p.ID, ref)
 		if err != nil || !e.ownType(d.Type) {
@@ -342,7 +358,7 @@ func (s *Service) pluginDocSaved(ctx context.Context, a Actor, p store.Project, 
 // renderPluginDoc draws a plugin document as a cleaned SVG (export
 // doc_render) for publications, the offline copy and printing; options are
 // the plugin's own (e.g. a room to cut the plan to). "" without a picture.
-func (s *Service) renderPluginDoc(ctx context.Context, p store.Project, doc store.Document, options, locale string, width int, public bool) (string, error) {
+func (s *Service) renderPluginDoc(ctx context.Context, p store.Project, doc store.Document, options, locale string, width int, public bool, pub []store.Document) (string, error) {
 	_, by, err := s.pluginDocTypes(ctx, p.ID)
 	if err != nil {
 		return "", err
@@ -354,13 +370,17 @@ func (s *Service) renderPluginDoc(ctx context.Context, p store.Project, doc stor
 	if locale == "" {
 		locale = "en"
 	}
-	h := sha256.Sum256([]byte(ap.row.SHA256 + "\x00doc\x00" + doc.ID + "\x00" + fmt.Sprint(doc.Version) + "\x00" + string(doc.Content) + "\x00" + options + "\x00" + locale + "\x00" + fmt.Sprint(width) + "\x00" + fmt.Sprint(public)))
+	stamp, err := s.ownDocsStamp(ctx, p, ap, public, pub)
+	if err != nil {
+		return "", err
+	}
+	h := sha256.Sum256([]byte(ap.row.SHA256 + "\x00doc\x00" + doc.ID + "\x00" + fmt.Sprint(doc.Version) + "\x00" + string(doc.Content) + "\x00" + options + "\x00" + locale + "\x00" + fmt.Sprint(width) + "\x00" + fmt.Sprint(public) + "\x00" + stamp))
 	key := hex.EncodeToString(h[:])
 	if r, ok := blockCache.get(key); ok {
 		return r.SVG, nil
 	}
 	env := s.pluginEnv(Actor{Plugin: ap.row.ID}, p, ap)
-	env.readAll, env.public = true, public
+	env.readAll, env.public, env.pubDocs = true, public, pub
 	raw, err := s.Plugins.Runtime.CallWithin(ctx, ap.pkg, logKey(ctx, ap.row.ID), "doc_render",
 		map[string]any{"type": doc.Type, "id": doc.ID, "slug": doc.Slug, "title": doc.Title, "content": json.RawMessage(doc.Content), "options": options,
 			"project": p.Slug, "locale": locale, "width": width, "public": public}, env, pluginBlockTimeout)
@@ -390,14 +410,39 @@ func (s *Service) RenderPluginDoc(ctx context.Context, a Actor, ref, docRef, opt
 	if err != nil {
 		return "", err
 	}
-	return s.renderPluginDoc(ctx, p, doc, options, locale, width, false)
+	svg, err := s.renderPluginDoc(ctx, p, doc, options, locale, width, false, nil)
+	return FileRefs(svg, appFileURL), err
 }
 
-// PublicPluginDoc draws a plugin document for a publication or shared page.
-func (s *Service) PublicPluginDoc(ctx context.Context, p store.Project, doc store.Document, options, locale string) string {
-	svg, err := s.renderPluginDoc(ctx, p, doc, options, locale, 960, true)
+// PublicPluginDoc draws a plugin document for a publication, a shared page
+// or the offline copy: it reads only the given (published) documents, and
+// files becomes their address there.
+func (s *Service) PublicPluginDoc(ctx context.Context, p store.Project, doc store.Document, pub []store.Document, options, locale string, files func(id string) string) string {
+	svg, err := s.renderPluginDoc(ctx, p, doc, options, locale, 960, true, pub)
 	if err != nil {
 		slog.Warn("plugin doc_render", "doc", doc.ID, "err", err)
 	}
-	return svg
+	return FileRefs(svg, files)
+}
+
+// ownDocsStamp changes when documents of the plugin's own types change, so
+// pictures that read them are drawn again.
+func (s *Service) ownDocsStamp(ctx context.Context, p store.Project, ap activePlugin, public bool, pub []store.Document) (string, error) {
+	types := []string{}
+	for _, d := range ap.pkg.Manifest.Contributes.DocumentTypes {
+		types = append(types, d.ID)
+	}
+	if len(types) == 0 || !ap.pkg.Manifest.CanRead("docs") {
+		return "", nil
+	}
+	if public {
+		var b strings.Builder
+		for _, d := range pub {
+			if slices.Contains(types, d.Type) {
+				fmt.Fprintf(&b, "%s:%d;", d.ID, d.Version)
+			}
+		}
+		return b.String(), nil
+	}
+	return s.DB.DocTypesStamp(ctx, p.ID, types)
 }

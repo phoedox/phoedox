@@ -100,7 +100,7 @@ func (f *fakeEnv) GraphGet(_ context.Context, ref string) (any, error) {
 func (f *fakeEnv) GraphQuery(_ context.Context, q Query) (any, error) {
 	return []map[string]any{{"kind": q.Kind}}, nil
 }
-func (f *fakeEnv) GraphApply(_ context.Context, ops Ops, allow func(string) bool) (any, error) {
+func (f *fakeEnv) GraphApply(_ context.Context, ops Ops, allow, _ func(string) bool) (any, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.applied = append(f.applied, ops)

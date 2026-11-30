@@ -98,6 +98,9 @@ type DocTypeDef struct {
 	I18n        map[string]Texts `json:"i18n,omitempty"`
 	// Wide: the element uses the full width of the page (like boards).
 	Wide bool `json:"wide,omitempty"`
+	// Drafts: people edit in a shared draft and publish it (live editing
+	// with several people, review); the element gets the draft's content.
+	Drafts bool `json:"drafts,omitempty"`
 }
 
 // Texts are a label and description in another language.
@@ -198,7 +201,7 @@ var (
 	argRe     = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 	idRe      = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9-]+)+$`)
 	semverRe  = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
-	permRe    = regexp.MustCompile(`^(graph|docs|assets|events|ai|ha):(read|write|use|emit|control)(:[a-z0-9_,]+)?$|^net:fetch:[a-z0-9.-]+$|^secrets:[a-z0-9_]+$`)
+	permRe    = regexp.MustCompile(`^(graph|docs|assets|events|ai|ha):(read|write|use|emit|control)(:[a-z0-9_,]+)?$|^graph:link$|^net:fetch:[a-z0-9.-]+$|^secrets:[a-z0-9_]+$`)
 	kindRe    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 	blockRe   = regexp.MustCompile(`^[a-z][a-z0-9]{1,29}$`)
 	pageRe    = regexp.MustCompile(`^[a-z][a-z0-9-]{1,39}$`)
@@ -391,6 +394,13 @@ func (m Manifest) CanWriteKind(kind string) bool {
 		}
 	}
 	return false
+}
+
+// CanLink tells whether the plugin may link and unlink any entries
+// ("graph:link", e.g. a floor plan puts devices into rooms); it does not
+// change the entries themselves.
+func (m Manifest) CanLink(kind string) bool {
+	return m.Has("graph:link") || m.CanWriteKind(kind)
 }
 
 // CanWriteDoc tells whether the plugin may write documents of a type:

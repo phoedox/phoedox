@@ -35,3 +35,21 @@ func TestCleanSVG(t *testing.T) {
 		}
 	}
 }
+
+// Plugins refer to project files in images; the host gives their address.
+func TestSVGFileRefs(t *testing.T) {
+	out, err := cleanSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg"><image href="phx-file:AB12"/><image href="phx-file:x/../y"/><use href="phx-file:AB12"/></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(string(out), "phx-file:"); got != 1 {
+		t.Fatalf("only images keep a valid file reference: %s", out)
+	}
+	svg := FileRefs(string(out), func(id string) string { return "/pub/x/_files/" + id + "?a=1&b=2" })
+	if !strings.Contains(svg, `href="/pub/x/_files/AB12?a=1&amp;b=2"`) {
+		t.Fatalf("rewritten: %s", svg)
+	}
+	if svg := FileRefs(string(out), func(string) string { return "" }); strings.Contains(svg, "phx-file") || !strings.Contains(svg, `href="#"`) {
+		t.Fatalf("unknown files: %s", svg)
+	}
+}

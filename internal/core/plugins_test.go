@@ -212,7 +212,7 @@ func TestPlugins(t *testing.T) {
 		t.Fatalf("owner switches directly: %s %v", out, err)
 	}
 	readerEnv := s.pluginEnv(Actor{User: reader.User, Via: "web", Plugin: "de.example.ups"}, p, ap)
-	if _, err := readerEnv.GraphApply(ctx, plugins.Ops{Ops: []plugins.Op{{Op: "upsert", Kind: "ups", ID: "x"}}}, ap.pkg.Manifest.CanWriteKind); !errors.Is(err, ErrForbidden) {
+	if _, err := readerEnv.GraphApply(ctx, plugins.Ops{Ops: []plugins.Op{{Op: "upsert", Kind: "ups", ID: "x"}}}, ap.pkg.Manifest.CanWriteKind, ap.pkg.Manifest.CanLink); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("a plugin must not write more than a reader: %v", err)
 	}
 	if tools := s.PluginTools(ctx); len(tools) != 2 || tools[0].Name != "ups.runtime" || len(tools[0].Input) == 0 || !strings.Contains(tools[1].Description, "confirm") {
@@ -281,6 +281,29 @@ func TestPlugins(t *testing.T) {
 	}
 	if _, err := s.DB.PluginKV(ctx, p.ID, "de.example.ups", "count"); !errors.Is(err, store.ErrNotFound) {
 		t.Fatal("plugin data must be deleted")
+	}
+	// Links: only with write rights for one end, or graph:link for any
+	// entries; edges a plugin draws carry it as their source.
+	for _, e := range []EntityInput{{Kind: "server", Slug: "nas", Name: "NAS"}, {Kind: "router", Slug: "fritz", Name: "Router"}} {
+		if _, err := s.UpsertEntity(ctx, owner, p.Slug, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ownerEnv := s.pluginEnv(Actor{User: owner.User, Via: "web", Plugin: "de.example.ups"}, p, ap)
+	link := plugins.Ops{Ops: []plugins.Op{{Op: "link", From: "nas", Rel: "depends_on", To: "fritz"}}}
+	if _, err := ownerEnv.GraphApply(ctx, link, ap.pkg.Manifest.CanWriteKind, ap.pkg.Manifest.CanLink); !errors.Is(err, plugins.ErrDenied) {
+		t.Fatalf("links between other kinds need graph:link: %v", err)
+	}
+	withLink := ap.pkg.Manifest
+	withLink.Permissions = append(slices.Clone(withLink.Permissions), "graph:link")
+	if _, err := ownerEnv.GraphApply(ctx, link, withLink.CanWriteKind, withLink.CanLink); err != nil {
+		t.Fatalf("graph:link: %v", err)
+	}
+	if d, _ := s.Entity(ctx, owner, p.Slug, "nas"); len(d.Edges) != 1 || d.Edges[0].Source != "plugin:de.example.ups" {
+		t.Fatalf("edge source: %+v", d.Edges)
+	}
+	if withLink.CanWriteKind("server") {
+		t.Fatal("graph:link does not change entries")
 	}
 }
 
@@ -493,7 +516,7 @@ func TestPluginBlocks(t *testing.T) {
 			t.Errorf("accepted: %s", bad[strings.Index(bad, `"blocks"`):][:160])
 		}
 	}
-	pub := s.PubPluginBlock(ctx, p, "timeline", "x", "en")
+	pub := s.PubPluginBlock(ctx, p, nil, "timeline", "x", "en", func(string) string { return "" })
 	if !strings.Contains(pub, "timeline:en") {
 		t.Fatalf("published: %q", pub)
 	}
@@ -503,7 +526,7 @@ func TestPluginBlocks(t *testing.T) {
 	drawn := func(public bool) string {
 		t.Helper()
 		if public {
-			return html.UnescapeString(s.PubPluginBlock(ctx, p, "timeline", "graph", "en"))
+			return html.UnescapeString(s.PubPluginBlock(ctx, p, nil, "timeline", "graph", "en", func(string) string { return "" }))
 		}
 		r, err := s.RenderPluginBlock(ctx, reader, p.Slug, "timeline", "graph", "en", 600)
 		if err != nil {
@@ -666,11 +689,52 @@ func TestPluginDocTypes(t *testing.T) {
 		t.Fatalf("render reads a markdown page: %s", svg)
 	}
 	d, _ := s.Document(ctx, owner, p.Slug, slug)
-	if svg := s.PublicPluginDoc(ctx, p, d, slug, "en"); !strings.Contains(svg, "list=false|md=false|get=denied|public=true") {
+	if svg := s.PublicPluginDoc(ctx, p, d, nil, slug, "en", nil); !strings.Contains(svg, "list=false|md=false|get=denied|public=true") {
 		t.Fatalf("public render: %s", svg)
+	}
+	if svg := s.PublicPluginDoc(ctx, p, d, []store.Document{d}, slug, "en", nil); !strings.Contains(svg, "list=true|md=false|get=read|public=true") {
+		t.Fatalf("public render reads the published documents of its types: %s", svg)
 	}
 	if _, err := s.RenderPluginDoc(ctx, Actor{}, p.Slug, slug, "", "", 0); err == nil {
 		t.Fatal("strangers do not render")
+	}
+
+	// Plugin documents are edited in drafts like floor plans: the plugin
+	// checks the draft's content, publishing makes it the document.
+	if _, err := s.StartDraft(ctx, owner, p.Slug, slug); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveDraft(ctx, owner, p.Slug, slug, DraftPatch{Content: json.RawMessage(`{"items":["bad"]}`)}); invalidKey(err) != "validation.plugin_doc" {
+		t.Fatalf("draft content is checked: %v", err)
+	}
+	if di, err := s.SaveDraft(ctx, owner, p.Slug, slug, DraftPatch{Content: json.RawMessage(`{"items":[" Isomatte ","Zelt"]}`)}); err != nil || di.Markdown != `{"items":["Isomatte","Zelt"]}` {
+		t.Fatalf("draft: %v %+v", err, di)
+	}
+	if d, _ := s.Document(ctx, owner, p.Slug, slug); string(d.Content) != `{"items":["Schlafsack"]}` {
+		t.Fatalf("the published content stays: %s", d.Content)
+	}
+	if r, err := s.UpdateDocument(ctx, owner, p.Slug, slug, DocumentPatch{Content: json.RawMessage(`{"items":["Zelt","Kocher","Topf"]}`)}); err != nil || r.Draft == nil {
+		t.Fatalf("changes go into the open draft: %v %+v", err, r)
+	}
+	if _, err := s.PublishDraft(ctx, owner, p.Slug, slug); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := s.Document(ctx, owner, p.Slug, slug); string(d.Content) != `{"items":["Zelt","Kocher","Topf"]}` {
+		t.Fatalf("published draft: %s", d.Content)
+	}
+	if e, _ := s.Entity(ctx, reader, p.Slug, "cl-"+slug); !strings.Contains(string(e.Entity.Attrs), `"kapazitaet":3`) {
+		t.Fatalf("doc_saved after publishing: %s", e.Entity.Attrs)
+	}
+	if d, _ := s.Document(ctx, owner, p.Slug, slug); d.Version > 1 {
+		if _, err := s.RestoreVersion(ctx, owner, p.Slug, slug, d.Version-1); err != nil {
+			t.Fatalf("restore: %v", err)
+		}
+		if d2, _ := s.Document(ctx, owner, p.Slug, slug); string(d2.Content) != `{"items":["Schlafsack"]}` {
+			t.Fatalf("restored: %s", d2.Content)
+		}
+	}
+	if st1, _ := s.DB.DocTypesStamp(ctx, p.ID, []string{"checklist"}); st1 == "" || st1 == "0/0" {
+		t.Fatalf("stamp: %q", st1)
 	}
 
 	// A type that moved into the plugin (ADR-0087) needs it where it is used.

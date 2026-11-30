@@ -28,8 +28,10 @@ type pluginEnv struct {
 	// (the picture may be for a publication); they cannot write.
 	readAll bool
 	// public: the render is for people outside the project (publication,
-	// shared page); documents stay closed then.
-	public bool
+	// shared page); documents stay closed then, except pubDocs: the
+	// published documents of the plugin's own types.
+	public  bool
+	pubDocs []store.Document
 }
 
 func (s *Service) pluginEnv(a Actor, p store.Project, ap activePlugin) *pluginEnv {
@@ -116,7 +118,7 @@ func (e *pluginEnv) GraphQuery(ctx context.Context, q plugins.Query) (any, error
 // GraphApply checks all ops first, then applies them in order. Upserts
 // merge attributes into an existing entity; refs ("$0") name entities
 // upserted earlier in the batch.
-func (e *pluginEnv) GraphApply(ctx context.Context, ops plugins.Ops, allow func(string) bool) (any, error) {
+func (e *pluginEnv) GraphApply(ctx context.Context, ops plugins.Ops, allow, link func(string) bool) (any, error) {
 	type result struct {
 		Applied     int               `json:"applied"`
 		Refs        map[string]string `json:"refs"`
@@ -213,14 +215,15 @@ func (e *pluginEnv) GraphApply(ctx context.Context, ops plugins.Ops, allow func(
 			if err != nil {
 				return res, err
 			}
-			// A plugin links entries it may change, and links other entries
-			// to its own kinds (e.g. a step that satisfies a requirement).
-			if !allow(src.Kind) {
+			// A plugin links entries it may change, links other entries to
+			// its own kinds (e.g. a step that satisfies a requirement) and,
+			// with graph:link, any entries.
+			if !link(src.Kind) {
 				dst, err := e.s.DB.GetEntity(ctx, e.p.ID, to)
 				if err != nil {
 					return res, err
 				}
-				if !allow(dst.Kind) {
+				if !link(dst.Kind) {
 					return res, fmt.Errorf("%w: graph:write:%s", plugins.ErrDenied, src.Kind)
 				}
 			}
