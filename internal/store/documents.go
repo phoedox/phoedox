@@ -437,3 +437,35 @@ func (d *DB) DocumentsContaining(ctx context.Context, words []string) ([]Documen
 	}
 	return out, rows.Err()
 }
+
+// DocTypeUse is a project with documents of a type.
+type DocTypeUse struct {
+	ProjectID string
+	Type      string
+}
+
+// ProjectsWithDocTypes lists the projects that have documents of the types.
+func (d *DB) ProjectsWithDocTypes(ctx context.Context, types []string) ([]DocTypeUse, error) {
+	if len(types) == 0 {
+		return nil, nil
+	}
+	ph := strings.TrimSuffix(strings.Repeat("?, ", len(types)), ", ")
+	args := make([]any, len(types))
+	for i, t := range types {
+		args[i] = t
+	}
+	rows, err := d.Query(ctx, `SELECT DISTINCT project_id, doc_type FROM documents WHERE deleted_at IS NULL AND doc_type IN (`+ph+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []DocTypeUse
+	for rows.Next() {
+		var u DocTypeUse
+		if err := rows.Scan(&u.ProjectID, &u.Type); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}

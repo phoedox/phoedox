@@ -27,6 +27,9 @@ type pluginEnv struct {
 	// readAll lets block renders read the project's graph without a user
 	// (the picture may be for a publication); they cannot write.
 	readAll bool
+	// public: the render is for people outside the project (publication,
+	// shared page); documents stay closed then.
+	public bool
 }
 
 func (s *Service) pluginEnv(a Actor, p store.Project, ap activePlugin) *pluginEnv {

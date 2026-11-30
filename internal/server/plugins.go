@@ -6,6 +6,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -111,6 +112,19 @@ func (a *api) projectPlugins(w http.ResponseWriter, r *http.Request) {
 func (a *api) pluginDocTypes(w http.ResponseWriter, r *http.Request) {
 	v, err := a.core.PluginDocTypes(r.Context(), actorOf(r), chi.URLParam(r, "p"))
 	respond(w, v, err)
+}
+
+func (a *api) movedDocType(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.MovedDocType(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "type"))
+	respond(w, v, err)
+}
+
+// renderPluginDoc draws a plugin document as SVG (doc_render), e.g. to print it.
+func (a *api) renderPluginDoc(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	width, _ := strconv.Atoi(q.Get("width"))
+	svg, err := a.core.RenderPluginDoc(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "d"), q.Get("options"), q.Get("locale"), width)
+	respond(w, map[string]string{"svg": svg}, err)
 }
 
 func (a *api) pluginBlocks(w http.ResponseWriter, r *http.Request) {

@@ -154,6 +154,58 @@ func docValidate() int32 {
 	return output(map[string]any{"content": map[string]any{"items": items}, "text": strings.Join(items, "\n"), "problems": problems})
 }
 
+// doc_saved keeps an entry of the graph in step with a checklist: one
+// "ups" entry per checklist, its capacity is the number of items.
+//
+//go:wasmexport doc_saved
+func docSaved() int32 {
+	var in struct {
+		Type, Slug, Title string
+		Content           struct {
+			Items []string `json:"items"`
+		}
+	}
+	_ = json.Unmarshal(pdk.Input(), &in)
+	res := host("graph.apply", map[string]any{"ops": []any{map[string]any{"op": "upsert", "kind": "ups", "id": "cl-" + in.Slug, "name": in.Title, "attrs": map[string]any{"kapazitaet": len(in.Content.Items)}}}})
+	if res["ok"] != true {
+		msg, _ := res["error"].(string)
+		pdk.SetErrorString("graph.apply: " + msg)
+		return 1
+	}
+	return output(map[string]any{})
+}
+
+// doc_render draws a checklist; it reads the project's checklists and the
+// document named in options to show what a render may read.
+//
+//go:wasmexport doc_render
+func docRender() int32 {
+	var in struct {
+		Title, Options, Locale string
+		Public                 bool
+		Content                struct {
+			Items []string `json:"items"`
+		}
+	}
+	_ = json.Unmarshal(pdk.Input(), &in)
+	list := host("docs.list", map[string]any{"type": "checklist"})
+	other := host("docs.list", map[string]any{"type": "markdown"})
+	got := "-"
+	if in.Options != "" {
+		if r := host("docs.get", map[string]any{"ref": in.Options}); r["ok"] == true {
+			got = "read"
+		} else {
+			got = "denied"
+		}
+	}
+	n := 0
+	if l, ok := list["result"].([]any); ok {
+		n = len(l)
+	}
+	text := fmt.Sprintf("%s|%d|list=%v|md=%v|get=%s|public=%v|%s", in.Title, len(in.Content.Items), list["ok"] == true && n > 0, other["ok"] == true, got, in.Public, in.Locale)
+	return output(map[string]any{"svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"><script>alert(1)</script><text x="4" y="24">` + text + `</text></svg>`})
+}
+
 //go:wasmexport spin
 func spin() int32 {
 	for {

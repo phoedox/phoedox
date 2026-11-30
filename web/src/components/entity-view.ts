@@ -313,7 +313,7 @@ export class PhxEntityView extends SignalWatcher(LitElement) {
         </div>` : ""}
       </header>
       <phx-entity-meta .project=${this.project} .entity=${e.slug} .kind=${k} ?canEdit=${edit}></phx-entity-meta>
-      ${(pluginViews.get()[e.kind] ?? []).map((tag) => html`<section class="plugin card" style="margin-bottom:12px">${shtml`<${unsafeStatic(tag)} entity=${e.slug}></${unsafeStatic(tag)}>`}</section>`)}
+      ${[...(pluginViews.get()[e.kind] ?? []), ...(pluginViews.get()["*"] ?? [])].map((tag) => html`<section class="plugin card" style="margin-bottom:12px">${shtml`<${unsafeStatic(tag)} entity=${e.slug}></${unsafeStatic(tag)}>`}</section>`)}
       ${e.kind === "rack" ? html`<phx-rack-view .project=${this.project} .rack=${e} .edges=${edges} .model=${this.model} ?canEdit=${edit} @changed=${() => this.load()}></phx-rack-view>` : ""}
       <phx-device-panel .project=${this.project} .entity=${e.slug}></phx-device-panel>
       <phx-readings .project=${this.project} .entity=${e.slug}></phx-readings>

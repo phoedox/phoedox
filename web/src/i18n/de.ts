@@ -6131,4 +6131,5 @@ export const de = {
   "handoff.ai_start_hint": "Betrifft KI-Clients über MCP und den KI-Chat; Menschen dürfen immer.",
   "validation.handoff_ai_start": "Wähle aus, als Vorschlag, direkt oder wie der KI-Schreibmodus.",
   "validation.run_model": "Das Projekt hat kein Modell „{model}“.",
+  "plugindoc.moved_kept": "Das Dokument bleibt unverändert erhalten und erscheint wieder, sobald das Plugin aktiv ist.",
 } as const;

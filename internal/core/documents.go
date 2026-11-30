@@ -583,6 +583,7 @@ func (s *Service) createDocument(ctx context.Context, a Actor, p store.Project, 
 	if doc.Type == store.DocFloorplan {
 		s.syncFloorplan(ctx, a, p, doc)
 	}
+	s.pluginDocSaved(ctx, a, p, doc)
 	s.event(ctx, a, "document.create", doc.ID, map[string]any{"project": p.ID, "slug": doc.Slug, "number": doc.Number})
 	s.relatedEvents(ctx, a, doc, related)
 	s.indexDocument(ctx, doc)
@@ -856,6 +857,7 @@ func (s *Service) publishPatch(ctx context.Context, a Actor, p store.Project, cu
 		if doc.Type == store.DocFloorplan {
 			s.syncFloorplan(ctx, a, p, doc)
 		}
+		s.pluginDocSaved(ctx, a, p, doc)
 	}
 	s.linkMentions(ctx, p, doc.ID, text)
 	s.event(ctx, a, "document.update", doc.ID, map[string]int{"version": doc.Version})

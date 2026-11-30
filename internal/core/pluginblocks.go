@@ -176,7 +176,7 @@ func (s *Service) renderPluginBlock(ctx context.Context, p store.Project, kind, 
 		return r, nil
 	}
 	env := s.pluginEnv(Actor{Plugin: ap.row.ID}, p, ap)
-	env.readAll = true
+	env.readAll, env.public = true, public
 	raw, err := s.Plugins.Runtime.CallWithin(ctx, ap.pkg, logKey(ctx, ap.row.ID), "block_render",
 		map[string]any{"kind": kind, "source": source, "project": p.Slug, "locale": locale, "width": width, "public": public}, env, pluginBlockTimeout)
 	if err != nil {

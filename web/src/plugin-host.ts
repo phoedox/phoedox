@@ -167,7 +167,8 @@ export async function loadProjectPlugins(slug: string) {
     if (current !== slug) return;
     for (const [kind, tag] of Object.entries(def?.views ?? {})) {
       // Own kinds and core kinds; the element decides whether an entry is its business.
-      if (tagRe.test(tag) && customElements.get(tag) && /^[a-z][a-z0-9_]{0,39}$/.test(kind)) (views[kind] ??= []).push(tag);
+      // "*": the element shows on every entry's page (e.g. where it is on a floor plan).
+      if (tagRe.test(tag) && customElements.get(tag) && (kind === "*" || /^[a-z][a-z0-9_]{0,39}$/.test(kind))) (views[kind] ??= []).push(tag);
     }
   }
   pluginViews.set(views);

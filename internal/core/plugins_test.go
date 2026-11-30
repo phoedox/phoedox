@@ -651,6 +651,41 @@ func TestPluginDocTypes(t *testing.T) {
 		t.Fatalf("ai without permission: %v", out)
 	}
 
+	// doc_saved keeps the graph in step, as the person who saved.
+	if e, err := s.Entity(ctx, reader, p.Slug, "cl-"+slug); err != nil || e.Entity.Name != "Packliste" || !strings.Contains(string(e.Entity.Attrs), `"kapazitaet":1`) {
+		t.Fatalf("doc_saved: %v %+v", err, e)
+	}
+
+	// doc_render draws the document; inside the project it reads documents of
+	// its own types only, in public not even those.
+	svg, err := s.RenderPluginDoc(ctx, reader, p.Slug, slug, slug, "de", 400)
+	if err != nil || !strings.Contains(svg, "Packliste|1|list=true|md=false|get=read|public=false|de") || strings.Contains(svg, "<script") {
+		t.Fatalf("render: %v %s", err, svg)
+	}
+	if svg, _ := s.RenderPluginDoc(ctx, reader, p.Slug, slug, "vom-plugin", "", 0); !strings.Contains(svg, "get=denied") || !strings.Contains(svg, "|en") {
+		t.Fatalf("render reads a markdown page: %s", svg)
+	}
+	d, _ := s.Document(ctx, owner, p.Slug, slug)
+	if svg := s.PublicPluginDoc(ctx, p, d, slug, "en"); !strings.Contains(svg, "list=false|md=false|get=denied|public=true") {
+		t.Fatalf("public render: %s", svg)
+	}
+	if _, err := s.RenderPluginDoc(ctx, Actor{}, p.Slug, slug, "", "", 0); err == nil {
+		t.Fatal("strangers do not render")
+	}
+
+	// A type that moved into the plugin (ADR-0087) needs it where it is used.
+	if _, err := s.MovedDocType(ctx, reader, p.Slug, "checklist"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("not moved: %v", err)
+	}
+	movedDocTypes["checklist"] = MovedBlock{Plugin: "de.example.ups", Label: "Checklist"}
+	t.Cleanup(func() { delete(movedDocTypes, "checklist") })
+	if _, err := s.MovedDocType(ctx, reader, p.Slug, "checklist"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("plugin active: %v", err)
+	}
+	if uses, err := s.DB.ProjectsWithDocTypes(ctx, []string{"checklist", "nope"}); err != nil || len(uses) != 1 || uses[0].ProjectID != p.ID {
+		t.Fatalf("projects with doc types: %v %+v", err, uses)
+	}
+
 	// Without the plugin the documents stay but cannot be changed.
 	if err := s.SetProjectPlugin(ctx, owner, p.Slug, "de.example.ups", false); err != nil {
 		t.Fatal(err)
@@ -660,6 +695,15 @@ func TestPluginDocTypes(t *testing.T) {
 	}
 	if _, err := s.UpdateDocument(ctx, owner, p.Slug, slug, DocumentPatch{Content: json.RawMessage(`{"items":[]}`)}); invalidKey(err) != "validation.doc_type_plugin" {
 		t.Fatalf("changes need the plugin: %v", err)
+	}
+	if mp, err := s.MovedDocType(ctx, reader, p.Slug, "checklist"); err != nil || mp == nil || mp.Plugin != "de.example.ups" || !mp.Installed {
+		t.Fatalf("moved type without the plugin: %v %+v", err, mp)
+	}
+	if err := s.InstallMovedBlockPlugins(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.MovedDocType(ctx, reader, p.Slug, "checklist"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("the job enables the plugin where its documents are: %v", err)
 	}
 }
 

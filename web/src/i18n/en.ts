@@ -6133,4 +6133,5 @@ export const en: Record<keyof typeof de, string> = {
   "handoff.ai_start_hint": "Concerns AI clients over MCP and the AI chat; people always can.",
   "validation.handoff_ai_start": "Choose off, suggestion, directly or like the AI write mode.",
   "validation.run_model": "The project has no model \"{model}\".",
+  "plugindoc.moved_kept": "The document is kept as it is and shows again once the plugin is active.",
 };

@@ -3,9 +3,12 @@ package core
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -194,10 +197,24 @@ func docPatch(patch *DocumentPatch, typ string, raw json.RawMessage) error {
 	return nil
 }
 
-// DocsList lists the project's documents for a plugin (docs:read).
+// ownType tells whether the plugin adds the document type.
+func (e *pluginEnv) ownType(typ string) bool {
+	for _, d := range e.ap.pkg.Manifest.Contributes.DocumentTypes {
+		if d.ID == typ {
+			return true
+		}
+	}
+	return false
+}
+
+// DocsList lists the project's documents for a plugin (docs:read). Renders
+// inside the project (no user) see only documents of the plugin's own types.
 func (e *pluginEnv) DocsList(ctx context.Context, typ string) (any, error) {
 	if e.readAll {
-		return nil, ErrForbidden
+		if e.public || !e.ownType(typ) {
+			return nil, ErrForbidden
+		}
+		return e.s.DB.ListDocuments(ctx, e.p.ID, store.DocFilter{Type: typ})
 	}
 	ds, err := e.s.Documents(ctx, e.a, e.p.ID, store.DocFilter{})
 	if err != nil {
@@ -215,7 +232,14 @@ func (e *pluginEnv) DocsList(ctx context.Context, typ string) (any, error) {
 // DocsGet returns a document with content for a plugin (docs:read).
 func (e *pluginEnv) DocsGet(ctx context.Context, ref string) (any, error) {
 	if e.readAll {
-		return nil, ErrForbidden
+		if e.public {
+			return nil, ErrForbidden
+		}
+		d, err := e.s.DB.GetDocument(ctx, e.p.ID, ref)
+		if err != nil || !e.ownType(d.Type) {
+			return nil, ErrNotFound
+		}
+		return d, nil
 	}
 	return e.s.Document(ctx, e.a, e.p.ID, ref)
 }
@@ -287,4 +311,93 @@ func (e *pluginEnv) AIAsk(ctx context.Context, in plugins.AIAsk) (string, error)
 	}
 	e.s.event(ctx, e.a, "plugin.ai", e.p.ID, map[string]any{"plugin": e.ap.row.ID, "prompt": len(in.Prompt), "answer": len(text)})
 	return text, nil
+}
+
+// pluginDocSaved tells the plugin that adds a document's type that the
+// document was saved (export doc_saved), e.g. to keep entries of the graph in
+// step with it. It runs with the rights of the person who saved, through the
+// plugin's permissions; failures are only logged.
+func (s *Service) pluginDocSaved(ctx context.Context, a Actor, p store.Project, doc store.Document) {
+	if !isPluginType(doc.Type) {
+		return
+	}
+	_, by, err := s.pluginDocTypes(ctx, p.ID)
+	if err != nil {
+		return
+	}
+	ap, ok := by[doc.Type]
+	if !ok || ap.pkg.Manifest.Backend == nil || !s.Plugins.Runtime.Has(ctx, ap.pkg, "doc_saved") {
+		return
+	}
+	pa := a
+	pa.Plugin = ap.row.ID
+	_, err = s.Plugins.Runtime.CallWithin(ctx, ap.pkg, logKey(ctx, ap.row.ID), "doc_saved",
+		map[string]any{"type": doc.Type, "id": doc.ID, "slug": doc.Slug, "title": doc.Title, "content": json.RawMessage(doc.Content), "project": p.Slug},
+		s.pluginEnv(pa, p, ap), pluginDocTimeout)
+	if err != nil {
+		slog.Warn("plugin doc_saved", "plugin", ap.row.ID, "doc", doc.ID, "err", err)
+	}
+}
+
+// renderPluginDoc draws a plugin document as a cleaned SVG (export
+// doc_render) for publications, the offline copy and printing; options are
+// the plugin's own (e.g. a room to cut the plan to). "" without a picture.
+func (s *Service) renderPluginDoc(ctx context.Context, p store.Project, doc store.Document, options, locale string, width int, public bool) (string, error) {
+	_, by, err := s.pluginDocTypes(ctx, p.ID)
+	if err != nil {
+		return "", err
+	}
+	ap, ok := by[doc.Type]
+	if !ok || ap.pkg.Manifest.Backend == nil || !s.Plugins.Runtime.Has(ctx, ap.pkg, "doc_render") {
+		return "", nil
+	}
+	if locale == "" {
+		locale = "en"
+	}
+	h := sha256.Sum256([]byte(ap.row.SHA256 + "\x00doc\x00" + doc.ID + "\x00" + fmt.Sprint(doc.Version) + "\x00" + string(doc.Content) + "\x00" + options + "\x00" + locale + "\x00" + fmt.Sprint(width) + "\x00" + fmt.Sprint(public)))
+	key := hex.EncodeToString(h[:])
+	if r, ok := blockCache.get(key); ok {
+		return r.SVG, nil
+	}
+	env := s.pluginEnv(Actor{Plugin: ap.row.ID}, p, ap)
+	env.readAll, env.public = true, public
+	raw, err := s.Plugins.Runtime.CallWithin(ctx, ap.pkg, logKey(ctx, ap.row.ID), "doc_render",
+		map[string]any{"type": doc.Type, "id": doc.ID, "slug": doc.Slug, "title": doc.Title, "content": json.RawMessage(doc.Content), "options": options,
+			"project": p.Slug, "locale": locale, "width": width, "public": public}, env, pluginBlockTimeout)
+	if err != nil {
+		return "", err
+	}
+	var out struct {
+		SVG string `json:"svg"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil || out.SVG == "" {
+		return "", err
+	}
+	if len(out.SVG) > pluginBlockMaxSVG {
+		return "", errors.New("the picture is larger than 1 MB")
+	}
+	clean, err := cleanSVG([]byte(out.SVG))
+	if err != nil {
+		return "", err
+	}
+	blockCache.put(key, PluginBlockResult{SVG: string(clean)})
+	return string(clean), nil
+}
+
+// RenderPluginDoc draws a plugin document for people who can read it.
+func (s *Service) RenderPluginDoc(ctx context.Context, a Actor, ref, docRef, options, locale string, width int) (string, error) {
+	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleVisitor)
+	if err != nil {
+		return "", err
+	}
+	return s.renderPluginDoc(ctx, p, doc, options, locale, width, false)
+}
+
+// PublicPluginDoc draws a plugin document for a publication or shared page.
+func (s *Service) PublicPluginDoc(ctx context.Context, p store.Project, doc store.Document, options, locale string) string {
+	svg, err := s.renderPluginDoc(ctx, p, doc, options, locale, 960, true)
+	if err != nil {
+		slog.Warn("plugin doc_render", "doc", doc.ID, "err", err)
+	}
+	return svg
 }

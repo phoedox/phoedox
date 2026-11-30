@@ -34,6 +34,11 @@ var movedBlocks = map[string]MovedBlock{
 	"rack":    {Plugin: "com.phoedox.rack", Label: "Rack"},
 }
 
+// movedDocTypes maps each document type that left the core to its plugin
+// (ADR-0087); its documents keep their content and get the plugin like
+// moved blocks do (ADR-0088).
+var movedDocTypes = map[string]MovedBlock{}
+
 // MissingPlugin tells a client which plugin a block needs.
 type MissingPlugin struct {
 	Plugin string `json:"plugin"`
@@ -59,6 +64,11 @@ func (s *Service) missingPlugin(ctx context.Context, kind string) *MissingPlugin
 	if !ok {
 		return nil
 	}
+	return s.missingFor(ctx, mb)
+}
+
+// missingFor says whether a moved feature's plugin is installed and can be.
+func (s *Service) missingFor(ctx context.Context, mb MovedBlock) *MissingPlugin {
 	m := &MissingPlugin{Plugin: mb.Plugin, Store: s.Plugins.Store != nil && s.pluginsOn()}
 	if s.pluginsOn() {
 		if row, err := s.DB.GetPlugin(ctx, mb.Plugin); err == nil {
@@ -132,10 +142,27 @@ func (s *Service) InstallMovedBlockPlugins(ctx context.Context) error {
 		words = append(words, k)
 	}
 	docs, err := s.DB.DocumentsContaining(ctx, words)
-	if err != nil || len(docs) == 0 {
+	if err != nil {
 		return err
 	}
 	need := map[string]map[string]bool{} // plugin → projects
+	if len(movedDocTypes) > 0 {
+		types := make([]string, 0, len(movedDocTypes))
+		for t := range movedDocTypes {
+			types = append(types, t)
+		}
+		uses, err := s.DB.ProjectsWithDocTypes(ctx, types)
+		if err != nil {
+			return err
+		}
+		for _, u := range uses {
+			pl := movedDocTypes[u.Type].Plugin
+			if need[pl] == nil {
+				need[pl] = map[string]bool{}
+			}
+			need[pl][u.ProjectID] = true
+		}
+	}
 	for _, d := range docs {
 		for k := range usedMovedKinds(d.Content) {
 			pl := movedBlocks[k].Plugin
@@ -245,4 +272,23 @@ func (s *Service) installMovedPlugin(ctx context.Context, a Actor, id string) (b
 		return false, err
 	}
 	return true, nil
+}
+
+// MovedDocType tells whether a document type moved into a plugin that is not
+// active in the project, and what can be done (nil when nothing is missing).
+func (s *Service) MovedDocType(ctx context.Context, a Actor, ref, typ string) (*MissingPlugin, error) {
+	p, err := s.project(ctx, a, ref, store.RoleVisitor)
+	if err != nil {
+		return nil, err
+	}
+	mb, ok := movedDocTypes[typ]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	if _, by, err := s.pluginDocTypes(ctx, p.ID); err == nil {
+		if _, active := by[typ]; active {
+			return nil, ErrNotFound
+		}
+	}
+	return s.missingFor(ctx, mb), nil
 }
