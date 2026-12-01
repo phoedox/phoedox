@@ -174,6 +174,10 @@ instead of rebuilding them in pages:
 - **PDF**: the PDF button on a page, or the whole project with cover and contents
   (project settings → Storage & export → "Whole project as PDF"); it opens a print
   view where the browser saves the PDF.
+- **Single blocks as pictures**: hovering a diagram, chart, Gantt chart, table or other
+  block on a page shows "Export as image" next to it: PNG, JPEG, WebP or SVG, with a
+  transparent, light or dark background and 1–3× size, to download or copy (for
+  slides and documents). There is no tool for it; point people there.
 - **Wall display** for a page (plugin com.phoedox.kiosk: the page's "Open as wall
   display" button), the **household** tab with inventory, warranties, power cost,
   access links, emergency folder and guest Wi-Fi card (plugin com.phoedox.household),

@@ -33,6 +33,11 @@ import { toast } from "./toasts";
 import { decideQueue, decideQueueParam, decideQueueValue, queueHref, queueStep } from "../decide-queue";
 import { fileURL } from "../files";
 import { Watched } from "../watched";
+import type { PhxImageExport } from "./image-export";
+
+/** Blocks of a page that can be saved as a picture ("Export as image"). */
+const EXPORTABLE = ["phx-mermaid", "phx-chart", "phx-block", "phx-plugin-block", "phx-dbmodel", "phx-compare", "phx-steps", "phx-tabs", "phx-status",
+  "phx-entity-card", "phx-query-block", "phx-calendar-block", "phx-math", "phx-board-embed", "table", "pre"].join(",");
 
 export const prose = `
   .prose { line-height: 1.65; }
@@ -285,7 +290,8 @@ export class PhxDocView extends Watched(LitElement) {
   private onHover(e: MouseEvent) {
     const block = (e.target as HTMLElement).closest<HTMLElement>(".prose > *");
     const btns = this.renderRoot.querySelector<HTMLElement>(".cbtns");
-    if (!btns || !block || (block.textContent ?? "").trim() === "") return;
+    const picture = !!block?.matches(EXPORTABLE);
+    if (!btns || !block || (!picture && (block.textContent ?? "").trim() === "")) return;
     if (block === this.hovered) return;
     this.hovered = block;
     const article = this.renderRoot.querySelector("article")!;
@@ -296,6 +302,7 @@ export class PhxDocView extends Watched(LitElement) {
     count.style.display = list.length ? "" : "none";
     count.querySelector("span")!.textContent = String(list.length);
     count.dataset.thread = list[0]?.id ?? "";
+    btns.querySelector<HTMLButtonElement>(".img")!.style.display = picture ? "" : "none";
     btns.classList.add("on");
   }
 
@@ -309,6 +316,14 @@ export class PhxDocView extends Watched(LitElement) {
   private commentBlock() {
     if (!this.hovered) return;
     this.renderRoot.querySelector<PhxComments>("phx-comments")?.startOnBlock(anchorOf(this.hovered.textContent ?? ""));
+  }
+
+  /** Opens "Export as image" for the block under the pointer. */
+  private async exportBlock() {
+    const block = this.hovered;
+    if (!block) return;
+    await import("./image-export");
+    this.renderRoot.querySelector<PhxImageExport>("phx-image-export")?.open(block, this.doc?.slug ?? "");
   }
 
   private showThread(e: Event) {
@@ -673,6 +688,7 @@ export class PhxDocView extends Watched(LitElement) {
       ${d.type === "link" || d.type === "whiteboard" || d.type === "app" ? "" : html`<div class="cbtns" role="group" aria-label=${t("comment.block")}>
         <button class="ghost" title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${this.commentBlock}>${icon("MessageSquarePlus", 15)}</button>
         <button class="ghost count" style="display:none" title=${t("comment.show_threads")} @click=${this.showThread}>${icon("MessageSquare", 13)}<span></span></button>
+        <button class="ghost img" style="display:none" title=${t("imgexp.button")} aria-label=${t("imgexp.button")} @click=${this.exportBlock}>${icon("ImageDown", 15)}</button>
       </div>`}
       ${this.queueBar(d)}
       <header>
@@ -719,6 +735,7 @@ export class PhxDocView extends Watched(LitElement) {
       ${d.type !== "link" && !visitor ? html`<phx-comments .project=${this.project} .document=${d.id}></phx-comments>` : ""}
       ${d.type !== "link" ? html`<phx-attachments style="margin-top:28px" .project=${this.project} .document=${d.id} .editable=${canEdit}></phx-attachments>` : ""}
       ${this.zoomDialog()}
+      <phx-image-export></phx-image-export>
     </article>`;
   }
 }

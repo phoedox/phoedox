@@ -50,8 +50,16 @@ let mermaidSeq = 0;
 /** ```mermaid: diagrams, rendered strictly (no scripts, no clicks) and loaded on demand. */
 export class PhxMermaid extends HTMLElement {
   private done = "";
+  // Mermaid bakes the light or dark colours in; draw again when they change
+  // (e.g. "Export as image" with another background).
+  private onTheme = (e: Event) => (e as CustomEvent<{ wait: Promise<unknown>[] }>).detail.wait.push(this.render());
   connectedCallback() {
+    addEventListener("phx-theme-change", this.onTheme);
     void this.render();
+  }
+
+  disconnectedCallback() {
+    removeEventListener("phx-theme-change", this.onTheme);
   }
 
   static get observedAttributes() {
