@@ -6008,4 +6008,5 @@ export const de = {
   "plugins.installed_no_match": "Kein installiertes Plugin passt.",
   "plugins.state_problem": "Problem",
   "plugins.state_recall": "Zurückgerufen",
+  "wb.export_empty": "Das Board ist leer – es gibt noch nichts zu exportieren.",
 } as const;

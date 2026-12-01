@@ -357,7 +357,12 @@ export async function snapshot(el: Element, opt: SnapshotOptions): Promise<Snaps
   const text = new XMLSerializer().serializeToString(outer);
   const svgText = `<?xml version="1.0" encoding="UTF-8"?>\n${text}`;
   if (opt.format === "svg") return { blob: new Blob([svgText], { type: "image/svg+xml" }), width: W, height: H, vector: !!svgEl };
-  const scale = Math.min(4, Math.max(1, opt.scale));
+  return rasterize(text, W, H, opt.format, opt.scale);
+}
+
+/** Draws an SVG picture (W × H CSS pixels) as PNG, JPEG or WebP at the given pixel ratio. */
+export async function rasterize(text: string, W: number, H: number, format: Exclude<ImageFormat, "svg">, ratio: number): Promise<Snapshot> {
+  const scale = Math.min(4, Math.max(1, ratio));
   const img = new Image();
   img.decoding = "sync";
   await new Promise<void>((ok, bad) => {
@@ -371,7 +376,7 @@ export async function snapshot(el: Element, opt: SnapshotOptions): Promise<Snaps
   const g = canvas.getContext("2d")!;
   g.scale(scale, scale);
   g.drawImage(img, 0, 0, W, H);
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, MIME[opt.format as keyof typeof MIME], 0.92));
+  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, MIME[format], 0.92));
   if (!blob) throw new Error("picture failed");
   return { blob, width: canvas.width, height: canvas.height, vector: false };
 }

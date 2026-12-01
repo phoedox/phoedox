@@ -26,6 +26,8 @@ import type { Comp, Device, WBPrototype } from "../whiteboard";
 import { COMPS, DEVICES, PreviewCache, actionsView, drawFlow, drawScreen, type FlowMode, inspector, newProtoId, protoById, screenOf, screensOf, settingsDialog, type InspectorCtx } from "./wb-proto";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import type { PhxImageExport } from "./image-export";
+import { rasterize } from "../snapshot";
 import "./block-view";
 import "./plugin-block";
 import { activePluginBlocks, cachedPluginBlock, pluginBlock } from "../plugin-blocks";
@@ -2365,10 +2367,15 @@ export class PhxWhiteboard extends LitElement {
 
   // ---- export ---------------------------------------------------------------------------------
 
-  private async exportAs(kind: "svg" | "png") {
+  /**
+   * The board as an SVG picture: all elements, with room around them, on the
+   * board's colour or (background null) transparent. Colours come from the
+   * page's current theme, so the export dialog can switch light and dark.
+   */
+  private async boardSvg(background: string | null): Promise<{ text: string; w: number; h: number } | undefined> {
     const b = extent(this.els(), this.byId);
-    if (!b) return;
-    const pad = 40, cs = getComputedStyle(this);
+    if (!b) return undefined;
+    const pad = background ? 40 : 16, cs = getComputedStyle(this);
     // Innermost var() first, so fallbacks like var(--canvas, var(--bg)) resolve too.
     const resolve = (s: string): string => {
       for (let i = 0; i < 6 && s.includes("var("); i++) {
@@ -2406,31 +2413,31 @@ export class PhxWhiteboard extends LitElement {
       } catch { img.remove(); }
     }
     const W = b.w + 2 * pad, H = b.h + 2 * pad;
-    const bg = resolve("var(--canvas, var(--bg))");
-    const svgText = `<svg xmlns="${NS}" viewBox="${b.x - pad} ${b.y - pad} ${W} ${H}" width="${Math.round(W)}" height="${Math.round(H)}"><rect x="${b.x - pad}" y="${b.y - pad}" width="${W}" height="${H}" fill="${bg}"/>${new XMLSerializer().serializeToString(layer)}</svg>`;
-    const name = (this.doc?.slug ?? "whiteboard") + "." + kind;
-    const save = (blob: Blob) => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    };
-    if (kind === "svg") {
-      save(new Blob([svgText], { type: "image/svg+xml" }));
+    // A background takes the board's own colour in the chosen theme.
+    const bg = background ? resolve("var(--canvas, var(--bg))") : "";
+    const rect = bg ? `<rect x="${b.x - pad}" y="${b.y - pad}" width="${W}" height="${H}" fill="${bg}"/>` : "";
+    const text = `<svg xmlns="${NS}" viewBox="${b.x - pad} ${b.y - pad} ${W} ${H}" width="${Math.round(W)}" height="${Math.round(H)}">${rect}${new XMLSerializer().serializeToString(layer)}</svg>`;
+    return { text, w: W, h: H };
+  }
+
+  /** "Export as image": format, background, size, preview, download or copy. */
+  private async openExport() {
+    if (!extent(this.els(), this.byId)) {
+      toast(t("wb.export_empty"));
       return;
     }
-    const img = new Image(), scale = 2;
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = Math.round(W * scale);
-      c.height = Math.round(H * scale);
-      const ctx = c.getContext("2d")!;
-      ctx.scale(scale, scale);
-      ctx.drawImage(img, 0, 0, W, H);
-      c.toBlob((bl) => bl && save(bl), "image/png");
-    };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText);
+    await import("./image-export");
+    const dlg = this.renderRoot.querySelector<PhxImageExport>("phx-image-export");
+    dlg?.openSource({
+      name: this.doc?.slug ?? "whiteboard",
+      vector: true,
+      render: async (o) => {
+        const pic = await this.boardSvg(o.format === "jpeg" ? o.background ?? "#fff" : o.background);
+        if (!pic) throw new Error("empty board");
+        if (o.format === "svg") return { blob: new Blob([pic.text], { type: "image/svg+xml" }), width: Math.round(pic.w), height: Math.round(pic.h), vector: true };
+        return rasterize(pic.text, pic.w, pic.h, o.format, o.scale);
+      },
+    });
   }
 
   // ---- chrome --------------------------------------------------------------------------------
@@ -3186,6 +3193,7 @@ export class PhxWhiteboard extends LitElement {
         <g class="laser" style="pointer-events:none"></g>
       </svg>
       <div class="apps"></div>
+      <phx-image-export></phx-image-export>
       ${this.els().length === 0 && this.painted ? html`<div class="empty"><div>${this.readOnly ? t("wb.empty_read") : t("wb.empty")}
         ${this.readOnly ? nothing : html`<div class="tpls"><span>${t("wb.tpl.start")}</span>${TEMPLATES.map((k) => html`<button class="ghost" @click=${() => this.useTemplate(k)}>${t(`wb.tpl.${k}` as any)}</button>`)}
           <button class="ghost" @click=${() => this.pickExcalidraw()}>${icon("Upload", 14)} ${t("wb.import_excalidraw")}</button></div>`}</div></div>` : nothing}
@@ -3234,8 +3242,7 @@ export class PhxWhiteboard extends LitElement {
         <button aria-label=${t("editor.redo")} title=${t("editor.redo")} @click=${() => this.live?.redo()}>${icon("Redo2", 16)}</button>`}
       </div>
       <div class="bar side">
-        <button aria-label=${t("wb.export_svg")} title=${t("wb.export_svg")} @click=${() => this.exportAs("svg")}>${icon("Download", 16)}</button>
-        <button aria-label=${t("wb.export_png")} title=${t("wb.export_png")} @click=${() => this.exportAs("png")}>${icon("Image", 16)}</button>
+        <button aria-label=${t("imgexp.button")} title=${t("imgexp.button")} @click=${() => void this.openExport()}>${icon("ImageDown", 16)}</button>
         <button aria-label=${t("wb.export_excalidraw")} title=${t("wb.export_excalidraw")} @click=${() => this.exportExcalidraw()}>${icon("FileCode", 16)}</button>
         ${this.readOnly ? nothing : html`<button aria-label=${t("wb.import_excalidraw")} title=${t("wb.import_excalidraw")} @click=${() => this.pickExcalidraw()}>${icon("Upload", 16)}</button>
           <button aria-label=${t("wb.mermaid_title")} title=${t("wb.mermaid_title")} @click=${() => void this.openMermaid()}>${icon("Workflow", 16)}</button>

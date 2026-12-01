@@ -6010,4 +6010,5 @@ export const en: Record<keyof typeof de, string> = {
   "plugins.installed_no_match": "No installed plugin matches.",
   "plugins.state_problem": "Problem",
   "plugins.state_recall": "Recalled",
+  "wb.export_empty": "The board is empty – there is nothing to export yet.",
 };

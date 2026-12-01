@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { t, type Key } from "../i18n";
 import { icon } from "../icon";
-import { pictureName, snapshot, soleSvg, type ImageFormat, type Snapshot } from "../snapshot";
+import { pictureName, snapshot, soleSvg, type ImageFormat, type Snapshot, type SnapshotOptions } from "../snapshot";
 import { base } from "./shared";
 import { toast } from "./toasts";
 
@@ -27,8 +27,17 @@ async function themeChanged() {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 
+/** Something to export that draws itself (a whiteboard), instead of a block of a page. */
+export interface ImageSource {
+  /** File name without extension. */
+  name: string;
+  /** True when the SVG holds only vector shapes. */
+  vector: boolean;
+  render(o: SnapshotOptions): Promise<Snapshot>;
+}
+
 /**
- * "Export as image" for one block of a page: format (PNG, JPEG, WebP, SVG),
+ * "Export as image" for one block of a page or a whole whiteboard: format (PNG, JPEG, WebP, SVG),
  * background (transparent, light, dark) and size, with a preview; download
  * or copy. A light or dark background shows the page in those colours while
  * the dialog is open, so text and lines match the background.
@@ -77,6 +86,7 @@ export class PhxImageExport extends LitElement {
   busy = false;
   failed = false;
   private target?: Element;
+  private source?: ImageSource;
   private page = "";
   /** data-theme of the page before the dialog changed it (null: none set). */
   private savedTheme?: string | null;
@@ -85,7 +95,20 @@ export class PhxImageExport extends LitElement {
   /** Opens the dialog for a block; page names the downloaded file. */
   open(target: Element, page: string) {
     this.target = target;
+    this.source = undefined;
     this.page = page;
+    this.show();
+  }
+
+  /** Opens the dialog for something that draws its own picture (a whiteboard). */
+  openSource(source: ImageSource) {
+    this.source = source;
+    this.target = undefined;
+    this.page = source.name;
+    this.show();
+  }
+
+  private show() {
     const dark = pageDark();
     this.background = dark ? "dark" : "light";
     this.ink = dark ? "dark" : "light";
@@ -123,11 +146,12 @@ export class PhxImageExport extends LitElement {
   private async render1(format: ImageFormat): Promise<Snapshot> {
     await this.useColours();
     const bg = this.background === "transparent" ? null : getComputedStyle(document.body).backgroundColor;
-    return snapshot(this.target!, { format, background: bg, scale: this.scale, padding: bgPadding(this.background) });
+    const o = { format, background: bg, scale: this.scale, padding: bgPadding(this.background) };
+    return this.source ? this.source.render(o) : snapshot(this.target!, o);
   }
 
   private async make() {
-    if (!this.target) return;
+    if (!this.target && !this.source) return;
     const run = ++this.run;
     this.busy = true;
     try {
@@ -153,15 +177,15 @@ export class PhxImageExport extends LitElement {
   }
 
   private download() {
-    if (!this.shot || !this.target) return;
+    if (!this.shot || (!this.target && !this.source)) return;
     const a = document.createElement("a");
     a.href = this.preview;
-    a.download = pictureName(this.page, this.target, this.format);
+    a.download = this.target ? pictureName(this.page, this.target, this.format) : `${this.page || "picture"}.${this.format === "jpeg" ? "jpg" : this.format}`;
     a.click();
   }
 
   private async copy() {
-    if (!this.target) return;
+    if (!this.target && !this.source) return;
     try {
       // The clipboard takes PNG pictures everywhere.
       const shot = this.format === "png" && this.shot ? this.shot : await this.render1("png");
@@ -178,6 +202,7 @@ export class PhxImageExport extends LitElement {
     this.preview = "";
     this.shot = undefined;
     this.target = undefined;
+    this.source = undefined;
     await this.restoreColours();
   }
 
@@ -186,7 +211,7 @@ export class PhxImageExport extends LitElement {
   }
 
   render() {
-    const vector = this.target ? !!soleSvg(this.target) : false;
+    const vector = this.source ? this.source.vector : this.target ? !!soleSvg(this.target) : false;
     const raster = this.format !== "svg";
     const s = this.shot;
     return html`<dialog aria-labelledby="imgexp-title" @close=${this.closed}>
