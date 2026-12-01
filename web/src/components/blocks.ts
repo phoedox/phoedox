@@ -503,11 +503,12 @@ export class PhxDbModel extends HTMLElement {
     root.innerHTML = `<style>:host{display:block;margin:.8em 0}details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer}
       .m{color:var(--muted);font-family:var(--font-mono);font-size:12px}table{border-collapse:collapse;margin:6px 0;font-size:13px}td,th{border:1px solid var(--line);padding:3px 8px;text-align:left}
       .note{color:var(--muted);font-size:13px;margin:4px 0}.note a{color:var(--accent)}.warn{color:var(--bad)}</style>
-      ${notes}${rows}`;
+      ${notes ? `<div data-export="skip">${notes}</div>` : ""}<div class="lists" data-export="skip">${rows}</div>`;
     // The source must be set before the element connects (else Mermaid renders "").
     const diagram = document.createElement("phx-mermaid");
     diagram.setAttribute("data-src", toMermaid([...tables, ...refs]));
-    root.insertBefore(diagram, root.querySelector("details"));
+    // The column lists and notes are for reading; exported pictures show the diagram only.
+    root.insertBefore(diagram, root.querySelector(".lists"));
   }
 }
 customElements.get("phx-dbmodel") || customElements.define("phx-dbmodel", PhxDbModel);

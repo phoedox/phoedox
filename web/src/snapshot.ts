@@ -167,6 +167,13 @@ function copy(src: Element, ctx: Ctx): Element | null {
     const el = document.createElementNS(SVG_NS, src.localName);
     for (const a of src.attributes) if (a.name !== "class" && a.name !== "style") el.setAttributeNS(a.namespaceURI, a.name, a.value);
     if (src.localName !== "defs") el.setAttribute("style", svgStyle(src));
+    // An SVG inside HTML keeps the size it is shown at: width="100%" with a
+    // max-width style (Mermaid) would otherwise grow to the full width.
+    if (src instanceof SVGSVGElement && !src.ownerSVGElement) {
+      const r = src.getBoundingClientRect();
+      el.setAttribute("width", String(Math.ceil(r.width)));
+      el.setAttribute("height", String(Math.ceil(r.height)));
+    }
     if (src.localName === "image") {
       const href = src.getAttribute("href") ?? src.getAttributeNS("http://www.w3.org/1999/xlink", "href") ?? "";
       ctx.pending.push(dataURL(new URL(href, location.href).href).then((u) => el.setAttribute("href", u)));
