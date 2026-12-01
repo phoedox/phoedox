@@ -56,7 +56,11 @@ type DB struct {
 // Option changes how Open connects.
 type Option func(*options)
 
-type options struct{ multiTenant bool }
+type options struct {
+	multiTenant bool
+	// noTemplate: migrate even in tests (the test template itself).
+	noTemplate bool
+}
 
 // WithMultiTenant enables the hosted mode (Postgres only): each statement
 // runs with the tenant from the context (WithTenant), missing = no rows.
@@ -135,6 +139,9 @@ func openUpTo(ctx context.Context, dialect Dialect, dsn string, version int64, o
 			return nil, fmt.Errorf("store: multi-tenant mode needs PostgreSQL")
 		}
 		gooseDialect = "sqlite3"
+		if version == 0 && !o.noTemplate {
+			fromTemplate(ctx, dsn)
+		}
 		if !strings.Contains(dsn, "?") {
 			dsn += "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
 		}

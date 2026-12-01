@@ -12,6 +12,8 @@ import (
 
 func setup(t *testing.T) (*Service, Actor, Actor, Actor) {
 	t.Helper()
+	// Each test has its own database: they run side by side.
+	t.Parallel()
 	ctx := context.Background()
 	db, err := store.Open(ctx, store.SQLite, filepath.Join(t.TempDir(), "c.db"))
 	if err != nil {

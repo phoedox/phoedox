@@ -27,7 +27,7 @@ den Nutzer fragen. `docs/decisions.md` ist nur noch ein Verweis (ADR-0026). Der 
 
 ## Befehle
 
-- `make test` – Go- und Bun-Tests
+- `make test` – Go- und Bun-Tests (laufen parallel; einzeln: `make test-go`, `test-web`, `test-website`). SQLite-Tests starten aus einer migrierten Vorlage (`internal/store/testtemplate.go`); Tests in `internal/core` laufen per `t.Parallel()` aus `setup()` nebeneinander – neue Tests dort dürfen keinen globalen Zustand ändern
 - `make lint` – gofmt, go vet, TypeScript
 - `make build` – Web bauen, dann Binaries nach `bin/`
 - Dev: `go run ./cmd/phoedox` und `cd web && bun run dev` (Proxy auf :8080)

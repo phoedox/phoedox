@@ -5,6 +5,18 @@ on:
 jobs:
   go:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - name: Format
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      # Everything but the packages that test against Postgres (job go-pg),
+      # packages side by side. SQLite tests start from a migrated template.
+      - run: go test -race -timeout 20m $(go list ./... | grep -v -E '/internal/(store|jobs|backup)$')
+  go-pg:
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -16,12 +28,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
-      - name: Format
-        run: test -z "$(gofmt -l .)"
-      - run: go vet ./...
-      # -p 1: tests of several packages migrate the same Postgres database
-      # -race with Postgres: internal/core alone takes ~10 min, above go test's default limit.
-      - run: go test -race -p 1 -timeout 40m ./...
+      # -p 1: these packages migrate the same Postgres database.
+      - run: go test -race -p 1 -timeout 20m ./internal/store ./internal/jobs ./internal/backup
         env: { PHOEDOX_TEST_PG: "postgres://phoedox:phoedox@localhost:5432/phoedox?sslmode=disable" }
   web:
     runs-on: ubuntu-latest

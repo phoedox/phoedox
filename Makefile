@@ -1,4 +1,4 @@
-.PHONY: dev web website build test lint
+.PHONY: dev web website build test test-go test-web test-website lint
 
 web:
 	cd web && bun install && bun run build
@@ -12,9 +12,17 @@ build: web website
 	go build -o bin/phoedox-website ./cmd/phoedox-website
 	go build -o bin/phoedox-runner ./cmd/phoedox-runner
 
+# Go, web and website tests run side by side.
 test:
+	$(MAKE) -j3 --no-print-directory test-go test-web test-website
+
+test-go:
 	go test ./...
+
+test-web:
 	cd web && bun test
+
+test-website:
 	cd website && bun test
 
 lint:

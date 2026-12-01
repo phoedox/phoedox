@@ -166,6 +166,11 @@ type Runtime struct {
 	logs     map[string]*ring
 }
 
+// compileCache holds compiled WASM code by module content and is shared by
+// all runtimes of the process: a server has one runtime anyway, and tests
+// that start many need not compile the same module again each time.
+var compileCache = wazero.NewCompilationCache()
+
 // NewRuntime returns a runtime that runs at most parallel calls at once.
 func NewRuntime(log *slog.Logger, parallel int) *Runtime {
 	if parallel <= 0 {
@@ -177,7 +182,7 @@ func NewRuntime(log *slog.Logger, parallel int) *Runtime {
 		Timeout:  10 * time.Second,
 		HTTP:     &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		compiled: map[string]*extism.CompiledPlugin{},
-		cache:    wazero.NewCompilationCache(),
+		cache:    compileCache,
 		slots:    make(chan struct{}, parallel),
 		logs:     map[string]*ring{},
 	}
@@ -191,7 +196,7 @@ func (r *Runtime) Close(ctx context.Context) {
 		_ = c.Close(ctx)
 		delete(r.compiled, k)
 	}
-	_ = r.cache.Close(ctx)
+	// The compilation cache is shared by the process and stays open.
 }
 
 // Forget drops the compiled module of a package (after uninstalling).
