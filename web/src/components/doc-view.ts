@@ -104,6 +104,10 @@ export class PhxDocView extends Watched(LitElement) {
     dialog.zoom.diagram { width: 94vw; height: 90vh; background: var(--surface); border-radius: 12px; padding: 16px; overflow: hidden; --zoom-max: none; --zoom-height: 100%; --zoom-bar-align: start; }
     dialog.zoom.diagram phx-zoom-pane { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
     dialog.zoom.diagram .close { top: 12px; right: 12px; }
+    dialog.zoom .zacts { display: inline-flex; }
+    dialog.zoom .zacts button { border: 0; background: transparent; color: var(--muted); padding: 4px 7px; min-height: 0; display: inline-flex; align-items: center; }
+    @media (hover: hover) and (pointer: fine) { dialog.zoom .zacts button:hover { color: var(--fg); } }
+    dialog.zoom.diagram phx-zoom-pane > :not([slot]) { margin: 0; }
     dialog.zoom { border: none; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh; overflow: visible;
       transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); @starting-style { opacity: 0; transform: scale(.97); } }
     dialog.zoom::backdrop { background: color-mix(in srgb, #000 70%, transparent); }
@@ -155,7 +159,7 @@ export class PhxDocView extends Watched(LitElement) {
   showDiff = false;
   /** Image shown large (click on a picture in the page). */
   /** A picture (src) or a Mermaid diagram (mermaid: its source) shown large. */
-  zoom?: { src: string; alt: string; mermaid?: string };
+  zoom?: { src: string; alt: string; block?: HTMLElement; copy?: HTMLElement };
   /** Requested language in multilingual projects. */
   lang = "";
   /** Changes of the main language since the shown translation was made. */
@@ -316,6 +320,7 @@ export class PhxDocView extends Watched(LitElement) {
     count.querySelector("span")!.textContent = String(list.length);
     count.dataset.thread = list[0]?.id ?? "";
     btns.querySelector<HTMLButtonElement>(".img")!.style.display = picture ? "" : "none";
+    btns.querySelector<HTMLButtonElement>(".full")!.style.display = picture ? "" : "none";
     btns.classList.add("on");
   }
 
@@ -336,8 +341,7 @@ export class PhxDocView extends Watched(LitElement) {
   }
 
   /** Opens "Export as image" for the block under the pointer. */
-  private async exportBlock() {
-    const block = this.hovered;
+  private async exportBlock(_e?: Event, block = this.hovered) {
     if (!block) return;
     await import("./image-export");
     this.renderRoot.querySelector<PhxImageExport>("phx-image-export")?.open(block, this.doc?.slug ?? "");
@@ -470,12 +474,8 @@ export class PhxDocView extends Watched(LitElement) {
       }
     }
     const diagram = e.composedPath().find((n): n is HTMLElement => n instanceof HTMLElement && n.localName === "phx-mermaid");
-    if (diagram?.closest(".prose") && !diagram.closest("a")) {
-      const src = diagram.dataset.src ?? diagram.querySelector("pre")?.textContent ?? "";
-      if (src.trim()) {
-        this.zoom = { src: "", alt: t("picture.zoom"), mermaid: src };
-        this.updateComplete.then(() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.zoom")?.showModal());
-      }
+    if (diagram?.closest(".prose") && !diagram.closest("a") && !diagram.closest("dialog")) {
+      this.openBlock(diagram);
       return;
     }
     const img = e.composedPath().find((n): n is HTMLImageElement => n instanceof HTMLImageElement);
@@ -484,13 +484,28 @@ export class PhxDocView extends Watched(LitElement) {
     this.updateComplete.then(() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.zoom")?.showModal());
   };
 
+  /** Shows a block of the page large, zoomable, with its actions. */
+  private openBlock(block: HTMLElement) {
+    const copy = block.cloneNode(true) as HTMLElement;
+    copy.classList.remove("commented", "flash");
+    this.zoom = { src: "", alt: t("picture.zoom"), block, copy };
+    this.updateComplete.then(() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.zoom")?.showModal());
+  }
+
   private zoomDialog() {
     const z = this.zoom;
     if (!z) return "";
     const close = () => { this.renderRoot.querySelector<HTMLDialogElement>("dialog.zoom")?.close(); };
-    if (z.mermaid !== undefined) {
+    if (z.block && z.copy) {
+      const block = z.block;
+      const commentable = this.doc?.type !== "link" && currentProject.get()?.role !== "visitor";
       return html`<dialog class="zoom diagram" aria-label=${z.alt} @close=${() => (this.zoom = undefined)} @click=${(e: Event) => { if (e.target === e.currentTarget) close(); }}>
-        <phx-zoom-pane><phx-mermaid data-src=${z.mermaid}></phx-mermaid></phx-zoom-pane>
+        <phx-zoom-pane>${z.copy}
+          <span slot="actions" class="zacts">
+            ${commentable ? html`<button title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${() => { close(); this.hovered = block; this.commentBlock(); }}>${icon("MessageSquarePlus", 14)}</button>` : ""}
+            ${block.matches(EXPORTABLE) ? html`<button title=${t("imgexp.button")} aria-label=${t("imgexp.button")} @click=${() => void this.exportBlock(undefined, block)}>${icon("ImageDown", 14)}</button>` : ""}
+          </span>
+        </phx-zoom-pane>
         <button class="ghost icon close" aria-label=${t("board.close")} @click=${close}>${icon("X", 16)}</button>
       </dialog>`;
     }
@@ -706,6 +721,7 @@ export class PhxDocView extends Watched(LitElement) {
         <button class="ghost" title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${this.commentBlock}>${icon("MessageSquarePlus", 15)}</button>
         <button class="ghost count" style="display:none" title=${t("comment.show_threads")} @click=${this.showThread}>${icon("MessageSquare", 13)}<span></span></button>
         <button class="ghost img" style="display:none" title=${t("imgexp.button")} aria-label=${t("imgexp.button")} @click=${this.exportBlock}>${icon("ImageDown", 15)}</button>
+        <button class="ghost full" style="display:none" title=${t("zoom.fullscreen")} aria-label=${t("zoom.fullscreen")} @click=${() => this.hovered && this.openBlock(this.hovered)}>${icon("Maximize", 15)}</button>
       </div>`}
       ${this.queueBar(d)}
       <header>

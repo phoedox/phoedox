@@ -5994,4 +5994,5 @@ export const en: Record<keyof typeof de, string> = {
   "imgexp.copied": "Picture copied",
   "imgexp.copy_failed": "The picture could not be copied. Download it instead.",
   "imgexp.failed": "This block cannot be turned into a picture.",
+  "zoom.fullscreen": "Full screen",
 };

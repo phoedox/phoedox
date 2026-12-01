@@ -23,6 +23,8 @@ export class PhxZoomPane extends LitElement {
     .bar { justify-self: var(--zoom-bar-align, end); display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
     .bar button { border: 0; background: transparent; color: var(--muted); padding: 4px 7px; min-height: 0; font: 12px var(--font-mono); display: inline-flex; align-items: center; }
     .bar .pct { min-width: 4.2em; justify-content: center; }
+    /* Further actions of the host (comment, export as image …) after the zoom buttons. */
+    .bar ::slotted([slot="actions"]) { border-left: 1px solid var(--line); }
     @media (hover: hover) and (pointer: fine) { .bar button:hover { color: var(--fg); } }
   `];
   z = 1;
@@ -114,6 +116,7 @@ export class PhxZoomPane extends LitElement {
         <button aria-label=${t("zoom.out")} title=${t("zoom.out")} ?disabled=${z <= MIN} @click=${() => this.zoomTo(zoomStep(z, -1))}>${icon("ZoomOut", 14)}</button>
         <button class="pct" aria-label=${t("zoom.reset")} title=${t("zoom.reset")} @click=${() => this.zoomTo(1)}>${Math.round(z * 100)} %</button>
         <button aria-label=${t("zoom.in")} title=${t("zoom.in")} ?disabled=${z >= MAX} @click=${() => this.zoomTo(zoomStep(z, 1))}>${icon("ZoomIn", 14)}</button>
+        <slot name="actions"></slot>
       </div>
       <div class="view ${pan ? "pan" : ""}" tabindex="0" aria-label=${t("zoom.area")} @wheel=${this.onWheel} @keydown=${this.onKey}
         @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp} @pointercancel=${this.onUp}>

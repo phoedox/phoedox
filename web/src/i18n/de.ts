@@ -5992,4 +5992,5 @@ export const de = {
   "imgexp.copied": "Bild kopiert",
   "imgexp.copy_failed": "Das Bild ließ sich nicht kopieren. Bitte herunterladen.",
   "imgexp.failed": "Aus diesem Block lässt sich kein Bild machen.",
+  "zoom.fullscreen": "Vollbild",
 } as const;
