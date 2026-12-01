@@ -134,10 +134,16 @@ export class PhxDocView extends Watched(LitElement) {
     .prose > .commented::before { content: ""; position: absolute; left: -14px; top: 3px; bottom: 3px; width: 3px; border-radius: 2px; background: var(--accent); }
     .prose > phx-request-block.commented { box-shadow: -14px 0 0 -11px var(--accent); }
     .prose > .flash { background: var(--accent-soft); border-radius: 6px; transition: background var(--dur) var(--ease-out); }
-    .cbtns { position: absolute; left: -44px; display: grid; gap: 4px; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) ease; }
+    .cbtns { position: absolute; left: -38px; display: grid; gap: 4px; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) ease; }
+    /* A bridge to the text, so moving the pointer over to the buttons keeps them. */
+    .cbtns::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 14px; }
     .cbtns.on { opacity: 1; pointer-events: auto; }
     .cbtns button { padding: 4px 6px; font-size: 12px; gap: 3px; }
-    @media (max-width: 1100px) { .cbtns { left: auto; right: -6px; grid-auto-flow: column; transform: translateY(-100%); } }
+    /* Without room left of the text (narrow window, page next to the sidebar) they sit above the block on the right. */
+    .cbtns.right { left: auto; right: -6px; grid-auto-flow: column; transform: translateY(-100%); }
+    .cbtns.right::after { top: 100%; bottom: auto; left: 0; right: 0; width: auto; height: 10px; }
+    @media (max-width: 1100px) { .cbtns { left: auto; right: -6px; grid-auto-flow: column; transform: translateY(-100%); }
+      .cbtns::after { top: 100%; bottom: auto; left: 0; right: 0; width: auto; height: 10px; } }
     @media (prefers-reduced-motion: reduce) { .prose > .flash { transition: none; } }
   `];
   project = "";
@@ -162,6 +168,7 @@ export class PhxDocView extends Watched(LitElement) {
   /** Open comment threads, to mark the blocks they are about. */
   private threads: CommentThread[] = [];
   private hovered?: HTMLElement;
+  private gutterTimer?: ReturnType<typeof setTimeout>;
   /** Wall display: only title and content, never the live editor. */
   kiosk = false;
 
@@ -197,6 +204,7 @@ export class PhxDocView extends Watched(LitElement) {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    clearTimeout(this.gutterTimer);
     this.unlive?.();
   }
 
@@ -288,7 +296,10 @@ export class PhxDocView extends Watched(LitElement) {
 
   /** Shows the gutter buttons next to the block under the pointer. */
   private onHover(e: MouseEvent) {
-    const block = (e.target as HTMLElement).closest<HTMLElement>(".prose > *");
+    const target = e.target as HTMLElement;
+    // Back on the buttons or a block: keep them.
+    if (target.closest(".cbtns, .prose")) clearTimeout(this.gutterTimer);
+    const block = target.closest<HTMLElement>(".prose > *");
     const btns = this.renderRoot.querySelector<HTMLElement>(".cbtns");
     const picture = !!block?.matches(EXPORTABLE);
     if (!btns || !block || (!picture && (block.textContent ?? "").trim() === "")) return;
@@ -296,6 +307,8 @@ export class PhxDocView extends Watched(LitElement) {
     this.hovered = block;
     const article = this.renderRoot.querySelector("article")!;
     btns.style.top = `${block.getBoundingClientRect().top - article.getBoundingClientRect().top}px`;
+    // Room left of the text for the buttons (the sidebar may be right next to it).
+    btns.classList.toggle("right", article.getBoundingClientRect().left - this.getBoundingClientRect().left < 44);
     const blocks = this.blocks();
     const list = this.threadsByBlock(blocks).get(blocks.indexOf(block)) ?? [];
     const count = btns.querySelector<HTMLButtonElement>(".count")!;
@@ -309,8 +322,12 @@ export class PhxDocView extends Watched(LitElement) {
   private hideGutter(e: MouseEvent) {
     const to = e.relatedTarget as HTMLElement | null;
     if (to && (to.closest(".cbtns") || to.closest(".prose"))) return;
-    this.hovered = undefined;
-    this.renderRoot.querySelector(".cbtns")?.classList.remove("on");
+    // A moment's grace, so the pointer can cross over to the buttons.
+    clearTimeout(this.gutterTimer);
+    this.gutterTimer = setTimeout(() => {
+      this.hovered = undefined;
+      this.renderRoot.querySelector(".cbtns")?.classList.remove("on");
+    }, 450);
   }
 
   private commentBlock() {
