@@ -213,7 +213,13 @@ function copy(src: Element, ctx: Ctx): Element | null {
   // Wrappers as large as the block itself lose their outer spacing.
   const r = src.getBoundingClientRect();
   const b = ctx.box;
-  if (b && Math.abs(r.top - b.top) < 1 && Math.abs(r.left - b.left) < 1 && Math.abs(r.width - b.width) < 1 && Math.abs(r.height - b.height) < 1) style += ";margin:0";
+  if (b && Math.abs(r.top - b.top) < 1 && Math.abs(r.left - b.left) < 1 && Math.abs(r.width - b.width) < 1 && Math.abs(r.height - b.height) < 1) {
+    style += ";margin:0";
+    // The card a block sits in on the page (surface, border, shadow) is not
+    // part of the picture: a transparent picture stays transparent. Tables
+    // and code keep their look, it is their content.
+    if (tag !== "table" && tag !== "pre") style += ";background:none;border-color:transparent;box-shadow:none";
+  }
   // Scrolled content is shown in full.
   const h = src as HTMLElement;
   if (/(auto|scroll|hidden)/.test(cs.overflowX + cs.overflowY) && (h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1)) {
