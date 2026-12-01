@@ -31,18 +31,20 @@ func TestTerminalRelay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A second browser for the same session is refused.
-	if extra, _, err := websocket.Dial(ctx, url+"?side=browser", nil); err == nil {
-		if _, _, err := extra.Read(ctx); err == nil {
-			t.Fatal("second browser joined")
-		}
-	}
 	_ = browser.Write(ctx, websocket.MessageText, []byte(`{"type":"resize","cols":100,"rows":40}`))
 	_ = browser.Write(ctx, websocket.MessageBinary, []byte("ls\r"))
 	for _, want := range []string{`{"type":"resize","cols":100,"rows":40}`, "ls\r"} {
 		_, data, err := agent.Read(ctx)
 		if err != nil || string(data) != want {
 			t.Fatalf("agent got %q %v", data, err)
+		}
+	}
+	// A second browser for the same session is refused. Only now: Dial
+	// returns before the handler has joined the session, so a second
+	// browser dialled right after the first could join first.
+	if extra, _, err := websocket.Dial(ctx, url+"?side=browser", nil); err == nil {
+		if _, _, err := extra.Read(ctx); err == nil {
+			t.Fatal("second browser joined")
 		}
 	}
 	_ = agent.Write(ctx, websocket.MessageBinary, []byte("file.txt\r\n"))
