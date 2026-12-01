@@ -116,7 +116,19 @@ function dataURL(url: string): Promise<string> {
   return p;
 }
 
-interface Ctx { pending: Promise<void>[]; fonts: Set<string>; box?: DOMRect }
+interface Ctx { pending: Promise<void>[]; fonts: Set<string>; box?: DOMRect; skipped?: number }
+
+/**
+ * Controls are left out of pictures: action buttons (class "ghost", as in
+ * Phoedox and the official plugins), toolbars, and anything a block marks
+ * with data-export="skip" or the class phx-no-export. Buttons that are the
+ * content (a poll's options) stay.
+ */
+export function isControl(el: Element): boolean {
+  if (el.getAttribute("data-export") === "skip" || el.classList.contains("phx-no-export")) return true;
+  if (el.getAttribute("role") === "toolbar") return true;
+  return el.localName === "button" && el.classList.contains("ghost");
+}
 
 /** The nodes an element shows: its shadow tree (with slots filled) or its children. */
 function shown(el: Element): Node[] {
@@ -141,6 +153,10 @@ function copyChildren(nodes: Iterable<Node>, into: Element, ctx: Ctx) {
 /** A static copy of an element with its looks inlined; null for what is not shown. */
 function copy(src: Element, ctx: Ctx): Element | null {
   if (SKIP.has(src.tagName.toUpperCase())) return null;
+  if (isControl(src)) {
+    ctx.skipped = (ctx.skipped ?? 0) + 1;
+    return null;
+  }
   const cs = getComputedStyle(src);
   if (cs.display === "none") return null;
   // Hidden tooltips and popovers would only make the picture larger.
@@ -218,7 +234,10 @@ function copy(src: Element, ctx: Ctx): Element | null {
   };
   const before = pseudo("::before");
   if (before) el.append(before);
+  const skipped = ctx.skipped ?? 0;
   copyChildren(shown(src), el, ctx);
+  // A row that held only controls (a block's footer) leaves no empty gap.
+  if ((ctx.skipped ?? 0) > skipped && !el.textContent?.trim() && !el.querySelector("img,svg,canvas,input,textarea")) return null;
   const after = pseudo("::after");
   if (after) el.append(after);
   return el;

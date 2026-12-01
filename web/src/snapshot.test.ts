@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { pictureName } from "./snapshot";
+import { isControl, pictureName } from "./snapshot";
 
 const el = (localName: string, kind?: string) => ({ localName, dataset: kind ? { kind } : {} }) as unknown as Element;
 
@@ -12,5 +12,20 @@ describe("pictureName", () => {
   test("jpeg uses .jpg and empty names fall back", () => {
     expect(pictureName("", el("table"), "jpeg")).toBe("table.jpg");
     expect(pictureName("", el("---"), "png")).toBe("block.png");
+  });
+});
+
+describe("isControl", () => {
+  const node = (localName: string, cls: string[] = [], attrs: Record<string, string> = {}) =>
+    ({ localName, classList: { contains: (c: string) => cls.includes(c) }, getAttribute: (a: string) => attrs[a] ?? null }) as unknown as Element;
+  test("action buttons, toolbars and marked parts are left out", () => {
+    expect(isControl(node("button", ["ghost"]))).toBe(true);
+    expect(isControl(node("div", [], { role: "toolbar" }))).toBe(true);
+    expect(isControl(node("div", [], { "data-export": "skip" }))).toBe(true);
+    expect(isControl(node("span", ["phx-no-export"]))).toBe(true);
+  });
+  test("content stays, also buttons that are the content", () => {
+    expect(isControl(node("button", ["opt"]))).toBe(false);
+    expect(isControl(node("div", ["foot"]))).toBe(false);
   });
 });
