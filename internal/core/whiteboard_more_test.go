@@ -30,6 +30,10 @@ func TestParseMermaid(t *testing.T) {
 	for _, n := range in.Nodes {
 		byID[n.ID] = n
 	}
+	// (text) is a rectangle with rounded corners.
+	if byID["C"].Shape != "rect" || !byID["C"].Round || byID["A"].Round {
+		t.Fatalf("rounded node: %+v", byID)
+	}
 	if byID["B"].Shape != "diamond" || byID["D"].Shape != "ellipse" || byID["E"].Text != "End\nhere" || byID["F"].Group != "sg" {
 		t.Fatalf("nodes: %+v", byID)
 	}

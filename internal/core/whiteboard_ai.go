@@ -55,14 +55,16 @@ type WBViewItem struct {
 	FromAt *[2]float64 `json:"fromAt,omitempty"`
 	ToAt   *[2]float64 `json:"toAt,omitempty"`
 	Frame  string      `json:"frame,omitempty"`
-	Color  string      `json:"color,omitempty"`
-	Fill   string      `json:"fill,omitempty"`
-	Entity string      `json:"entity,omitempty"`
-	Doc    string      `json:"doc,omitempty"`
-	URL    string      `json:"url,omitempty"`
-	Kind   string      `json:"kind,omitempty"`
-	Title  string      `json:"title,omitempty"`  // embeds
-	Status string      `json:"status,omitempty"` // code embeds
+	// Round: smooth corners of a line or arrow, rounded corners of a rect or diamond.
+	Round  bool   `json:"round,omitempty"`
+	Color  string `json:"color,omitempty"`
+	Fill   string `json:"fill,omitempty"`
+	Entity string `json:"entity,omitempty"`
+	Doc    string `json:"doc,omitempty"`
+	URL    string `json:"url,omitempty"`
+	Kind   string `json:"kind,omitempty"`
+	Title  string `json:"title,omitempty"`  // embeds
+	Status string `json:"status,omitempty"` // code embeds
 	// Prototypes.
 	Screen  *WBScreen  `json:"screen,omitempty"`
 	UI      *WBUI      `json:"ui,omitempty"`
@@ -120,7 +122,7 @@ func (s *Service) WhiteboardView(ctx context.Context, a Actor, ref, docRef strin
 	els := slices.Clone(wb.Elements)
 	slices.SortStableFunc(els, func(x, y WBElement) int { return strings.Compare(x.Order, y.Order) })
 	for _, e := range els {
-		it := WBViewItem{ID: e.ID, Type: e.Type, Text: e.Text, Frame: e.Frame, Color: e.Stroke, Fill: e.Fill, Entity: e.Entity, Doc: e.Doc, URL: e.URL, Kind: e.Kind,
+		it := WBViewItem{ID: e.ID, Type: e.Type, Text: e.Text, Frame: e.Frame, Round: e.Round, Color: e.Stroke, Fill: e.Fill, Entity: e.Entity, Doc: e.Doc, URL: e.URL, Kind: e.Kind,
 			Screen: e.Screen, UI: e.UI, Actions: e.Actions, Source: e.Source, Chart: e.Chart}
 		if len(e.Points) > 0 {
 			step := 1
@@ -360,8 +362,8 @@ func freeID(wb *Whiteboard, base string) string {
 
 // DiagramInput is a diagram described by structure; Phoedox lays it out.
 type DiagramInput struct {
-	Nodes     []DiagramNode  `json:"nodes"`
-	Edges     []DiagramEdge  `json:"edges"`
+	Nodes     []DiagramNode  `json:"nodes,omitempty"`
+	Edges     []DiagramEdge  `json:"edges,omitempty"`
 	Groups    []DiagramGroup `json:"groups,omitempty"`
 	Direction string         `json:"direction,omitempty"` // right (default) | down
 	Title     string         `json:"title,omitempty"`     // a frame around the whole diagram
@@ -369,9 +371,11 @@ type DiagramInput struct {
 
 // DiagramNode is a box of a diagram.
 type DiagramNode struct {
-	ID     string `json:"id"`
-	Text   string `json:"text"`
-	Shape  string `json:"shape,omitempty"` // rect | ellipse | diamond | sticky
+	ID    string `json:"id"`
+	Text  string `json:"text"`
+	Shape string `json:"shape,omitempty"` // rect | ellipse | diamond | sticky
+	// Round: rounded corners (rect and diamond).
+	Round  bool   `json:"round,omitempty"`
 	Color  string `json:"color,omitempty"`
 	Entity string `json:"entity,omitempty"`
 	Group  string `json:"group,omitempty"`
@@ -724,9 +728,9 @@ func layoutDiagram(wb *Whiteboard, in DiagramInput) []WBElement {
 		if !WBColorOK(color) {
 			color = "blue"
 		}
-		e := WBElement{ID: "n-" + n.ID, Type: shape, X: b.x, Y: b.y, W: b.w, H: b.h, Text: n.Text, Stroke: color, Entity: n.Entity, Frame: frameOf[n.Group]}
+		e := WBElement{ID: "n-" + n.ID, Type: shape, X: b.x, Y: b.y, W: b.w, H: b.h, Text: n.Text, Stroke: color, Entity: n.Entity, Frame: frameOf[n.Group], Round: n.Round && WBRoundable(shape)}
 		if n.Entity != "" && shape == "rect" {
-			e.Type = "entity"
+			e.Type, e.Round = "entity", false
 		}
 		if shape == "sticky" {
 			e.Fill, e.Stroke = color, ""

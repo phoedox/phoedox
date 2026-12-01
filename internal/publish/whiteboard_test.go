@@ -17,6 +17,8 @@ func TestWhiteboardSVG(t *testing.T) {
 		{ID: "s", Type: "sticky", X: 500, Y: 0, W: 100, H: 100, Text: "Line 1\nLine 2"},
 		{ID: "o", Type: "ellipse", X: 0, Y: 300, W: 120, H: 60, Text: "Storage box off-site (weekly, encrypted)"},
 		{ID: "c", Type: "line", Round: true, Points: [][2]float64{{0, 0}, {50, 80}, {100, 0}}},
+		{ID: "rr", Type: "rect", Round: true, X: 700, Y: 0, W: 200, H: 100},
+		{ID: "rd", Type: "diamond", Round: true, X: 700, Y: 200, W: 200, H: 100},
 	}}
 	out := WhiteboardSVG(wb, "Board", "/files/")
 	for _, want := range []string{
@@ -34,6 +36,13 @@ func TestWhiteboardSVG(t *testing.T) {
 	}
 	if !strings.Contains(out, " C") {
 		t.Error("round line should be a curve")
+	}
+	// Rounded corners: a larger radius on rectangles, curves at the corners of diamonds.
+	if !strings.Contains(out, `x="700" y="0" width="200" height="100" rx="25"`) || !strings.Contains(out, `rx="3"`) {
+		t.Errorf("rounded rectangle:\n%s", out)
+	}
+	if !strings.Contains(out, `<path d="M`+core.WBRoundDiamondPath(700, 200, 200, 100)[1:]) || strings.Count(out, "Q") < 4 {
+		t.Errorf("rounded diamond:\n%s", out)
 	}
 	if WhiteboardSVG(&core.Whiteboard{}, "Empty", "") != "" {
 		t.Error("empty board should draw nothing")

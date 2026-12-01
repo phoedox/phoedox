@@ -37,8 +37,16 @@ type roughVM struct {
 	gen goja.Value
 }
 
+// regexpShim gives String.prototype.match the legacy RegExp.$1 that the
+// SVG path tokenizer of Rough.js reads (goja does not set it); paths draw
+// rounded rectangles and diamonds.
+const regexpShim = `(function(){var m=String.prototype.match;String.prototype.match=function(r){var x=m.call(this,r);if(r instanceof RegExp){RegExp.$1=x&&x.length>1?x[1]:"";}return x;};})();`
+
 var roughPool = sync.Pool{New: func() any {
 	vm := goja.New()
+	if _, err := vm.RunString(regexpShim); err != nil {
+		return err
+	}
 	if _, err := vm.RunString(roughJS); err != nil {
 		return err
 	}
@@ -50,7 +58,7 @@ var roughPool = sync.Pool{New: func() any {
 }}
 
 // roughShape asks Rough.js for a shape (rectangle, ellipse, polygon, line,
-// linearPath, curve) with the editor's options and returns its sets.
+// linearPath, curve, path) with the editor's options and returns its sets.
 func roughShape(shape string, opts map[string]any, args ...any) ([]roughSet, error) {
 	got := roughPool.Get()
 	r, ok := got.(*roughVM)

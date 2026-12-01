@@ -19,7 +19,7 @@ import { currentUser, navigate } from "../state";
 import {
   BOXY, asBlock, LINEAR, PALETTE, isCustomColor, swatchCols, type WBColor, TEXTUAL, alignTo, backKey, bbox, bindTarget, bindingAt, boxOf, codeLabel, embedKind, extent, frontKey, hitTest, inFrame, linePts,
   newId, normalizeBoard, playerURL, removeElement, screenTextLook, sorted, wrapText, type Binding, type Color, type ElementType, type Preview, type Pt, type WBComment, type WBElement, type Whiteboard,
-  alignEls, cloneEls, fromExcalidraw, slides, templateEls, toExcalidraw, TEMPLATES, type Template, type Box, distributeEls, groupOf, inBox, shiftEl, snapBox, CLIP_PREFIX, type AlignHow,
+  alignEls, cloneEls, fromExcalidraw, ROUNDABLE, roundDiamondPath, roundRectPath, slides, templateEls, toExcalidraw, TEMPLATES, type Template, type Box, distributeEls, groupOf, inBox, shiftEl, snapBox, CLIP_PREFIX, type AlignHow,
 } from "../whiteboard";
 import { connectBoard, type Live, type Peer, type Status } from "../whiteboard-live";
 import type { Comp, Device, WBPrototype } from "../whiteboard";
@@ -91,7 +91,7 @@ export class PhxWhiteboard extends LitElement {
     project: {}, doc: { attribute: false }, canEdit: { type: Boolean }, still: { type: Boolean, reflect: true }, fitTo: { attribute: "fit-to", reflect: true },
     maximized: { type: Boolean, reflect: true }, standalone: { type: Boolean, reflect: true },
     tool: { state: true }, selId: { state: true }, sel: { state: true }, snap: { state: true }, embedWeb: { state: true }, apps: { state: true }, cards: { state: true }, mermaid: { state: true }, chartEdit: { state: true }, present: { state: true }, status: { state: true }, saved: { state: true }, peers: { state: true }, zoom: { state: true },
-    pop: { state: true }, menu: { state: true }, panel: { state: true }, arrowMode: { state: true }, roundDefault: { state: true }, trail: { state: true }, laserSize: { state: true },
+    pop: { state: true }, menu: { state: true }, panel: { state: true }, arrowMode: { state: true }, roundDefault: { state: true }, roundShapes: { state: true }, trail: { state: true }, laserSize: { state: true },
     entities: { state: true }, query: { state: true }, busy: { state: true }, boardVersion: { state: true },
     uiComp: { state: true }, screenDevice: { state: true }, screenProto: { state: true }, protoDlg: { state: true }, playing: { state: true }, flows: { state: true },
   };
@@ -304,6 +304,8 @@ export class PhxWhiteboard extends LitElement {
   panel = false;
   arrowMode: "drag" | "click" = (localStorage.getItem("wb.arrowMode") as "drag" | "click") || "drag";
   roundDefault = localStorage.getItem("wb.round") === "1";
+  /** Rounded corners for new rectangles and diamonds (the last choice). */
+  roundShapes = localStorage.getItem("wb.roundShapes") === "1";
   trail = localStorage.getItem("wb.trail") !== "dot";
   laserSize = Number(localStorage.getItem("wb.laserSize")) || 4.5;
   entities: Entity[] = [];
@@ -694,6 +696,16 @@ export class PhxWhiteboard extends LitElement {
     if (!this.painted) this.painted = true;
   }
 
+  /** Remembers whether new rectangles and diamonds get rounded corners. */
+  private setRoundShapes(on: boolean) {
+    this.roundShapes = on;
+    try {
+      localStorage.setItem("wb.roundShapes", on ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }
+
   private opts(e: WBElement) {
     const smooth = !!e.smooth;
     return {
@@ -752,7 +764,7 @@ export class PhxWhiteboard extends LitElement {
         break;
       }
       case "rect":
-        g.appendChild(this.themed(rc.rectangle(x, y, w, h, this.opts(e))));
+        g.appendChild(this.themed(e.round ? rc.path(roundRectPath(x, y, w, h), this.opts(e)) : rc.rectangle(x, y, w, h, this.opts(e))));
         this.textBlock(g, e.text, x + w / 2, y + h / 2, w - 16, { size });
         break;
       case "ellipse":
@@ -761,7 +773,7 @@ export class PhxWhiteboard extends LitElement {
         break;
       case "diamond": {
         const cx = x + w / 2, cy = y + h / 2;
-        g.appendChild(this.themed(rc.polygon([[cx, y], [x + w, cy], [cx, y + h], [x, cy]], this.opts(e))));
+        g.appendChild(this.themed(e.round ? rc.path(roundDiamondPath(x, y, w, h), this.opts(e)) : rc.polygon([[cx, y], [x + w, cy], [cx, y + h], [x, cy]], this.opts(e))));
         this.textBlock(g, e.text, cx, cy, w * 0.55, { size });
         break;
       }
@@ -1600,6 +1612,7 @@ export class PhxWhiteboard extends LitElement {
       return;
     }
     const e: WBElement = { ...base, x, y, w: 1, h: 1, text: this.tool === "frame" ? t("wb.frame") : "" };
+    if (ROUNDABLE.has(e.type) && this.roundShapes) e.round = true;
     if (this.tool === "frame") delete e.stroke;
     this.add(e, this.tool === "frame");
     this.drag = { mode: "create", id: e.id, ox: x, oy: y };
@@ -2470,7 +2483,7 @@ export class PhxWhiteboard extends LitElement {
       }
       this.changed();
     };
-    const lin = LINEAR.has(e.type), shape = ["rect", "ellipse", "diamond"].includes(e.type);
+    const lin = LINEAR.has(e.type), shape = ["rect", "ellipse", "diamond"].includes(e.type), roundable = ROUNDABLE.has(e.type);
     const strokeable = !["frame", "image", "embed", "sticky"].includes(e.type);
     return html`<aside class="stylebar" aria-label=${t("wb.style")}>
       ${strokeable ? html`<h4>${t("wb.stroke")}</h4><div class="swatches" style="--cols:${swatchCols(PALETTE.length + 1, 9)}">${PALETTE.map((c) => html`<button class="sw" style="background:${tc(c)}" aria-label=${t(`color.${c}` as any)} aria-pressed=${(e.stroke ?? "gray") === c ? "true" : "false"}
@@ -2481,6 +2494,7 @@ export class PhxWhiteboard extends LitElement {
       ${lin ? html`<h4>${t("wb.kind")}</h4><div class="seg2"><button aria-pressed=${e.type === "arrow" ? "true" : "false"} @click=${() => set({ type: "arrow" })}>${t("wb.arrow")}</button><button aria-pressed=${e.type === "line" ? "true" : "false"} @click=${() => set({ type: "line" })}>${t("wb.line")}</button></div>
         <h4>${t("wb.corners")}</h4><div class="seg2"><button aria-pressed=${e.round ? "true" : "false"} @click=${() => { set({ round: true }); this.roundDefault = true; }}>${t("wb.round")}</button><button aria-pressed=${!e.round ? "true" : "false"} @click=${() => { set({ round: undefined }); this.roundDefault = false; }}>${t("wb.sharp")}</button></div>
         <div class="muted" style="font-size:11px">${t("wb.ends", { start: e.start ? (e.start.fx !== undefined ? t("wb.end_fixed") : t("wb.end_centre")) : t("wb.end_free"), end: e.end ? (e.end.fx !== undefined ? t("wb.end_fixed") : t("wb.end_centre")) : t("wb.end_free") })}</div>` : nothing}
+      ${roundable ? html`<h4>${t("wb.corners")}</h4><div class="seg2"><button aria-pressed=${e.round ? "true" : "false"} @click=${() => { set({ round: true }); this.setRoundShapes(true); }}>${t("wb.round")}</button><button aria-pressed=${!e.round ? "true" : "false"} @click=${() => { set({ round: undefined }); this.setRoundShapes(false); }}>${t("wb.sharp")}</button></div>` : nothing}
       ${strokeable && e.type !== "text" && e.type !== "entity" ? html`<h4>${t("wb.width")}</h4><div class="seg2">${[1, 2, 4].map((w, i) => html`<button aria-pressed=${(e.width || 2) === w ? "true" : "false"} @click=${() => set({ width: w === 2 ? undefined : w })}>${[t("wb.thin"), t("wb.medium"), t("wb.bold")][i]}</button>`)}</div>
         <div class="seg2">${(["", "dashed", "dotted"] as const).map((d) => html`<button aria-pressed=${(e.dash ?? "") === d ? "true" : "false"} @click=${() => set({ dash: d || undefined })}>${t(`wb.dash_${d || "solid"}` as any)}</button>`)}</div>
         <h4>${t("wb.look")}</h4><div class="seg2"><button aria-pressed=${!e.smooth ? "true" : "false"} @click=${() => { set({ smooth: undefined }); this.pen.smooth = false; }}>${t("wb.hand_drawn")}</button><button aria-pressed=${e.smooth ? "true" : "false"} @click=${() => { set({ smooth: true }); this.pen.smooth = true; }}>${t("wb.clean")}</button></div>` : nothing}
@@ -3183,6 +3197,9 @@ export class PhxWhiteboard extends LitElement {
         <span class="seg"><button aria-pressed=${this.arrowMode === "drag" ? "true" : "false"} @click=${() => this.setArrowMode("drag")}>${t("wb.mode_drag")}</button><button aria-pressed=${this.arrowMode === "click" ? "true" : "false"} @click=${() => this.setArrowMode("click")}>${t("wb.mode_click")}</button></span>
         <span class="seg"><button aria-pressed=${this.roundDefault ? "true" : "false"} @click=${() => { this.roundDefault = true; try { localStorage.setItem("wb.round", "1"); } catch { /* ignore */ } }}>${t("wb.round")}</button><button aria-pressed=${!this.roundDefault ? "true" : "false"} @click=${() => { this.roundDefault = false; try { localStorage.setItem("wb.round", "0"); } catch { /* ignore */ } }}>${t("wb.sharp")}</button></span>
         <span>${this.arrowMode === "drag" ? t("wb.hint_drag") : t("wb.hint_click")}</span></div>` : nothing}
+      ${ROUNDABLE.has(this.tool as ElementType) ? html`<div class="bar opts">
+        <span>${t("wb.corners")}</span>
+        <span class="seg"><button aria-pressed=${this.roundShapes ? "true" : "false"} @click=${() => this.setRoundShapes(true)}>${t("wb.round")}</button><button aria-pressed=${!this.roundShapes ? "true" : "false"} @click=${() => this.setRoundShapes(false)}>${t("wb.sharp")}</button></span></div>` : nothing}
       ${this.tool === "screen" ? html`<div class="bar opts">
         <span class="seg" role="group" aria-label=${t("proto.device")}>${(["phone", "tablet", "desktop"] as const).map((d) => html`<button aria-pressed=${this.screenDevice === d ? "true" : "false"} @click=${() => (this.screenDevice = d)}>${t(`proto.device_${d}` as any)}</button>`)}</span>
         <select aria-label=${t("proto.prototype")} @change=${(e: Event) => (this.screenProto = (e.target as HTMLSelectElement).value)} @keydown=${(e: Event) => e.stopPropagation()}>

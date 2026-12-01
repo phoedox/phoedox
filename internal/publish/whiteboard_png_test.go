@@ -77,6 +77,29 @@ func TestWhiteboardPNG(t *testing.T) {
 // The strokes are the editor's: Rough.js with the element's seed gives the
 // same first point as in the browser (web: rough.generator().rectangle(0, 0,
 // 220, 110, {seed: 1234, roughness: 1.1, bowing: 1, strokeWidth: 2})).
+func TestWhiteboardPNGRoundCorners(t *testing.T) {
+	wb := &core.Whiteboard{Elements: []core.WBElement{
+		{ID: "r", Type: "rect", Round: true, X: 0, Y: 0, W: 220, H: 110, Text: "Rounded", Fill: "blue", Stroke: "blue", Seed: 3},
+		{ID: "c", Type: "rect", Round: true, Smooth: true, X: 260, Y: 0, W: 220, H: 110, Text: "Clean", Fill: "green", Stroke: "green"},
+		{ID: "d", Type: "diamond", Round: true, X: 520, Y: -10, W: 200, H: 130, Text: "Valid?", Fill: "yellow", Seed: 7},
+		{ID: "s", Type: "rect", X: 760, Y: 0, W: 220, H: 110, Text: "Sharp", Seed: 3},
+	}}
+	b, _, err := WhiteboardPNG(wb, PNGOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img.Bounds().Dx() < 600 {
+		t.Fatalf("size %v", img.Bounds())
+	}
+	if out := os.Getenv("WB_PNG_OUT"); out != "" {
+		_ = os.WriteFile(out+"/board-round.png", b, 0o644)
+	}
+}
+
 func TestRoughSeeded(t *testing.T) {
 	a, err := roughShape("rectangle", roughOpts(core.WBElement{Seed: 1234}, false), 0, 0, 220, 110)
 	if err != nil {

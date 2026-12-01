@@ -64,8 +64,9 @@ type WBElement struct {
 	Align    string  `json:"align,omitempty"` // left | center | right
 	// TextStyle of a text: title | heading | subheading | body | caption | label.
 	TextStyle string `json:"textStyle,omitempty"`
-	// Lines and arrows: round corners through the waypoints, and the shapes
-	// the ends are bound to.
+	// Round: lines and arrows go round the corners through their waypoints;
+	// rectangles and diamonds get rounded corners (WBCornerRadius).
+	// Start and End: the shapes the ends of lines and arrows are bound to.
 	Round bool       `json:"round,omitempty"`
 	Start *WBBinding `json:"start,omitempty"`
 	End   *WBBinding `json:"end,omitempty"`

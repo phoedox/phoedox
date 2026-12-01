@@ -72,7 +72,7 @@ var (
 	mmShapes = []struct{ open, close, shape string }{
 		{"(((", ")))", "ellipse"}, {"((", "))", "ellipse"}, {"([", "])", "ellipse"}, {"[[", "]]", "rect"}, {"[(", ")]", "rect"},
 		{"{{", "}}", "diamond"}, {"[/", "/]", "rect"}, {"[\\", "\\]", "rect"}, {"[/", "\\]", "rect"}, {"[\\", "/]", "rect"},
-		{"[", "]", "rect"}, {"(", ")", "rect"}, {"{", "}", "diamond"}, {">", "]", "rect"},
+		{"[", "]", "rect"}, {"(", ")", "round"}, {"{", "}", "diamond"}, {">", "]", "rect"},
 	}
 )
 
@@ -88,13 +88,18 @@ func ParseMermaid(src string) (DiagramInput, error) {
 	nodes := map[string]int{}
 	var groups []string // open subgraphs
 	node := func(id, text, shape string) {
+		// (text) is a rectangle with rounded corners.
+		round := shape == "round"
+		if round {
+			shape = "rect"
+		}
 		if i, ok := nodes[id]; ok {
 			if text != "" {
-				in.Nodes[i].Text, in.Nodes[i].Shape = text, shape
+				in.Nodes[i].Text, in.Nodes[i].Shape, in.Nodes[i].Round = text, shape, round
 			}
 			return
 		}
-		n := DiagramNode{ID: id, Text: text, Shape: shape}
+		n := DiagramNode{ID: id, Text: text, Shape: shape, Round: round}
 		if n.Text == "" {
 			n.Text = id
 		}

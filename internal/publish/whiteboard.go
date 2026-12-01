@@ -131,7 +131,11 @@ func WhiteboardSVG(wb *core.Whiteboard, title, files string) string {
 		sw := fmt.Sprintf(` stroke-width="%s"`, num(width(e)))
 		switch e.Type {
 		case "rect":
-			fmt.Fprintf(&out, `<rect x="%s" y="%s" width="%s" height="%s" rx="3" style="stroke:%s;fill:%s"%s%s%s/>`, num(e.X), num(e.Y), num(e.W), num(e.H), stroke(e.Stroke, "gray"), fill(e.Fill), sw, dash(e), op)
+			rx := 3.0
+			if e.Round {
+				rx = core.WBCornerRadius(e.W, e.H)
+			}
+			fmt.Fprintf(&out, `<rect x="%s" y="%s" width="%s" height="%s" rx="%s" style="stroke:%s;fill:%s"%s%s%s/>`, num(e.X), num(e.Y), num(e.W), num(e.H), num(rx), stroke(e.Stroke, "gray"), fill(e.Fill), sw, dash(e), op)
 			text(&out, e.Text, cx, cy, e.W-16, size, "middle", "var(--fg)", false, "")
 		case "entity":
 			fmt.Fprintf(&out, `<g%s><rect x="%s" y="%s" width="%s" height="%s" rx="3" style="stroke:%s;fill:var(--surface)"%s%s/>`, op, num(e.X), num(e.Y), num(e.W), num(e.H), stroke(e.Stroke, "gray"), sw, dash(e))
@@ -150,6 +154,11 @@ func WhiteboardSVG(wb *core.Whiteboard, title, files string) string {
 			fmt.Fprintf(&out, `<ellipse cx="%s" cy="%s" rx="%s" ry="%s" style="stroke:%s;fill:%s"%s%s%s/>`, num(cx), num(cy), num(e.W/2), num(e.H/2), stroke(e.Stroke, "gray"), fill(e.Fill), sw, dash(e), op)
 			text(&out, e.Text, cx, cy, e.W*0.7, size, "middle", "var(--fg)", false, "")
 		case "diamond":
+			if e.Round {
+				fmt.Fprintf(&out, `<path d="%s" style="stroke:%s;fill:%s" stroke-linejoin="round"%s%s%s/>`, core.WBRoundDiamondPath(e.X, e.Y, e.W, e.H), stroke(e.Stroke, "gray"), fill(e.Fill), sw, dash(e), op)
+				text(&out, e.Text, cx, cy, e.W*0.55, size, "middle", "var(--fg)", false, "")
+				break
+			}
 			fmt.Fprintf(&out, `<polygon points="%s,%s %s,%s %s,%s %s,%s" style="stroke:%s;fill:%s" stroke-linejoin="round"%s%s%s/>`, num(cx), num(e.Y), num(e.X+e.W), num(cy), num(cx), num(e.Y+e.H), num(e.X), num(cy),
 				stroke(e.Stroke, "gray"), fill(e.Fill), sw, dash(e), op)
 			text(&out, e.Text, cx, cy, e.W*0.55, size, "middle", "var(--fg)", false, "")

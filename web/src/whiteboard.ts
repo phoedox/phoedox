@@ -103,6 +103,37 @@ export const BOXY = new Set<ElementType>(["rect", "ellipse", "diamond", "sticky"
 /** Elements that hold a text a double-click edits. */
 export const TEXTUAL = new Set<ElementType>(["rect", "ellipse", "diamond", "sticky", "text", "arrow", "line", "ui"]);
 
+/** Shapes whose corners can be rounded (`round`); lines and arrows round through their waypoints. */
+export const ROUNDABLE = new Set<ElementType>(["rect", "diamond"]);
+
+/** Radius of rounded corners: a quarter of the shorter side, at most 32 (like Excalidraw). */
+export function cornerRadius(w: number, h: number): number {
+  return Math.min(32, Math.min(Math.abs(w), Math.abs(h)) * 0.25);
+}
+
+/** Outline of a rectangle with rounded corners as an SVG path. */
+export function roundRectPath(x: number, y: number, w: number, h: number): string {
+  const r = cornerRadius(w, h);
+  return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+}
+
+/** Outline of a diamond with rounded corners: each corner is cut on both edges and bridged by a curve through it. */
+export function roundDiamondPath(x: number, y: number, w: number, h: number): string {
+  const cx = x + w / 2, cy = y + h / 2;
+  const pts: Pt[] = [[cx, y], [x + w, cy], [cx, y + h], [x, cy]];
+  const edge = Math.hypot(w / 2, h / 2) || 1;
+  const f = Math.min(0.25, cornerRadius(w, h) / edge);
+  const at = (a: Pt, b: Pt): Pt => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  const n = pts.length;
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const p = pts[i % n], prev = pts[(i + n - 1) % n], next = pts[(i + 1) % n];
+    const a = at(p, prev), b = at(p, next);
+    d += i === 0 ? `M${b[0]} ${b[1]}` : `L${a[0]} ${a[1]}Q${p[0]} ${p[1]} ${b[0]} ${b[1]}`;
+  }
+  return d + "Z";
+}
+
 /** Charts of the older form become chart blocks. */
 export function asBlock(e: WBElement): WBElement {
   if (e.type !== "chart") return { ...e };
@@ -567,7 +598,7 @@ export function toExcalidraw(b: Whiteboard): string {
     id: e.id, type, x: box.x, y: box.y, width: box.w, height: box.h, angle: 0,
     strokeColor: isCustomColor(e.stroke) ? e.stroke : EX_STROKE[(e.stroke as Color) ?? "gray"] ?? EX_STROKE.gray, backgroundColor: isCustomColor(e.fill) ? e.fill : e.fill ? EX_FILL[e.fill as Color] ?? "transparent" : "transparent",
     fillStyle: "solid", strokeWidth: e.width || 2, strokeStyle: e.dash || "solid", roughness: e.smooth ? 0 : 1, opacity: Math.round((e.opacity ?? 1) * 100),
-    groupIds: e.groups ?? [], frameId: null, roundness: null, seed: e.seed || 1, version: 1, versionNonce: 0, isDeleted: false,
+    groupIds: e.groups ?? [], frameId: null, roundness: e.round ? { type: LINEAR.has(e.type) ? 2 : 3 } : null, seed: e.seed || 1, version: 1, versionNonce: 0, isDeleted: false,
     boundElements: [] as { id: string; type: string }[], updated: 0, link: null, locked: !!e.locked,
   });
   const text = (id: string, s: string, box: Box, container: string | null, size: number): ExEl => ({
@@ -638,7 +669,7 @@ export function fromExcalidraw(json: string): WBElement[] {
     switch (x.type) {
       case "rectangle": case "ellipse": case "diamond": {
         const fill = x.backgroundColor && x.backgroundColor !== "transparent" ? nearest(x.backgroundColor, EX_FILL) : undefined;
-        out.push({ ...common, id: id(x.id), type: x.type === "rectangle" ? "rect" : x.type, ...box, fill, text: labels.get(x.id)?.text } as WBElement);
+        out.push({ ...common, id: id(x.id), type: x.type === "rectangle" ? "rect" : x.type, ...box, fill, text: labels.get(x.id)?.text, round: x.type !== "ellipse" && x.roundness ? true : undefined } as WBElement);
         break;
       }
       case "text":
@@ -652,6 +683,7 @@ export function fromExcalidraw(json: string): WBElement[] {
         const pts = (Array.isArray(x.points) ? x.points : []).map(([px, py]: number[]) => [box.x + px, box.y + py] as Pt);
         if (pts.length < 2) break;
         const e: WBElement = { ...common, id: id(x.id), type: x.type === "freedraw" ? "pen" : x.type, points: pts } as WBElement;
+        if (x.type !== "freedraw" && x.roundness) e.round = true;
         if (x.type !== "freedraw") {
           if (x.startBinding?.elementId) e.start = { element: id(x.startBinding.elementId) };
           if (x.endBinding?.elementId) e.end = { element: id(x.endBinding.elementId) };

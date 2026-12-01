@@ -403,3 +403,15 @@ func TestChecklistBecomesSubtasks(t *testing.T) {
 		t.Fatalf("fenced checklist: %q %+v", desc, subs)
 	}
 }
+
+func TestDiagramRoundCorners(t *testing.T) {
+	in := DiagramInput{Nodes: []DiagramNode{{ID: "a", Text: "Start", Round: true}, {ID: "b", Text: "Ok?", Shape: "diamond", Round: true},
+		{ID: "c", Text: "Oval", Shape: "ellipse", Round: true}, {ID: "d", Text: "Plain"}, {ID: "n", Text: "NAS", Entity: "nas", Round: true}}}
+	got := map[string]bool{}
+	for _, e := range layoutDiagram(&Whiteboard{}, in) {
+		got[e.ID] = e.Round
+	}
+	if !got["n-a"] || !got["n-b"] || got["n-c"] || got["n-d"] || got["n-n"] {
+		t.Fatalf("round: %v", got)
+	}
+}

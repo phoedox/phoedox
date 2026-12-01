@@ -16,7 +16,8 @@ link when someone wants to work on the board alone (it needs sign-in, like the p
   comments with the element they point to (comments left while playing point to a
   screen).
 - **Diagrams:** use `draw_diagram`. Send structure, not coordinates: `nodes` (`id`,
-  `text`, `shape` rect|ellipse|diamond|sticky, `color`, `entity` slug, `group`),
+  `text`, `shape` rect|ellipse|diamond|sticky, `round` (rounded corners for rect
+  and diamond), `color`, `entity` slug, `group`),
   `edges` (`from`, `to`, `label`, `dashed`, `line`, `fromSide`/`toSide`), `groups` (`id`,
   `label` – drawn as frames), `direction` right|down, `title`. Phoedox places it right of
   what is on the board and binds the arrows. Arrows point towards the centre of a box;
@@ -55,6 +56,8 @@ link when someone wants to work on the board alone (it needs sign-in, like the p
   `start`/`end`: `{element}` (towards the centre) or `{element, fx, fy}` (a fixed point,
   0–1 of the box: `fx: 1, fy: 0.5` is the middle of the right side, `fx: 0.5, fy: 1` of
   the bottom); `points` are the waypoints, `round: true` draws smooth corners.
+  `round: true` on a `rect` or `diamond` rounds its corners (a quarter of the shorter
+  side, at most 32); people switch it under Corners in the style bar.
   Embeds take a `url` (video, pull request, issue, website); kind and preview are
   filled in. An app of the project goes on the board as `{type: embed, kind: app,
   doc: <app slug>, w, h}`; people start it there and it runs with their rights.

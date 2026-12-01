@@ -26,9 +26,9 @@ func TestImportExcalidraw(t *testing.T) {
 	_ = s.SetMember(ctx, owner, p.Slug, reader.User.Email, store.RoleReader)
 	drawing := `{"type":"excalidraw","version":2,"elements":[
 		{"id":"f","type":"frame","x":0,"y":0,"width":800,"height":600,"name":"Network"},
-		{"id":"r","type":"rectangle","x":10,"y":10,"width":100,"height":60,"strokeColor":"#1971c2","backgroundColor":"#123456","fillStyle":"hachure","frameId":"f","groupIds":["g1"]},
+		{"id":"r","type":"rectangle","x":10,"y":10,"width":100,"height":60,"strokeColor":"#1971c2","backgroundColor":"#123456","fillStyle":"hachure","frameId":"f","groupIds":["g1"],"roundness":{"type":3}},
 		{"id":"rl","type":"text","x":20,"y":20,"width":80,"height":20,"text":"Router","containerId":"r","fontFamily":1},
-		{"id":"e","type":"ellipse","x":300,"y":10,"width":80,"height":80,"backgroundColor":"#b2f2bb","groupIds":["g1"]},
+		{"id":"e","type":"ellipse","x":300,"y":10,"width":80,"height":80,"backgroundColor":"#b2f2bb","groupIds":["g1"],"roundness":{"type":2}},
 		{"id":"a","type":"arrow","x":110,"y":40,"width":190,"height":10,"points":[[0,0],[190,10]],"startBinding":{"elementId":"r"},"endBinding":{"elementId":"gone"},"roundness":{"type":2}},
 		{"id":"t","type":"text","x":10,"y":200,"width":200,"height":30,"text":"code","fontFamily":3,"textAlign":"center"},
 		{"id":"i","type":"image","x":400,"y":300,"width":50,"height":50,"fileId":"pic"},
@@ -61,6 +61,10 @@ func TestImportExcalidraw(t *testing.T) {
 	frame, rect, arrow, img := by["frame"], by["rect"], by["arrow"], by["image"]
 	if frame.Text != "Network" || rect.Text != "Router" || rect.Stroke != "blue" || rect.Fill != "#123456" || rect.Frame != frame.ID || len(rect.Groups) != 1 {
 		t.Fatalf("rect: %+v frame %+v", rect, frame)
+	}
+	// Rounded corners come along for rectangles; ellipses have none.
+	if !rect.Round || by["ellipse"].Round {
+		t.Fatalf("roundness: rect %v ellipse %v", rect.Round, by["ellipse"].Round)
 	}
 	if by["ellipse"].Fill != "green" || by["text"].Align != "center" || by["text"].Text != "code" {
 		t.Fatalf("ellipse/text: %+v", wb.Elements)
