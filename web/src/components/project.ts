@@ -2,7 +2,6 @@ import { Routes } from "@lit-labs/router";
 import { pluginDocType } from "../plugin-docs";
 import { LIST_KINDS, onProjectChange, stopWatching, watchProject } from "../project-live";
 import { loadProjectPlugins } from "../plugin-host";
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, hasFeature, type Doc, type ProjectFeature, type DraftInfo, type Favorite, type Project } from "../api";
 import { applyProjectColor } from "../color";
@@ -49,13 +48,14 @@ import "./project-settings";
 import "./create-dialog";
 import "./ai-chat";
 import type { PhxCreateDialog } from "./create-dialog";
+import { Watched } from "../watched";
 
 const typeIcon: Record<Doc["type"], string> = { markdown: "FileText", adr: "Scale", link: "ExternalLink", board: "SquareKanban", floorplan: "LandPlot", whiteboard: "Presentation", app: "AppWindow", calendar: "CalendarDays" };
 /** Icon of a document type; plugin types bring their own (ADR-0087). */
 const docIcon = (type: string) => typeIcon[type] ?? lucideName(pluginDocType(type)?.icon ?? "puzzle");
 
 /** Project layout: sidebar with documents by category + nested routes. */
-export class PhxProject extends SignalWatcher(LitElement) {
+export class PhxProject extends Watched(LitElement) {
   static properties = { slug: {}, root: {}, docs: { state: true }, drafts: { state: true }, collapsed: { state: true }, newOpen: { state: true }, toolsOpen: { state: true }, counts: { state: true }, error: { state: true }, menuOpen: { state: true }, dropTarget: { state: true }, ctx: { state: true }, sideWidth: { state: true }, sideHidden: { type: Boolean, reflect: true, attribute: "sidehidden" },
     aiChat: { state: true }, chatOpen: { type: Boolean, reflect: true, attribute: "chatopen" } };
   static styles = [base, css`
@@ -802,7 +802,13 @@ export class PhxProject extends SignalWatcher(LitElement) {
     sortTree(root);
     // Folder pickers (new page, editor) offer every folder of the project.
     const paths = [...nodes.keys()].filter(Boolean);
-    if (paths.join("\n") !== projectFolders.get().join("\n")) queueMicrotask(() => projectFolders.set(paths));
+    // Only the view on the page writes them: a removed view of another
+    // project must never answer the new one (they would take turns forever).
+    if (paths.join("\n") !== projectFolders.get().join("\n")) {
+      queueMicrotask(() => {
+        if (this.isConnected && currentProject.get()?.slug === this.slug) projectFolders.set(paths);
+      });
+    }
     const group = (n: Node, depth: number): unknown => {
       const open = !this.collapsed.has(n.path);
       const id = `cat-${n.path.replace(/[^a-z0-9]+/gi, "-")}`;

@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, type Org, type Project } from "../api";
 import { continueTiles, matchProjects, relativeTime, type Tile } from "../home";
@@ -10,6 +9,7 @@ import { base } from "./shared";
 import { projectBadge } from "../pictures";
 import "./project-transfer";
 import { recentHref, recentIcon, type RecentItem } from "../recent";
+import { Watched } from "../watched";
 
 interface Template { id: string; name: string; description: string; icon: string }
 interface Stats { documents: number; openTasks: number; failingChecks: number; suggestions: number; lastActivity: string | null }
@@ -31,7 +31,7 @@ const readLayout = (): Layout => {
 
 /** Start page: what to continue with, then the projects with their numbers.
  * Creating and importing live in a dialog. */
-export class PhxProjects extends SignalWatcher(LitElement) {
+export class PhxProjects extends Watched(LitElement) {
   static properties = {
     recent: { state: true }, projects: { state: true }, orgs: { state: true }, customerOrgs: { state: true }, templates: { state: true }, error: { state: true },
     home: { state: true }, q: { state: true }, layout: { state: true }, tab: { state: true }, loaded: { state: true }, busy: { state: true },

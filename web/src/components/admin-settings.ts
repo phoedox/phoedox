@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
 import { locale, t } from "../i18n";
@@ -9,13 +8,14 @@ import { base } from "./shared";
 import "./ai-providers";
 import type { AIProvider } from "./ai-providers";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 interface AIChat { enabled: boolean; configured: boolean; defaultModel: string; orgBudget: number; userBudget: number; instanceCap: number; usedCents: number; chargedCents?: number; pricesHiddenPersonal?: boolean }
 interface Settings { runBudgetCents: number; aiChat: AIChat; aiEnabled: boolean; quotaProjectMb: number; vulnCheck: boolean; pluginBeta: boolean; signup: boolean; publicProjects: boolean; vault: { kind: string; url: string; connected: boolean }; tools?: Record<string, boolean> }
 
 /** Instance settings for system admins, one section per page of the
  * administration (ADR-0070): sign-up, ai, storage, security, plugins. */
-export class PhxAdminSettings extends SignalWatcher(LitElement) {
+export class PhxAdminSettings extends Watched(LitElement) {
   static properties = { s: { state: true }, providers: { state: true }, section: {} };
   providers: AIProvider[] = [];
   section: "signup" | "ai" | "storage" | "security" | "plugins" = "ai";

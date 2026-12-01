@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, type User } from "../api";
 import { locale, t } from "../i18n";
@@ -8,9 +7,10 @@ import { base } from "./shared";
 import { toast } from "./toasts";
 import "./picture-picker";
 import { userAvatar } from "../pictures";
+import { Watched } from "../watched";
 
 /** Own picture, name, language and how the app looks (ADR-0070). */
-export class PhxProfile extends SignalWatcher(LitElement) {
+export class PhxProfile extends Watched(LitElement) {
   static properties = { error: { state: true }, busy: { state: true } };
   static styles = [base, settingsUI, css`
     form .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }

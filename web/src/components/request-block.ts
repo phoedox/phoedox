@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
 import { checkIntervals, checkState, pageChecks, type MonitorCheck } from "../checks";
@@ -7,12 +6,13 @@ import { icon } from "../icon";
 import { isSafeMethod, parseRequest, splitVars, type RequestBlock } from "../request";
 import { currentProject } from "../state";
 import { base } from "./shared";
+import { Watched } from "../watched";
 
 interface Check { expr: string; ok: boolean; actual?: string; error?: string }
 interface Result { status: number; timeMs: number; url: string; headers: [string, string][]; body: string; truncated?: boolean; checks: Check[]; error?: string }
 
 /** A runnable request block inside a rendered page (```request). */
-export class PhxRequestBlock extends SignalWatcher(LitElement) {
+export class PhxRequestBlock extends Watched(LitElement) {
   static properties = { req: { state: true }, result: { state: true }, busy: { state: true }, confirming: { state: true }, error: { state: true },
     check: { state: true }, monitorForm: { state: true } };
   static styles = [base, css`

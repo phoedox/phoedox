@@ -1,5 +1,4 @@
 import { Router } from "@lit-labs/router";
-import { SignalWatcher } from "@lit-labs/signals";
 import { windowTitle } from "../window-title";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, type User } from "../api";
@@ -56,6 +55,7 @@ import "./orgs";
 import "./backups";
 import "./plugins-admin";
 import "./shared-view";
+import { Watched } from "../watched";
 
 const projectView = (slug: string, root: boolean) => html`<phx-project .slug=${slug} .root=${root}></phx-project>`;
 
@@ -71,7 +71,7 @@ export function publicProjectOf(path: string): string {
   return path.match(/^\/p\/([^/?#]+)/)?.[1] ?? "";
 }
 
-export class PhxApp extends SignalWatcher(LitElement) {
+export class PhxApp extends Watched(LitElement) {
   static properties = { ready: { state: true }, publicProject: { state: true } };
   static styles = [base, css`
     .notfound { max-width: 560px; margin: 60px auto; padding: 0 16px; display: grid; gap: 14px; }

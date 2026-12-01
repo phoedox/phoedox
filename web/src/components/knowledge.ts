@@ -4,13 +4,13 @@ import "./topology-view";
 import "./ipam";
 import "./locations";
 import "./discovered";
-import { SignalWatcher } from "@lit-labs/signals";
 import { api } from "../api";
 import { LitElement, css, html } from "lit";
 import { t } from "../i18n";
 import { icon } from "../icon";
 import { currentProject } from "../state";
 import { base } from "./shared";
+import { Watched } from "../watched";
 
 export type KnowledgeView = "entries" | "map" | "topology" | "ipam" | "locations" | "discovered";
 
@@ -31,7 +31,7 @@ const tabs: { view: KnowledgeView; icon: string; label: () => string }[] = [
 /** The knowledge graph of a project: the entries and their connections,
  * as lists per kind, as a drawing and in special views. The rules behind
  * it (kinds, fields, allowed relations) live in the project settings. */
-export class PhxKnowledge extends SignalWatcher(LitElement) {
+export class PhxKnowledge extends Watched(LitElement) {
   static properties = { project: {}, view: {}, has: { state: true } };
   static styles = [base, css`
     :host { display: block; }

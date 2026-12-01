@@ -1,7 +1,7 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, html } from "lit";
 import { t } from "../i18n";
 import { contentLocale, currentProject, projectFolders } from "../state";
+import { Watched } from "../watched";
 
 /** Cleans a folder path typed by a person: trims parts, drops empty ones. */
 export function cleanFolder(path: string): string {
@@ -14,7 +14,7 @@ export function cleanFolder(path: string): string {
  * Renders into the light DOM so a surrounding form sees the select by name.
  * Fires "change" with detail = the chosen folder path.
  */
-export class PhxFolderPick extends SignalWatcher(LitElement) {
+export class PhxFolderPick extends Watched(LitElement) {
   static properties = { value: {}, name: {}, compact: { type: Boolean }, extra: { state: true } };
   value = "";
   name = "category";

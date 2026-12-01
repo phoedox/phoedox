@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html, nothing } from "lit";
 import { ApiError, api, type Project } from "../api";
 import { t } from "../i18n";
@@ -7,6 +6,7 @@ import { loadProjectPlugins, pluginScreens, pluginTabs, reloadProjectPlugins, ty
 import { currentProject, currentUser } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 /**
  * Tabs and full-screen views of plugins (ADR-0087). A tab is a page of the
@@ -15,7 +15,7 @@ import { toast } from "./toasts";
  * set project (screens also path and params). Tabs and screens that moved
  * from the core into a plugin show which plugin they need (ADR-0088).
  */
-abstract class PluginUIHost extends SignalWatcher(LitElement) {
+abstract class PluginUIHost extends Watched(LitElement) {
   static properties = { project: {}, ui: { state: true }, state: { state: true }, moved: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; }

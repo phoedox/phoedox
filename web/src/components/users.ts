@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, type LinkResult, type User } from "../api";
 import { formatDate, locale, t } from "../i18n";
@@ -6,9 +5,10 @@ import { icon } from "../icon";
 import { currentUser } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 /** Instance users for system admins: invite, links, admin flag, disable. */
-export class PhxUsers extends SignalWatcher(LitElement) {
+export class PhxUsers extends Watched(LitElement) {
   static properties = { users: { state: true }, result: { state: true }, error: { state: true }, confirming: { state: true }, resetting: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; max-width: 900px; margin: 0 auto; padding: 28px 16px; }

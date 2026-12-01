@@ -1,13 +1,13 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { t } from "../i18n";
 import { icon } from "../icon";
 import { userAvatar } from "../pictures";
 import { currentUser, singleOrg } from "../state";
 import { base } from "./shared";
+import { Watched } from "../watched";
 
 /** Account menu in the app bar (menu button pattern, WAI-ARIA). */
-export class PhxUserMenu extends SignalWatcher(LitElement) {
+export class PhxUserMenu extends Watched(LitElement) {
   static properties = { open: { state: true } };
   static styles = [base, css`
     :host { position: relative; display: inline-block; }

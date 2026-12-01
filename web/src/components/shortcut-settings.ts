@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
 import { t } from "../i18n";
@@ -7,9 +6,10 @@ import { SHORTCUT_ACTIONS, comboFor, comboLabel, comboOf, customShortcuts } from
 import { currentProject } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 /** Personal keyboard shortcuts: press a new combination for an action. */
-export class PhxShortcutSettings extends SignalWatcher(LitElement) {
+export class PhxShortcutSettings extends Watched(LitElement) {
   static properties = { recording: { state: true }, error: { state: true } };
   static styles = [base, css`
     :host { display: block; max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }

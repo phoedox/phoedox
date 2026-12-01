@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, minPasswordLength, type Instance, type LinkInfo, type User } from "../api";
 import { locale, t } from "../i18n";
@@ -7,6 +6,7 @@ import { authPage } from "./login";
 import "./botcheck";
 import type { PhxBotcheck } from "./botcheck";
 import { base } from "./shared";
+import { Watched } from "../watched";
 
 const logo = html`<div class="logo"><img src="/logo.svg" alt="" />Phoedox</div>`;
 
@@ -126,7 +126,7 @@ customElements.define("phx-signup", PhxSignup);
 
 /** "Sign in with Phoedox" (ADR-0058): another Phoedox service, such as the
  * plugin store, asks who you are. It gets id, name and e-mail – nothing else. */
-export class PhxIdentify extends SignalWatcher(LitElement) {
+export class PhxIdentify extends Watched(LitElement) {
   static properties = { client: { state: true }, error: { state: true }, busy: { state: true } };
   static styles = [base, authPage, css`
     .who { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }

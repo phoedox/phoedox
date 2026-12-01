@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { api, type Project } from "../api";
 import { t } from "../i18n";
@@ -6,9 +5,10 @@ import { icon } from "../icon";
 import { currentProject, navigate, projectsPath, roleKey } from "../state";
 import { base } from "./shared";
 import { projectBadge } from "../pictures";
+import { Watched } from "../watched";
 
 /** Project picker in the header: a dropdown with search (prototype "Arbeitsplatz"). */
-export class PhxProjectSwitcher extends SignalWatcher(LitElement) {
+export class PhxProjectSwitcher extends Watched(LitElement) {
   static properties = { path: {}, open: { state: true }, projects: { state: true }, query: { state: true }, active: { state: true } };
   static styles = [base, css`
     :host { position: relative; display: block; min-width: 0; }

@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { onProjectChange } from "../project-live";
 import { LitElement, css, html } from "lit";
 import { api } from "../api";
@@ -9,6 +8,7 @@ import { currentProject } from "../state";
 import type { PhxFilePreview } from "./file-preview";
 import { base } from "./shared";
 import "./file-preview";
+import { Watched } from "../watched";
 
 /** Storage bar: used of limit (or just the use without a limit). */
 export function storageBar(s: Storage) {
@@ -31,7 +31,7 @@ export const storageStyles = css`
 `;
 
 /** All files of a project with search, previews and storage use. */
-export class PhxProjectFiles extends SignalWatcher(LitElement) {
+export class PhxProjectFiles extends Watched(LitElement) {
   static properties = { project: {}, files: { state: true }, storage: { state: true }, query: { state: true } };
   static styles = [base, storageStyles, css`
     .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }

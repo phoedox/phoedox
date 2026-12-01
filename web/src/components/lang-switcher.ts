@@ -1,17 +1,17 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { t } from "../i18n";
 import { icon } from "../icon";
 import { languageName, rememberLocale } from "../languages";
 import { contentLocale, currentProject } from "../state";
 import { base } from "./shared";
+import { Watched } from "../watched";
 
 /**
  * Content language of a multilingual project (ADR-0028) in the header: a
  * globe with the language code; the menu lists the project's languages.
  * Pages without a translation fall back to the main language with a note.
  */
-export class PhxLangSwitcher extends SignalWatcher(LitElement) {
+export class PhxLangSwitcher extends Watched(LitElement) {
   static properties = { path: {}, open: { state: true }, active: { state: true } };
   static styles = [base, css`
     :host { position: relative; display: block; }

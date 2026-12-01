@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html, nothing } from "lit";
 import { ApiError, api } from "../api";
 import { t } from "../i18n";
@@ -7,6 +6,7 @@ import { languageName } from "../languages";
 import { currentProject, docsVersion } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 interface Match { n: number; field: string; line: number; before: string; text: string; after: string; replacement?: string }
 interface FoundDoc { id: string; slug: string; title: string; type: string; ref?: string; version: number; draft?: boolean; count: number; matches: Match[]; result?: string; reason?: string }
@@ -16,7 +16,7 @@ interface DocItem { id: string; title: string; type: string; category?: string; 
 const typeIcon: Record<string, string> = { markdown: "FileText", adr: "Scale", link: "ExternalLink", board: "SquareKanban", floorplan: "LandPlot", whiteboard: "Presentation" };
 
 /** Find (and replace) text across one, several or all documents of a project. */
-export class PhxFindReplace extends SignalWatcher(LitElement) {
+export class PhxFindReplace extends Watched(LitElement) {
   static properties = {
     project: {}, find: { state: true }, replace: { state: true }, opts: { state: true }, scope: { state: true }, picked: { state: true },
     lang: { state: true }, docs: { state: true }, filter: { state: true }, res: { state: true }, off: { state: true }, busy: { state: true },

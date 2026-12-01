@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import "./handoff";
 import { onProjectChange } from "../project-live";
 import { recordView } from "../recent";
@@ -23,6 +22,7 @@ import "./software-tree";
 import "./agent-actions";
 import "./rack-view";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 type Detail = { entity: Entity; edges: Edge[]; documents: Doc[] };
 
@@ -30,7 +30,7 @@ type Detail = { entity: Entity; edges: Edge[]; documents: Doc[] };
 const neighborCount = (edges: Edge[], id: string) => new Set(edges.map((x) => (x.from === id ? x.to : x.from))).size;
 
 /** An entry of the knowledge graph: values, relations, neighborhood and documents. */
-export class PhxEntityView extends SignalWatcher(LitElement) {
+export class PhxEntityView extends Watched(LitElement) {
   static properties = {
     project: {}, entity: {}, d: { state: true }, model: { state: true }, all: { state: true }, target: { state: true },
     error: { state: true }, relError: { state: true }, confirming: { state: true }, busy: { state: true },

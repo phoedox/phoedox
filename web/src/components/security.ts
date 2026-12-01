@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, minPasswordLength } from "../api";
 import { formatDate, t } from "../i18n";
@@ -9,6 +8,7 @@ import { pageHead, settingsUI } from "./settings-ui";
 import { base } from "./shared";
 import "./signing-keys";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 interface Passkey { id: string; name: string; createdAt: string; lastUsedAt: string | null }
 interface Security { totp: boolean; recoveryCodes: number; passkeys: Passkey[] }
@@ -16,7 +16,7 @@ interface Setup { secret: string; uri: string; qr: string }
 type Confirming = "" | "disable" | "codes";
 
 /** Two-factor authentication and passkeys of the signed-in user. */
-export class PhxSecurity extends SignalWatcher(LitElement) {
+export class PhxSecurity extends Watched(LitElement) {
   static properties = {
     sec: { state: true }, setup: { state: true }, codes: { state: true }, confirming: { state: true },
     adding: { state: true }, renaming: { state: true }, error: { state: true }, busy: { state: true }, pwError: { state: true },

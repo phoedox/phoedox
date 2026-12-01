@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
 import { t } from "../i18n";
@@ -8,11 +7,12 @@ import { authPage } from "./login";
 import "./scope-picker";
 import type { PhxScopePicker } from "./scope-picker";
 import { base } from "./shared";
+import { Watched } from "../watched";
 
 interface RequestInfo { clientName: string; clientUri?: string; redirectHost: string; resource: string }
 
 /** OAuth consent screen for MCP clients (/oauth/authorize). */
-export class PhxConsent extends SignalWatcher(LitElement) {
+export class PhxConsent extends Watched(LitElement) {
   static properties = { info: { state: true }, error: { state: true }, busy: { state: true } };
   static styles = [base, authPage, css`
     .who { display: flex; gap: 12px; align-items: center; }

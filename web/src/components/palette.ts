@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html, type TemplateResult } from "lit";
 import { MARK_END, MARK_START, api, type Hit, type Project } from "../api";
 import { t } from "../i18n";
@@ -11,6 +10,7 @@ import { areaGroups } from "./settings-shell";
 import { base } from "./shared";
 import { onShortcut } from "../shortcuts";
 import { recentHref, recentIcon, type RecentItem } from "../recent";
+import { Watched } from "../watched";
 
 interface Item {
   id: string;
@@ -44,7 +44,7 @@ export function marked(snippet: string): TemplateResult[] {
  * Command palette (⌘K / Ctrl+K): actions, project switch and full-text
  * search. Opened by keyboard many times a day, so it has no animation.
  */
-export class PhxPalette extends SignalWatcher(LitElement) {
+export class PhxPalette extends Watched(LitElement) {
   static properties = { query: { state: true }, hits: { state: true }, active: { state: true }, loading: { state: true }, projects: { state: true }, recent: { state: true } };
   static styles = [base, css`
     dialog { width: min(640px, calc(100vw - 32px)); max-height: min(70vh, 640px); margin: 12vh auto auto; padding: 0;

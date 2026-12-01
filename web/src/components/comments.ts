@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
 import { mentionQuery, mentionedIds, splitMentions, type CommentThread, type Mentionable, type PageComment } from "../comments";
@@ -8,6 +7,7 @@ import { userAvatar } from "../pictures";
 import { currentProject, currentUser } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 /** A text box that suggests people after "@". */
 export class PhxCommentBox extends LitElement {
@@ -114,7 +114,7 @@ export class PhxCommentBox extends LitElement {
 customElements.define("phx-comment-box", PhxCommentBox);
 
 /** Comment threads of a page: on the page or on one of its blocks. */
-export class PhxComments extends SignalWatcher(LitElement) {
+export class PhxComments extends Watched(LitElement) {
   static properties = { project: {}, document: {}, threads: { state: true }, members: { state: true }, anchor: { state: true },
     replying: { state: true }, editing: { state: true }, showDone: { state: true }, loaded: { state: true } };
   static styles = [base, css`

@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
 import { formatSize } from "../files";
@@ -7,12 +6,13 @@ import { icon } from "../icon";
 import { navigate, signedIn } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 interface Info { name: string; size: number; createdAt: string }
 interface Status { backups: Info[]; target: string; withFiles: boolean; keep: number; everyHours: number; running: boolean; lastError?: string; next: string }
 
 /** Backups for system admins: list, make now, download, upload, restore. */
-export class PhxBackups extends SignalWatcher(LitElement) {
+export class PhxBackups extends Watched(LitElement) {
   static properties = { s: { state: true }, restoring: { state: true }, busy: { state: true }, error: { state: true } };
   static styles = [base, css`
     :host { display: block; max-width: 860px; margin: 0 auto; padding: 28px 16px 60px; }

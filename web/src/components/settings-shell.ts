@@ -4,13 +4,13 @@
 // project. On phones the rail is the first screen and a page opens with a
 // back link.
 
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html, nothing } from "lit";
 import { api } from "../api";
 import { hasKey, t } from "../i18n";
 import { icon } from "../icon";
 import { currentUser, navigate, singleOrg } from "../state";
 import { base } from "./shared";
+import { Watched } from "../watched";
 
 export type Area = "me" | "admin" | "project";
 /** What the project area needs to know to show its pages. */
@@ -94,7 +94,7 @@ export function areaGroups(area: Area, orgs: OrgLite[] = [], ctx?: ProjectCtx): 
 
 let orgCache: Promise<OrgLite[]> | undefined;
 
-export class PhxSettingsShell extends SignalWatcher(LitElement) {
+export class PhxSettingsShell extends Watched(LitElement) {
   static properties = { area: {}, active: {}, ctx: { attribute: false }, q: { state: true }, orgs: { state: true } };
   static styles = [base, css`
     :host { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 40px; max-width: 1180px; margin: 0 auto; padding: 28px 16px 80px; align-items: start; }

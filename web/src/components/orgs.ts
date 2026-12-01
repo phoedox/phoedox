@@ -4,7 +4,6 @@ import "./bgai";
 import "./store-items";
 import "./org-providers";
 import "./app-policy";
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, type Group, type Org, type OrgDetail } from "../api";
 import { t } from "../i18n";
@@ -16,6 +15,7 @@ import "./org-roles";
 import { toast } from "./toasts";
 import "./org-domain";
 import "./org-instructions";
+import { Watched } from "../watched";
 
 const fail = (e: unknown) => toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
 
@@ -43,7 +43,7 @@ const pageStyles = css`
 `;
 
 /** Organizations of the user; system admins create them here. */
-export class PhxOrgs extends SignalWatcher(LitElement) {
+export class PhxOrgs extends Watched(LitElement) {
   static properties = { orgs: { state: true }, error: { state: true }, mode: {} };
   static styles = [base, pageStyles];
   orgs?: Org[];
@@ -102,7 +102,7 @@ customElements.define("phx-orgs", PhxOrgs);
 const ssoGroupsOK = () => singleOrg.get()?.ssoGroups !== false;
 
 /** One organization: settings, members and groups (admins edit). */
-export class PhxOrg extends SignalWatcher(LitElement) {
+export class PhxOrg extends Watched(LitElement) {
   static properties = { slug: {}, inAdmin: { type: Boolean }, o: { state: true }, error: { state: true }, orgProjects: { state: true } };
   static styles = [base, pageStyles];
   slug = "";

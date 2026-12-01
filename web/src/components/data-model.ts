@@ -1,5 +1,4 @@
 import "./kind-rules";
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html, svg } from "lit";
 import { ApiError, api, type Suggestion } from "../api";
 import { bounds, layout } from "../graph-layout";
@@ -12,6 +11,7 @@ import {
 import { currentProject } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { Watched } from "../watched";
 
 type View = "kinds" | "overview";
 type KindResult = { applied: boolean; kind?: Kind; suggestion?: Suggestion };
@@ -44,7 +44,7 @@ export function relationLines(m: Model, k: Kind): RelLine[] {
 }
 
 /** Project settings → kinds and fields: the rules behind the knowledge graph. */
-export class PhxDataModel extends SignalWatcher(LitElement) {
+export class PhxDataModel extends Watched(LitElement) {
   static properties = {
     project: {}, kind: {}, model: { state: true }, view: { state: true }, showAll: { state: true },
     error: { state: true }, formError: { state: true }, creating: { state: true }, addType: { state: true }, busy: { state: true },

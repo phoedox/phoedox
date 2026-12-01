@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { isPluginDocType, pluginDocType, pluginDocTypes } from "../plugin-docs";
 import { pluginDocActions, uiLabel } from "../plugin-host";
 import "./plugin-doc";
@@ -33,6 +32,7 @@ import type { PhxDocShare } from "./doc-share";
 import { toast } from "./toasts";
 import { decideQueue, decideQueueParam, decideQueueValue, queueHref, queueStep } from "../decide-queue";
 import { fileURL } from "../files";
+import { Watched } from "../watched";
 
 export const prose = `
   .prose { line-height: 1.65; }
@@ -58,7 +58,7 @@ function fullWidth(d: Doc): boolean {
   return ["board", "whiteboard", "app", "calendar"].includes(d.type) || !!pluginDocType(d.type)?.wide;
 }
 
-export class PhxDocView extends SignalWatcher(LitElement) {
+export class PhxDocView extends Watched(LitElement) {
   static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, deciding: { state: true }, queue: { state: true } };
   static styles = [base, unsafeCSS(prose), css`
     .decide { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 18px 0; background: var(--surface); }

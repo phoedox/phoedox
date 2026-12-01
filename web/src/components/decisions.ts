@@ -1,4 +1,3 @@
-import { SignalWatcher } from "@lit-labs/signals";
 import { LitElement, css, html } from "lit";
 import { ApiError, adrRef, api, decisionStatuses, type Decision, type DecisionStatus } from "../api";
 import { t } from "../i18n";
@@ -6,9 +5,10 @@ import { icon } from "../icon";
 import { currentProject, docsVersion } from "../state";
 import { base } from "./shared";
 import { decideQueue, queueHref } from "../decide-queue";
+import { Watched } from "../watched";
 
 /** Decision log of a project: numbered, filterable by status (?status=…). */
-export class PhxDecisions extends SignalWatcher(LitElement) {
+export class PhxDecisions extends Watched(LitElement) {
   static properties = { project: {}, items: { state: true }, status: { state: true }, error: { state: true }, query: { state: true }, hits: { state: true },
     sort: { state: true }, desc: { state: true }, page: { state: true } };
   static styles = [base, css`
