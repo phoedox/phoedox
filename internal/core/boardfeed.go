@@ -81,7 +81,9 @@ func (s *Service) projectChanged(a Actor, project, kind, subject string) {
 	if project == "" {
 		return
 	}
-	s.projects.publishTo(project, ProjectChange{Kind: kind, Subject: subject, Actor: a.User.ID})
+	c := ProjectChange{Kind: kind, Subject: subject, Actor: a.User.ID}
+	s.projects.publishTo(project, c)
+	s.projectLog.add(project, c)
 }
 
 // WatchBoard subscribes to changes of a board the actor can read. Call the

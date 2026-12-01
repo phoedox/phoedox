@@ -621,6 +621,7 @@ var apiDocs = map[string]op{
 	"DELETE /projects/{p}/comments/{id}":                     {Tag: "comments", Summary: "Delete a comment (author or owner); the first one takes its thread."},
 	"GET /projects/{p}/comments/open":                        {Tag: "comments", Summary: "Number of open threads per page id."},
 	"GET /me/tasks":                                          {Tag: "tasks", Summary: "Open tasks assigned to the signed-in person in all projects, due ones first.", Out: []core.MyTask{}},
+	"GET /projects/{p}/live/poll":                            {Tag: "projects", Summary: "Fallback for /live behind proxies that hold event streams back: waits up to 25 s for changes after ?after= (the cursor of the last answer; without it the current cursor comes back at once). reset: changes may have been missed, reload.", Query: []string{"after"}, Out: core.ProjectPoll{}},
 	"GET /projects/{p}/live":                                 {Tag: "projects", Summary: "Server-sent events (change: kind, subject, actor) when anything in the project changes; lists reload."},
 	"GET /projects/{p}/boards/{d}/events":                    {Tag: "tasks", Summary: "Server-sent events (change) when cards or columns of a board change."},
 	"GET /me/notifications":                                  {Tag: "notifications", Summary: "Newest notifications of the signed-in person (?unread=1, ?limit=).", Out: core.NotificationList{}},

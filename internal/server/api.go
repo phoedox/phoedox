@@ -580,6 +580,7 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/tasks", a.listTasks)
 			r.Get("/boards/{d}/events", a.boardEvents)
 			r.Get("/live", a.projectLive)
+			r.Get("/live/poll", a.projectPoll)
 			r.Get("/ai/status", a.chatStatus)
 			r.Get("/ai/models", a.chatModels)
 			r.Get("/ai/chats", a.listChats)

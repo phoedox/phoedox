@@ -199,8 +199,10 @@ type Service struct {
 	vapidMu   sync.Mutex
 	boards    boardFeed
 	projects  feed[ProjectChange]
-	appFeed   feed[AppChange]
-	releases  releaseCache
+	// projectLog lets clients poll for project changes when the stream cannot reach them.
+	projectLog projectLog
+	appFeed    feed[AppChange]
+	releases   releaseCache
 
 	// SyncNotify sends ntfy and web push before notify returns (tests).
 	SyncNotify bool

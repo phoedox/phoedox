@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -38,8 +39,19 @@ func (a *api) projectLive(w http.ResponseWriter, r *http.Request) {
 	streamEvents(w, r, ch)
 }
 
+// projectPoll is the fallback of /live: it waits up to 25 s for changes
+// after ?after= (the cursor of the last answer) and returns them.
+func (a *api) projectPoll(w http.ResponseWriter, r *http.Request) {
+	after, _ := strconv.ParseUint(r.URL.Query().Get("after"), 10, 64)
+	res, err := a.core.PollProject(r.Context(), actorOf(r), chi.URLParam(r, "p"), after, 25*time.Second)
+	w.Header().Set("Cache-Control", "no-store")
+	respond(w, res, err)
+}
+
 // streamEvents writes each value of ch as an SSE "change" event until the
-// client goes away; a comment every 25 s keeps proxies from closing it.
+// client goes away. A "hello" event at the start and a "ping" event every
+// 25 s keep proxies from closing it and let the browser notice a proxy that
+// holds events back (it then polls /live/poll instead).
 func streamEvents[T any](w http.ResponseWriter, r *http.Request, ch <-chan T) {
 	fl, ok := w.(http.Flusher)
 	if !ok {
@@ -51,7 +63,7 @@ func streamEvents[T any](w http.ResponseWriter, r *http.Request, ch <-chan T) {
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Accel-Buffering", "no") // proxies must not hold events back
 	w.WriteHeader(http.StatusOK)
-	fmt.Fprint(w, "retry: 5000\n\n")
+	fmt.Fprint(w, "retry: 5000\n\nevent: hello\ndata: {}\n\n")
 	fl.Flush()
 	ping := time.NewTicker(25 * time.Second)
 	defer ping.Stop()
@@ -60,7 +72,7 @@ func streamEvents[T any](w http.ResponseWriter, r *http.Request, ch <-chan T) {
 		case <-r.Context().Done():
 			return
 		case <-ping.C:
-			fmt.Fprint(w, ": ping\n\n")
+			fmt.Fprint(w, "event: ping\ndata: {}\n\n")
 		case c := <-ch:
 			b, _ := json.Marshal(c)
 			fmt.Fprintf(w, "event: change\ndata: %s\n\n", b)
