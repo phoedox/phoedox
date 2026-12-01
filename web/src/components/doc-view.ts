@@ -34,10 +34,7 @@ import { decideQueue, decideQueueParam, decideQueueValue, queueHref, queueStep }
 import { fileURL } from "../files";
 import { Watched } from "../watched";
 import type { PhxImageExport } from "./image-export";
-
-/** Blocks of a page that can be saved as a picture ("Export as image"). */
-const EXPORTABLE = ["phx-mermaid", "phx-chart", "phx-block", "phx-plugin-block", "phx-dbmodel", "phx-compare", "phx-steps", "phx-tabs", "phx-status",
-  "phx-entity-card", "phx-query-block", "phx-calendar-block", "phx-math", "phx-board-embed", "table", "pre"].join(",");
+import { EXPORTABLE } from "../snapshot";
 
 export const prose = `
   .prose { line-height: 1.65; }

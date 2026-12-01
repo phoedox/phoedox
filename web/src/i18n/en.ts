@@ -5995,4 +5995,8 @@ export const en: Record<keyof typeof de, string> = {
   "imgexp.copy_failed": "The picture could not be copied. Download it instead.",
   "imgexp.failed": "This block cannot be turned into a picture.",
   "zoom.fullscreen": "Full screen",
+  "renderer.use_blocks": "Block pictures for AI",
+  "renderer.use_blocks_help": "AI clients get a picture of a diagram, chart or other block of a page (block_picture), like \"Export as image\".",
+  "validation.block_picture": "Picture of a block: format png, jpeg, webp or svg; background transparent, light or dark; colours for light or dark surfaces; size 1 to 3.",
+  "validation.block_picture_page": "Pictures can only be made of blocks of pages.",
 };

@@ -177,7 +177,11 @@ instead of rebuilding them in pages:
 - **Single blocks as pictures**: hovering a diagram, chart, Gantt chart, table or other
   block on a page shows "Export as image" next to it: PNG, JPEG, WebP or SVG, with a
   transparent, light or dark background and 1–3× size, to download or copy (for
-  slides and documents). There is no tool for it; point people there.
+  slides and documents). AI clients get the same picture with `block_picture`: the
+  page and the block's number (or `match`, e.g. a chart's title), or `source` for a
+  block that is on no page; `save: true` stores it as a project file and returns
+  Markdown for pages and cards. It needs the server-side browser; without it, point
+  people to "Export as image".
 - **Wall display** for a page (plugin com.phoedox.kiosk: the page's "Open as wall
   display" button), the **household** tab with inventory, warranties, power cost,
   access links, emergency folder and guest Wi-Fi card (plugin com.phoedox.household),

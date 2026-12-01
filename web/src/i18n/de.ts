@@ -5993,4 +5993,8 @@ export const de = {
   "imgexp.copy_failed": "Das Bild ließ sich nicht kopieren. Bitte herunterladen.",
   "imgexp.failed": "Aus diesem Block lässt sich kein Bild machen.",
   "zoom.fullscreen": "Vollbild",
+  "renderer.use_blocks": "Block-Bilder für KI",
+  "renderer.use_blocks_help": "KI-Clients bekommen ein Bild eines Diagramms, Charts oder anderen Blocks einer Seite (block_picture), wie „Als Bild exportieren“.",
+  "validation.block_picture": "Bild eines Blocks: Format png, jpeg, webp oder svg; Hintergrund transparent, hell oder dunkel; Farben für helle oder dunkle Flächen; Größe 1 bis 3.",
+  "validation.block_picture_page": "Bilder gibt es nur von Blöcken auf Seiten.",
 } as const;

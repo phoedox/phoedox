@@ -20,6 +20,8 @@ const (
 	RenderApps    = "apps"
 	RenderBoards  = "boards"
 	RenderPDF     = "pdf"
+	// RenderBlocks: pictures of single blocks of a page for AI clients (block_picture).
+	RenderBlocks = "blocks"
 )
 
 // RendererSettings are the administration's choices.
@@ -38,7 +40,7 @@ type RendererView struct {
 	Uses   []string `json:"uses"`
 }
 
-var renderUses = []string{RenderScreens, RenderApps, RenderBoards, RenderPDF}
+var renderUses = []string{RenderScreens, RenderApps, RenderBoards, RenderPDF, RenderBlocks}
 
 func (s *Service) rendererSettings(ctx context.Context) RendererSettings {
 	var c RendererSettings

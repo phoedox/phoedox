@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -153,6 +154,21 @@ type copyAppAssetsIn struct {
 	FromProject string   `json:"from_project,omitempty" jsonschema:"project of the source app (default: the same project)"`
 	From        string   `json:"from" jsonschema:"source app slug or id"`
 	Names       []string `json:"names,omitempty" jsonschema:"asset names to copy; empty copies all"`
+}
+
+type blockPictureIn struct {
+	Project    string `json:"project" jsonschema:"project slug"`
+	Document   string `json:"document,omitempty" jsonschema:"page slug or id whose block to draw (not with source)"`
+	Block      int    `json:"block,omitempty" jsonschema:"1-based number of the block among the page's blocks that can be pictured (diagrams, charts, plugin blocks such as gantt, tables, code …); default 1. An unknown number answers with the list of blocks"`
+	Match      string `json:"match,omitempty" jsonschema:"instead of block: the first block whose source or text contains this, e.g. the title of a chart"`
+	Source     string `json:"source,omitempty" jsonschema:"instead of a page: the Markdown of one block to draw, e.g. a fenced chart, mermaid or gantt block (as on a page)"`
+	Format     string `json:"format,omitempty" jsonschema:"png (default), jpeg, webp or svg"`
+	Background string `json:"background,omitempty" jsonschema:"transparent (default), light or dark; jpeg always gets one"`
+	Ink        string `json:"ink,omitempty" jsonschema:"with a transparent background: colours for light (default, dark text) or dark surfaces"`
+	Scale      int    `json:"scale,omitempty" jsonschema:"pixel ratio of png, jpeg and webp: 1–3 (default 2)"`
+	Save       bool   `json:"save,omitempty" jsonschema:"also store the picture as a file of the project (png, jpeg, webp) and get its Markdown to put into a page or card; needs the AI write mode direct"`
+	Name       string `json:"name,omitempty" jsonschema:"file name when saving, e.g. backup-plan.png"`
+	AttachTo   string `json:"attach_to,omitempty" jsonschema:"when saving: attach the file to this page (slug); default: the page of the block"`
 }
 
 type appScreenshotIn struct {
@@ -1148,6 +1164,7 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		return svc.EditApp(ctx, a, in.Project, in.Document, in.Files, in.Edits, in.Manifest)
 	})
 	appScreenshotTool(s, svc)
+	blockPictureTool(s, svc)
 	whiteboardScreenshotTool(s, svc)
 	tool(s, "upload_app_asset", "Add a binary file to an app (picture, font, sound, data file) from base64; the app loads it as assets/<name> (e.g. <img src=\"assets/logo.png\">). Needs the project's AI write mode \"direct\".", func(ctx context.Context, a core.Actor, in appAssetIn) (any, error) {
 		return svc.AddAppAssetBase64(ctx, a, in.Project, in.Document, in.Name, in.Data)
@@ -1952,6 +1969,65 @@ func whiteboardScreenshotTool(s *sdk.Server, svc *core.Service) {
 			note += " HTML screens shown only as text (no picture yet: " + strings.Join(missing, ", ") + "). Pictures of HTML screens are made in the browser: ask someone who may edit the board to open it, then take the screenshot again."
 		}
 		return &sdk.CallToolResult{Content: []sdk.Content{&sdk.ImageContent{Data: pic, MIMEType: "image/png"}, &sdk.TextContent{Text: note}}}, nil, nil
+	})
+}
+
+// blockPictureTool draws one block of a page (or a block from its source)
+// as a picture in the server-side browser, like "Export as image".
+func blockPictureTool(s *sdk.Server, svc *core.Service) {
+	schema, err := inputSchema[blockPictureIn]()
+	if err != nil {
+		panic(err)
+	}
+	desc := "A picture of one block of a page – a Mermaid diagram, chart, Gantt or other plugin block, table, code – as PNG, JPEG, WebP or SVG with a transparent, light or dark background, the same as \"Export as image\" in Phoedox. Name the page and the block (number or match), or send source to draw a block that is on no page. save stores it as a project file and returns Markdown for pages and cards. Needs the server-side browser (administration)."
+	sdk.AddTool(s, &sdk.Tool{Name: "block_picture", Description: desc, InputSchema: schema}, func(ctx context.Context, req *sdk.CallToolRequest, in blockPictureIn) (*sdk.CallToolResult, any, error) {
+		a, err := actorFrom(req)
+		if err != nil {
+			return nil, nil, err
+		}
+		if in.Document == "" && strings.TrimSpace(in.Source) == "" {
+			return nil, nil, errors.New("name the page (document) and its block, or send the source of a block")
+		}
+		pic, err := svc.BlockPictureOf(ctx, a, in.Project, in.Document, core.BlockPictureOptions{Block: in.Block, Match: in.Match, Source: in.Source,
+			Format: in.Format, Background: in.Background, Ink: in.Ink, Scale: in.Scale})
+		if errors.Is(err, core.ErrRendererOff) {
+			return nil, nil, errors.New("pictures of blocks need the server-side browser, which is off on this instance (Administration → Server-side browser, use \"Block pictures\"); people can still use \"Export as image\" next to the block in Phoedox")
+		}
+		if err != nil {
+			return nil, nil, friendly(err)
+		}
+		note := fmt.Sprintf("%s block, %s, %d×%d", pic.Kind, pic.Mime, pic.Width, pic.Height)
+		if pic.Mime == "image/svg+xml" && !pic.Vector {
+			note += " (the SVG embeds HTML: it opens best in a browser; for other programs use png)"
+		}
+		if len(pic.Blocks) > 1 {
+			note += fmt.Sprintf(". The page has %d blocks: %s", len(pic.Blocks), strings.Join(pic.Blocks, ", "))
+		}
+		content := []sdk.Content{}
+		if pic.Mime == "image/svg+xml" {
+			content = append(content, &sdk.TextContent{Text: string(pic.Data)})
+		} else {
+			content = append(content, &sdk.ImageContent{Data: pic.Data, MIMEType: pic.Mime})
+		}
+		if in.Save {
+			if pic.Mime == "image/svg+xml" {
+				return nil, nil, errors.New("save stores png, jpeg or webp pictures; ask for one of those")
+			}
+			name := in.Name
+			if name == "" {
+				name = pic.Kind + map[string]string{"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}[pic.Mime]
+			}
+			attach := in.AttachTo
+			if attach == "" {
+				attach = in.Document
+			}
+			res, err := svc.UploadImage(ctx, a, in.Project, core.ImageUpload{Name: name, Data: base64.StdEncoding.EncodeToString(pic.Data), Document: attach})
+			if err != nil {
+				return nil, nil, friendly(err)
+			}
+			note += fmt.Sprintf(". Saved as file %s (%s); Markdown for a page or card: %s", res.File.ID, res.URL, res.Markdown)
+		}
+		return &sdk.CallToolResult{Content: append(content, &sdk.TextContent{Text: note + "."})}, nil, nil
 	})
 }
 

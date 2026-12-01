@@ -2,10 +2,15 @@ package core
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"net/url"
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/phoedox/phoedox/internal/render"
@@ -153,4 +158,126 @@ func (s *Service) RendererUses(ctx context.Context) map[string]bool {
 		out[u] = s.renderer(ctx, u) != nil
 	}
 	return out
+}
+
+// BlockPictureOptions choose a block of a page and how its picture looks.
+type BlockPictureOptions struct {
+	// Block is the 1-based number of the block among the page's blocks that
+	// can be pictured (diagrams, charts, plugin blocks, tables, code …).
+	Block int
+	// Match picks the first such block whose source or text contains it.
+	Match string
+	// Source draws a block without a page: its Markdown, e.g. a fenced
+	// ```chart block (the project still decides entries and plugins).
+	Source string
+	// Format: png (default), jpeg, webp or svg.
+	Format string
+	// Background: transparent (default), light or dark.
+	Background string
+	// Ink, with a transparent background: colours for light (default) or
+	// dark surfaces.
+	Ink string
+	// Scale of raster pictures, 1–3 (default 2).
+	Scale int
+}
+
+// BlockPicture is a picture of one block.
+type BlockPicture struct {
+	Data   []byte
+	Mime   string
+	Width  int
+	Height int
+	// Kind of the block (mermaid, chart, gantt, table …) and how many blocks the page has.
+	Kind   string
+	Blocks []string
+	// Vector: an SVG of shapes only (no embedded HTML).
+	Vector bool
+}
+
+// BlockPictureOf draws one block of a page (or a block from its source) in
+// the server-side browser, with the same export as "Export as image" in
+// the web app.
+func (s *Service) BlockPictureOf(ctx context.Context, a Actor, ref, docRef string, o BlockPictureOptions) (*BlockPicture, error) {
+	if s.renderer(ctx, RenderBlocks) == nil {
+		return nil, ErrRendererOff
+	}
+	if o.Format == "" {
+		o.Format = "png"
+	}
+	if o.Background == "" {
+		o.Background = "transparent"
+	}
+	if o.Ink == "" {
+		o.Ink = "light"
+	}
+	if o.Scale == 0 {
+		o.Scale = 2
+	}
+	if !slices.Contains([]string{"png", "jpeg", "webp", "svg"}, o.Format) || !slices.Contains([]string{"transparent", "light", "dark"}, o.Background) ||
+		!slices.Contains([]string{"light", "dark"}, o.Ink) || o.Scale < 1 || o.Scale > 3 {
+		return nil, invalid("validation.block_picture", nil, "format png|jpeg|webp|svg, background transparent|light|dark, ink light|dark, scale 1–3")
+	}
+	q := url.Values{"format": {o.Format}, "bg": {o.Background}, "scale": {strconv.Itoa(o.Scale)}}
+	dark := o.Background == "dark" || (o.Background == "transparent" && o.Ink == "dark")
+	if dark {
+		q.Set("theme", "dark")
+	}
+	var p store.Project
+	docID, hash := "_", ""
+	if strings.TrimSpace(o.Source) != "" {
+		pr, err := s.project(ctx, a, ref, store.RoleReader)
+		if err != nil {
+			return nil, err
+		}
+		p = pr
+		hash = "#src=" + base64.RawURLEncoding.EncodeToString([]byte(o.Source))
+	} else {
+		pr, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleReader)
+		if err != nil {
+			return nil, err
+		}
+		if doc.Type != store.DocMarkdown {
+			return nil, invalid("validation.block_picture_page", nil, "%s is not a page: block_picture draws blocks of pages", docRef)
+		}
+		p, docID = pr, doc.ID
+		if o.Block > 0 {
+			q.Set("n", strconv.Itoa(o.Block))
+		}
+		if o.Match != "" {
+			q.Set("match", o.Match)
+		}
+	}
+	path := "/render/block/" + url.PathEscape(p.Slug) + "/" + url.PathEscape(docID) + "?" + q.Encode() + hash
+	r := s.renderer(ctx, RenderBlocks)
+	target := s.rendererTarget()
+	if target == "" {
+		return nil, errors.New("render: no address of Phoedox for the browser (PHOEDOX_RENDERER_TARGET or PHOEDOX_PUBLIC_URL)")
+	}
+	pass, err := s.newRenderPass(a.User.ID, []string{p.ID}, 2*time.Minute)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := r.Eval(ctx, target+path, render.PageOptions{W: 900, H: 1200, Dark: dark, Ready: renderReady,
+		Headers: map[string]string{"Authorization": "Bearer " + pass}}, `window.__phxPicture || ""`)
+	if err != nil {
+		return nil, err
+	}
+	var out struct {
+		Data   string   `json:"data"`
+		Mime   string   `json:"mime"`
+		W      int      `json:"w"`
+		H      int      `json:"h"`
+		Kind   string   `json:"kind"`
+		Blocks []string `json:"blocks"`
+		Vector bool     `json:"vector"`
+	}
+	if err := json.Unmarshal([]byte(raw), &out); err != nil || out.Data == "" {
+		return nil, fmt.Errorf("render: the page made no picture")
+	}
+	i := strings.Index(out.Data, ",")
+	data, err := base64.StdEncoding.DecodeString(out.Data[i+1:])
+	if err != nil {
+		return nil, fmt.Errorf("render: picture: %w", err)
+	}
+	return &BlockPicture{Data: data, Mime: out.Mime, Width: out.W, Height: out.H, Kind: out.Kind, Blocks: out.Blocks, Vector: out.Vector}, nil
 }

@@ -6,6 +6,15 @@
 
 export type ImageFormat = "png" | "jpeg" | "webp" | "svg";
 
+/** Blocks of a page that can be saved as a picture ("Export as image", block_picture). */
+export const EXPORTABLE = ["phx-mermaid", "phx-chart", "phx-block", "phx-plugin-block", "phx-dbmodel", "phx-compare", "phx-steps", "phx-tabs", "phx-status",
+  "phx-entity-card", "phx-query-block", "phx-calendar-block", "phx-math", "phx-board-embed", "table", "pre"].join(",");
+
+/** The kind of a block: its block kind (chart, gantt …) or its element name. */
+export function blockKind(block: Element): string {
+  return (block as HTMLElement).dataset?.kind || block.localName.replace(/^phx-/, "").replace(/-block$/, "");
+}
+
 export interface SnapshotOptions {
   format: ImageFormat;
   /** CSS colour behind the block; null keeps it transparent (not for JPEG). */
@@ -369,7 +378,7 @@ export async function snapshot(el: Element, opt: SnapshotOptions): Promise<Snaps
 
 /** Name for a downloaded picture: page slug, block kind, extension. */
 export function pictureName(page: string, block: Element, format: ImageFormat): string {
-  const kind = (block as HTMLElement).dataset?.kind || block.localName.replace(/^phx-/, "").replace(/-block$/, "");
+  const kind = blockKind(block);
   const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${[clean(page), clean(kind)].filter(Boolean).join("-") || "block"}.${format === "jpeg" ? "jpg" : format}`;
 }

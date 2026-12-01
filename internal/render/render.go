@@ -300,6 +300,20 @@ func (r *Renderer) Page(ctx context.Context, u string, o PageOptions) ([]byte, e
 	return chromedp.Run(t, chromedp.CaptureScreenshot())
 }
 
+// Eval opens a page, waits until it is ready and returns the string the
+// JavaScript expression expr gives (e.g. a picture the page made itself).
+func (r *Renderer) Eval(ctx context.Context, u string, o PageOptions, expr string) (string, error) {
+	t, done, err := r.tab(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer done()
+	if err := chromedp.Do(t, o.steps(u)...); err != nil {
+		return "", err
+	}
+	return chromedp.Run(t, chromedp.Evaluate[string](expr))
+}
+
 // PDF prints a page as the browser's print view does (A4, backgrounds).
 func (r *Renderer) PDF(ctx context.Context, u string, o PageOptions) ([]byte, error) {
 	t, done, err := r.tab(ctx)
