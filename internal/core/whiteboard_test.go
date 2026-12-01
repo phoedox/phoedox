@@ -161,10 +161,13 @@ func TestWhiteboardAI(t *testing.T) {
 	in := DiagramInput{Title: "Backup", Nodes: []DiagramNode{
 		{ID: "laptop", Text: "Laptops", Shape: "ellipse"}, {ID: "nas", Text: "NAS", Group: "home"},
 		{ID: "box", Text: "Storage box", Color: "green"}, {ID: "phone", Text: "Phones", Group: "home"},
-	}, Edges: []DiagramEdge{{From: "laptop", To: "nas", Label: "Time Machine"}, {From: "phone", To: "nas"}, {From: "nas", To: "box", Dashed: true}, {From: "box", To: "laptop"}},
+	}, Edges: []DiagramEdge{{From: "laptop", To: "nas", Label: "Time Machine"}, {From: "phone", To: "nas"}, {From: "nas", To: "box", Dashed: true}, {From: "box", To: "laptop", FromSide: "bottom", ToSide: "bottom"}},
 		Groups: []DiagramGroup{{ID: "home", Label: "At home"}}}
 	if _, err := s.DrawDiagram(ctx, ai, p.Slug, "", "", "", DiagramInput{Nodes: []DiagramNode{{ID: "a"}}, Edges: []DiagramEdge{{From: "a", To: "x"}}}); invalidKey(err) != "validation.diagram" {
 		t.Fatalf("unknown node: %v", err)
+	}
+	if _, err := s.DrawDiagram(ctx, ai, p.Slug, "", "", "", DiagramInput{Nodes: []DiagramNode{{ID: "a"}, {ID: "b"}}, Edges: []DiagramEdge{{From: "a", To: "b", ToSide: "middle"}}}); invalidKey(err) != "validation.diagram" {
+		t.Fatalf("unknown side: %v", err)
 	}
 	res, err := s.DrawDiagram(ctx, ai, p.Slug, "", "Backup sketch", "", in)
 	if err != nil || !res.Applied {
@@ -182,6 +185,14 @@ func TestWhiteboardAI(t *testing.T) {
 			arrows++
 			if e.From == "" || e.To == "" {
 				t.Fatalf("unbound arrow %+v", e)
+			}
+			// Pinned ends show where they sit; the others point to the centre.
+			if e.From == "n-box" && e.To == "n-laptop" {
+				if e.FromAt == nil || *e.FromAt != [2]float64{0.5, 1} || e.ToAt == nil || *e.ToAt != [2]float64{0.5, 1} {
+					t.Fatalf("pinned ends: %+v %+v", e.FromAt, e.ToAt)
+				}
+			} else if e.FromAt != nil || e.ToAt != nil {
+				t.Fatalf("centre ends: %+v", e)
 			}
 		}
 	}

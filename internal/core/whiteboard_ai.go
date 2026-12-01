@@ -51,15 +51,18 @@ type WBViewItem struct {
 	Points [][2]int `json:"points,omitempty"` // lines, arrows, freehand
 	From   string   `json:"from,omitempty"`   // bound start element
 	To     string   `json:"to,omitempty"`     // bound end element
-	Frame  string   `json:"frame,omitempty"`
-	Color  string   `json:"color,omitempty"`
-	Fill   string   `json:"fill,omitempty"`
-	Entity string   `json:"entity,omitempty"`
-	Doc    string   `json:"doc,omitempty"`
-	URL    string   `json:"url,omitempty"`
-	Kind   string   `json:"kind,omitempty"`
-	Title  string   `json:"title,omitempty"`  // embeds
-	Status string   `json:"status,omitempty"` // code embeds
+	// FromAt/ToAt: the fixed point [fx, fy] (0–1 of the box) an end is bound to; absent = towards the centre.
+	FromAt *[2]float64 `json:"fromAt,omitempty"`
+	ToAt   *[2]float64 `json:"toAt,omitempty"`
+	Frame  string      `json:"frame,omitempty"`
+	Color  string      `json:"color,omitempty"`
+	Fill   string      `json:"fill,omitempty"`
+	Entity string      `json:"entity,omitempty"`
+	Doc    string      `json:"doc,omitempty"`
+	URL    string      `json:"url,omitempty"`
+	Kind   string      `json:"kind,omitempty"`
+	Title  string      `json:"title,omitempty"`  // embeds
+	Status string      `json:"status,omitempty"` // code embeds
 	// Prototypes.
 	Screen  *WBScreen  `json:"screen,omitempty"`
 	UI      *WBUI      `json:"ui,omitempty"`
@@ -134,10 +137,10 @@ func (s *Service) WhiteboardView(ctx context.Context, a Actor, ref, docRef strin
 			grow(e.X+e.W, e.Y+e.H)
 		}
 		if e.Start != nil {
-			it.From = e.Start.Element
+			it.From, it.FromAt = e.Start.Element, bindingPoint(e.Start)
 		}
 		if e.End != nil {
-			it.To = e.End.Element
+			it.To, it.ToAt = e.End.Element, bindingPoint(e.End)
 		}
 		if e.Preview != nil {
 			it.Title, it.Status = e.Preview.Title, e.Preview.Status
@@ -381,6 +384,26 @@ type DiagramEdge struct {
 	Label  string `json:"label,omitempty"`
 	Dashed bool   `json:"dashed,omitempty"`
 	Line   bool   `json:"line,omitempty"` // no arrow head
+	// FromSide and ToSide pin the ends to a side of the box (top, right,
+	// bottom, left); without them they point towards the centre.
+	FromSide string `json:"fromSide,omitempty"`
+	ToSide   string `json:"toSide,omitempty"`
+}
+
+// sideBinding binds to the middle of a side of a box ("" = towards the centre).
+func sideBinding(element, side string) *WBBinding {
+	f := func(v float64) *float64 { return &v }
+	switch side {
+	case "top":
+		return &WBBinding{Element: element, FX: f(0.5), FY: f(0)}
+	case "right":
+		return &WBBinding{Element: element, FX: f(1), FY: f(0.5)}
+	case "bottom":
+		return &WBBinding{Element: element, FX: f(0.5), FY: f(1)}
+	case "left":
+		return &WBBinding{Element: element, FX: f(0), FY: f(0.5)}
+	}
+	return &WBBinding{Element: element}
 }
 
 // DiagramGroup draws a frame around its nodes.
@@ -404,6 +427,11 @@ func (s *Service) DrawDiagram(ctx context.Context, a Actor, ref, docRef, title, 
 		known[n.ID] = true
 	}
 	for _, e := range in.Edges {
+		for _, side := range []string{e.FromSide, e.ToSide} {
+			if side != "" && side != "top" && side != "right" && side != "bottom" && side != "left" {
+				return DocResult{}, invalid("validation.diagram", map[string]any{"msg": "edge " + e.From + " → " + e.To + ": side " + side + " is not top, right, bottom or left"}, "diagram: edge %s → %s: unknown side %q", e.From, e.To, side)
+			}
+		}
 		if !known[e.From] || !known[e.To] {
 			return DocResult{}, invalid("validation.diagram", map[string]any{"msg": "edge " + e.From + " → " + e.To + " names an unknown node"}, "diagram: edge %s → %s names an unknown node", e.From, e.To)
 		}
@@ -714,7 +742,7 @@ func layoutDiagram(wb *Whiteboard, in DiagramInput) []WBElement {
 		}
 		e := WBElement{ID: "edge-" + ed.From + "-" + ed.To, Type: typ, Text: ed.Label, Stroke: "gray",
 			Points: [][2]float64{{a.x + a.w/2, a.y + a.h/2}, {b.x + b.w/2, b.y + b.h/2}},
-			Start:  &WBBinding{Element: ids[ed.From]}, End: &WBBinding{Element: ids[ed.To]}}
+			Start:  sideBinding(ids[ed.From], ed.FromSide), End: sideBinding(ids[ed.To], ed.ToSide)}
 		if ed.Dashed {
 			e.Dash = "dashed"
 		}
@@ -787,4 +815,12 @@ func (s *Service) WhiteboardForPicture(ctx context.Context, a Actor, ref, docRef
 		bp.Viewers = s.LiveViewers(doc.ID)
 	}
 	return bp, nil
+}
+
+// bindingPoint is the fixed point of a binding, nil when it points to the centre.
+func bindingPoint(b *WBBinding) *[2]float64 {
+	if b.FX == nil || b.FY == nil {
+		return nil
+	}
+	return &[2]float64{*b.FX, *b.FY}
 }

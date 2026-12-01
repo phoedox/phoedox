@@ -9,16 +9,21 @@ shows only the board: `https://<instance>/wb/<project>/<document id>`. Hand out 
 link when someone wants to work on the board alone (it needs sign-in, like the page).
 
 - **Read first:** `get_whiteboard` returns each element with `id`, `type`, `text`,
-  `box` [x, y, w, h] or `points`, bound ends `from`/`to`, frames with their content,
+  `box` [x, y, w, h] or `points`, bound ends `from`/`to` (with `fromAt`/`toAt` [fx, fy]
+  when an end is pinned to a fixed point of the box), frames with their content,
   embeds with title and status, prototypes (`prototypes` with variables and data;
   screens are frames with `screen`, components have `ui` and `actions`) and the open
   comments with the element they point to (comments left while playing point to a
   screen).
 - **Diagrams:** use `draw_diagram`. Send structure, not coordinates: `nodes` (`id`,
   `text`, `shape` rect|ellipse|diamond|sticky, `color`, `entity` slug, `group`),
-  `edges` (`from`, `to`, `label`, `dashed`, `line`), `groups` (`id`, `label` – drawn as
-  frames), `direction` right|down, `title`. Phoedox places it right of what is on the
-  board and binds the arrows. Without `document` it creates a new whiteboard.
+  `edges` (`from`, `to`, `label`, `dashed`, `line`, `fromSide`/`toSide`), `groups` (`id`,
+  `label` – drawn as frames), `direction` right|down, `title`. Phoedox places it right of
+  what is on the board and binds the arrows. Arrows point towards the centre of a box;
+  `fromSide`/`toSide` (top, right, bottom, left) pin an end to the middle of that side –
+  for a "no" branch leaving a diamond downwards, a loop back to an earlier step, or two
+  arrows between the same boxes kept apart. Without `document` it creates a new
+  whiteboard.
 - **Colours** (`color`, `stroke`, `fill`): palette names (gray, red, orange, yellow,
   green, blue, purple, pink) follow the light and dark theme – prefer them. A custom
   `#rrggbb` (as people pick it in the colour picker) stays the same in both themes;
@@ -35,7 +40,8 @@ link when someone wants to work on the board alone (it needs sign-in, like the p
   `{op: update, id, element: {changed fields}}` (null removes a field),
   `{op: delete, id}` (arrows bound to it are unbound). An arrow's ends bind with
   `start`/`end`: `{element}` (towards the centre) or `{element, fx, fy}` (a fixed point,
-  0–1 of the box); `points` are the waypoints, `round: true` draws smooth corners.
+  0–1 of the box: `fx: 1, fy: 0.5` is the middle of the right side, `fx: 0.5, fy: 1` of
+  the bottom); `points` are the waypoints, `round: true` draws smooth corners.
   Embeds take a `url` (video, pull request, issue, website); kind and preview are
   filled in. An app of the project goes on the board as `{type: embed, kind: app,
   doc: <app slug>, w, h}`; people start it there and it runs with their rights.
