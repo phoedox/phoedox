@@ -64,12 +64,15 @@ type WBElement struct {
 	Align    string  `json:"align,omitempty"` // left | center | right
 	// TextStyle of a text: title | heading | subheading | body | caption | label.
 	TextStyle string `json:"textStyle,omitempty"`
-	// Round: lines and arrows go round the corners through their waypoints;
-	// rectangles and diamonds get rounded corners (WBCornerRadius).
+	// Round: lines and arrows go round the corners through their waypoints.
 	// Start and End: the shapes the ends of lines and arrows are bound to.
-	Round bool       `json:"round,omitempty"`
-	Start *WBBinding `json:"start,omitempty"`
-	End   *WBBinding `json:"end,omitempty"`
+	Round bool `json:"round,omitempty"`
+	// Corners "round": rectangles and diamonds get rounded corners
+	// (WBCornerRadius); "" or "sharp" keeps them sharp. A field of its own,
+	// because older boards carry round on shapes, where it did nothing.
+	Corners string     `json:"corners,omitempty"`
+	Start   *WBBinding `json:"start,omitempty"`
+	End     *WBBinding `json:"end,omitempty"`
 	// Structure.
 	Frame  string   `json:"frame,omitempty"`
 	Groups []string `json:"groups,omitempty"`
@@ -225,6 +228,11 @@ func whiteboardContent(wb *Whiteboard) (store.JSON, string, error) {
 		case "", "dashed", "dotted":
 		default:
 			return nil, "", bad("dash")
+		}
+		switch e.Corners {
+		case "", "round", "sharp":
+		default:
+			return nil, "", bad("corners")
 		}
 		switch e.Align {
 		case "", "left", "center", "right":

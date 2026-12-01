@@ -132,7 +132,7 @@ func WhiteboardSVG(wb *core.Whiteboard, title, files string) string {
 		switch e.Type {
 		case "rect":
 			rx := 3.0
-			if e.Round {
+			if e.RoundCorners() {
 				rx = core.WBCornerRadius(e.W, e.H)
 			}
 			fmt.Fprintf(&out, `<rect x="%s" y="%s" width="%s" height="%s" rx="%s" style="stroke:%s;fill:%s"%s%s%s/>`, num(e.X), num(e.Y), num(e.W), num(e.H), num(rx), stroke(e.Stroke, "gray"), fill(e.Fill), sw, dash(e), op)
@@ -154,7 +154,7 @@ func WhiteboardSVG(wb *core.Whiteboard, title, files string) string {
 			fmt.Fprintf(&out, `<ellipse cx="%s" cy="%s" rx="%s" ry="%s" style="stroke:%s;fill:%s"%s%s%s/>`, num(cx), num(cy), num(e.W/2), num(e.H/2), stroke(e.Stroke, "gray"), fill(e.Fill), sw, dash(e), op)
 			text(&out, e.Text, cx, cy, e.W*0.7, size, "middle", "var(--fg)", false, "")
 		case "diamond":
-			if e.Round {
+			if e.RoundCorners() {
 				fmt.Fprintf(&out, `<path d="%s" style="stroke:%s;fill:%s" stroke-linejoin="round"%s%s%s/>`, core.WBRoundDiamondPath(e.X, e.Y, e.W, e.H), stroke(e.Stroke, "gray"), fill(e.Fill), sw, dash(e), op)
 				text(&out, e.Text, cx, cy, e.W*0.55, size, "middle", "var(--fg)", false, "")
 				break

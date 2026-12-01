@@ -89,17 +89,17 @@ func ParseMermaid(src string) (DiagramInput, error) {
 	var groups []string // open subgraphs
 	node := func(id, text, shape string) {
 		// (text) is a rectangle with rounded corners.
-		round := shape == "round"
-		if round {
-			shape = "rect"
+		corners := ""
+		if shape == "round" {
+			shape, corners = "rect", "round"
 		}
 		if i, ok := nodes[id]; ok {
 			if text != "" {
-				in.Nodes[i].Text, in.Nodes[i].Shape, in.Nodes[i].Round = text, shape, round
+				in.Nodes[i].Text, in.Nodes[i].Shape, in.Nodes[i].Corners = text, shape, corners
 			}
 			return
 		}
-		n := DiagramNode{ID: id, Text: text, Shape: shape, Round: round}
+		n := DiagramNode{ID: id, Text: text, Shape: shape, Corners: corners}
 		if n.Text == "" {
 			n.Text = id
 		}

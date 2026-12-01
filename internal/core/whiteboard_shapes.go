@@ -6,11 +6,14 @@ import (
 	"strings"
 )
 
-// Rounded corners of rectangles and diamonds (WBElement.Round). The web
+// Rounded corners of rectangles and diamonds (WBElement.Corners). The web
 // editor draws the same outlines (web/src/whiteboard.ts).
 
-// WBRoundable reports whether an element type takes rounded corners as a
-// shape; lines and arrows round through their waypoints instead.
+// RoundCorners reports whether the element is a shape drawn with rounded corners.
+func (e WBElement) RoundCorners() bool { return e.Corners == "round" && WBRoundable(e.Type) }
+
+// WBRoundable reports whether an element type takes rounded corners
+// (Corners); lines and arrows round through their waypoints (Round).
 func WBRoundable(typ string) bool { return typ == "rect" || typ == "diamond" }
 
 // WBCornerRadius is the radius of rounded corners: a quarter of the shorter

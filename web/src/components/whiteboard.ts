@@ -19,7 +19,7 @@ import { currentUser, navigate } from "../state";
 import {
   BOXY, asBlock, LINEAR, PALETTE, isCustomColor, swatchCols, type WBColor, TEXTUAL, alignTo, backKey, bbox, bindTarget, bindingAt, boxOf, codeLabel, embedKind, extent, frontKey, hitTest, inFrame, linePts,
   newId, normalizeBoard, playerURL, removeElement, screenTextLook, sorted, wrapText, type Binding, type Color, type ElementType, type Preview, type Pt, type WBComment, type WBElement, type Whiteboard,
-  alignEls, cloneEls, fromExcalidraw, ROUNDABLE, roundDiamondPath, roundRectPath, slides, templateEls, toExcalidraw, TEMPLATES, type Template, type Box, distributeEls, groupOf, inBox, shiftEl, snapBox, CLIP_PREFIX, type AlignHow,
+  alignEls, cloneEls, fromExcalidraw, ROUNDABLE, roundCorners, roundDiamondPath, roundRectPath, slides, templateEls, toExcalidraw, TEMPLATES, type Template, type Box, distributeEls, groupOf, inBox, shiftEl, snapBox, CLIP_PREFIX, type AlignHow,
 } from "../whiteboard";
 import { connectBoard, type Live, type Peer, type Status } from "../whiteboard-live";
 import type { Comp, Device, WBPrototype } from "../whiteboard";
@@ -764,7 +764,7 @@ export class PhxWhiteboard extends LitElement {
         break;
       }
       case "rect":
-        g.appendChild(this.themed(e.round ? rc.path(roundRectPath(x, y, w, h), this.opts(e)) : rc.rectangle(x, y, w, h, this.opts(e))));
+        g.appendChild(this.themed(roundCorners(e) ? rc.path(roundRectPath(x, y, w, h), this.opts(e)) : rc.rectangle(x, y, w, h, this.opts(e))));
         this.textBlock(g, e.text, x + w / 2, y + h / 2, w - 16, { size });
         break;
       case "ellipse":
@@ -773,7 +773,7 @@ export class PhxWhiteboard extends LitElement {
         break;
       case "diamond": {
         const cx = x + w / 2, cy = y + h / 2;
-        g.appendChild(this.themed(e.round ? rc.path(roundDiamondPath(x, y, w, h), this.opts(e)) : rc.polygon([[cx, y], [x + w, cy], [cx, y + h], [x, cy]], this.opts(e))));
+        g.appendChild(this.themed(roundCorners(e) ? rc.path(roundDiamondPath(x, y, w, h), this.opts(e)) : rc.polygon([[cx, y], [x + w, cy], [cx, y + h], [x, cy]], this.opts(e))));
         this.textBlock(g, e.text, cx, cy, w * 0.55, { size });
         break;
       }
@@ -1612,7 +1612,7 @@ export class PhxWhiteboard extends LitElement {
       return;
     }
     const e: WBElement = { ...base, x, y, w: 1, h: 1, text: this.tool === "frame" ? t("wb.frame") : "" };
-    if (ROUNDABLE.has(e.type) && this.roundShapes) e.round = true;
+    if (ROUNDABLE.has(e.type) && this.roundShapes) e.corners = "round";
     if (this.tool === "frame") delete e.stroke;
     this.add(e, this.tool === "frame");
     this.drag = { mode: "create", id: e.id, ox: x, oy: y };
@@ -2494,7 +2494,7 @@ export class PhxWhiteboard extends LitElement {
       ${lin ? html`<h4>${t("wb.kind")}</h4><div class="seg2"><button aria-pressed=${e.type === "arrow" ? "true" : "false"} @click=${() => set({ type: "arrow" })}>${t("wb.arrow")}</button><button aria-pressed=${e.type === "line" ? "true" : "false"} @click=${() => set({ type: "line" })}>${t("wb.line")}</button></div>
         <h4>${t("wb.corners")}</h4><div class="seg2"><button aria-pressed=${e.round ? "true" : "false"} @click=${() => { set({ round: true }); this.roundDefault = true; }}>${t("wb.round")}</button><button aria-pressed=${!e.round ? "true" : "false"} @click=${() => { set({ round: undefined }); this.roundDefault = false; }}>${t("wb.sharp")}</button></div>
         <div class="muted" style="font-size:11px">${t("wb.ends", { start: e.start ? (e.start.fx !== undefined ? t("wb.end_fixed") : t("wb.end_centre")) : t("wb.end_free"), end: e.end ? (e.end.fx !== undefined ? t("wb.end_fixed") : t("wb.end_centre")) : t("wb.end_free") })}</div>` : nothing}
-      ${roundable ? html`<h4>${t("wb.corners")}</h4><div class="seg2"><button aria-pressed=${e.round ? "true" : "false"} @click=${() => { set({ round: true }); this.setRoundShapes(true); }}>${t("wb.round")}</button><button aria-pressed=${!e.round ? "true" : "false"} @click=${() => { set({ round: undefined }); this.setRoundShapes(false); }}>${t("wb.sharp")}</button></div>` : nothing}
+      ${roundable ? html`<h4>${t("wb.corners")}</h4><div class="seg2"><button aria-pressed=${roundCorners(e) ? "true" : "false"} @click=${() => { set({ corners: "round" }); this.setRoundShapes(true); }}>${t("wb.round")}</button><button aria-pressed=${!roundCorners(e) ? "true" : "false"} @click=${() => { set({ corners: undefined }); this.setRoundShapes(false); }}>${t("wb.sharp")}</button></div>` : nothing}
       ${strokeable && e.type !== "text" && e.type !== "entity" ? html`<h4>${t("wb.width")}</h4><div class="seg2">${[1, 2, 4].map((w, i) => html`<button aria-pressed=${(e.width || 2) === w ? "true" : "false"} @click=${() => set({ width: w === 2 ? undefined : w })}>${[t("wb.thin"), t("wb.medium"), t("wb.bold")][i]}</button>`)}</div>
         <div class="seg2">${(["", "dashed", "dotted"] as const).map((d) => html`<button aria-pressed=${(e.dash ?? "") === d ? "true" : "false"} @click=${() => set({ dash: d || undefined })}>${t(`wb.dash_${d || "solid"}` as any)}</button>`)}</div>
         <h4>${t("wb.look")}</h4><div class="seg2"><button aria-pressed=${!e.smooth ? "true" : "false"} @click=${() => { set({ smooth: undefined }); this.pen.smooth = false; }}>${t("wb.hand_drawn")}</button><button aria-pressed=${e.smooth ? "true" : "false"} @click=${() => { set({ smooth: true }); this.pen.smooth = true; }}>${t("wb.clean")}</button></div>` : nothing}

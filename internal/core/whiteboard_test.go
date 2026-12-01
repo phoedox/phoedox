@@ -405,13 +405,17 @@ func TestChecklistBecomesSubtasks(t *testing.T) {
 }
 
 func TestDiagramRoundCorners(t *testing.T) {
-	in := DiagramInput{Nodes: []DiagramNode{{ID: "a", Text: "Start", Round: true}, {ID: "b", Text: "Ok?", Shape: "diamond", Round: true},
-		{ID: "c", Text: "Oval", Shape: "ellipse", Round: true}, {ID: "d", Text: "Plain"}, {ID: "n", Text: "NAS", Entity: "nas", Round: true}}}
+	in := DiagramInput{Nodes: []DiagramNode{{ID: "a", Text: "Start", Corners: "round"}, {ID: "b", Text: "Ok?", Shape: "diamond", Corners: "round"},
+		{ID: "c", Text: "Oval", Shape: "ellipse", Corners: "round"}, {ID: "d", Text: "Plain"}, {ID: "n", Text: "NAS", Entity: "nas", Corners: "round"}}}
 	got := map[string]bool{}
 	for _, e := range layoutDiagram(&Whiteboard{}, in) {
-		got[e.ID] = e.Round
+		got[e.ID] = e.RoundCorners()
 	}
 	if !got["n-a"] || !got["n-b"] || got["n-c"] || got["n-d"] || got["n-n"] {
-		t.Fatalf("round: %v", got)
+		t.Fatalf("corners: %v", got)
+	}
+	// Older boards carry round on shapes, where it did nothing: they stay sharp.
+	if (WBElement{Type: "rect", Round: true}).RoundCorners() || !(WBElement{Type: "diamond", Corners: "round"}).RoundCorners() {
+		t.Fatal("round on a shape must not round its corners")
 	}
 }

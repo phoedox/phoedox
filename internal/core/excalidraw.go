@@ -265,7 +265,9 @@ func convertExcalidraw(src []exEl) ([]WBElement, []ExNote) {
 			if x.Type == "rectangle" {
 				e.Type = "rect"
 			}
-			e.Round = x.Roundness != nil && WBRoundable(e.Type)
+			if x.Roundness != nil && WBRoundable(e.Type) {
+				e.Corners = "round"
+			}
 			if x.BackgroundColor != "" && x.BackgroundColor != "transparent" {
 				e.Fill = exColor(x.BackgroundColor, exFill)
 				if x.FillStyle == "hachure" || x.FillStyle == "cross-hatch" || x.FillStyle == "zigzag" {

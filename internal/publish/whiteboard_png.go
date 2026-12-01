@@ -364,7 +364,7 @@ func (p *wbPainter) draw(e core.WBElement) error {
 	case "ui":
 		p.component(e)
 	case "rect":
-		if e.Round {
+		if e.RoundCorners() {
 			if err := p.rough(e, "path", true, core.WBRoundRectPath(x, y, w, h)); err != nil {
 				return err
 			}
@@ -382,7 +382,7 @@ func (p *wbPainter) draw(e core.WBElement) error {
 		p.text(e.Text, x+w*0.15, y, w*0.7, h, size, fg, canvas.Center, false, false)
 	case "diamond":
 		cx, cy := x+w/2, y+h/2
-		if e.Round {
+		if e.RoundCorners() {
 			if err := p.rough(e, "path", true, core.WBRoundDiamondPath(x, y, w, h)); err != nil {
 				return err
 			}

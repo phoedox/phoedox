@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { flowRoute, isCustomColor, swatchCols, backKey, bindingAt, bindTarget, codeLabel, diffBoards, edgePoint, embedKind, frontKey, hitTest, inFrame, linePts, playerURL, removeElement, sorted, wrapText, type WBElement, inBox, groupOf, TEMPLATES, templateEls, slides, toExcalidraw, fromExcalidraw, roundDiamondPath, roundRectPath, alignEls, distributeEls, cloneEls, snapBox, normalizeBoard, type Whiteboard } from "./whiteboard";
+import { flowRoute, isCustomColor, swatchCols, backKey, bindingAt, bindTarget, codeLabel, diffBoards, edgePoint, embedKind, frontKey, hitTest, inFrame, linePts, playerURL, removeElement, sorted, wrapText, type WBElement, inBox, groupOf, TEMPLATES, templateEls, slides, toExcalidraw, fromExcalidraw, roundCorners, roundDiamondPath, roundRectPath, alignEls, distributeEls, cloneEls, snapBox, normalizeBoard, type Whiteboard } from "./whiteboard";
 
 const box: WBElement = { id: "a", type: "rect", x: 0, y: 0, w: 100, h: 50 };
 const oval: WBElement = { id: "b", type: "ellipse", x: 300, y: 0, w: 100, h: 50 };
@@ -159,14 +159,16 @@ describe("whiteboard templates and Excalidraw", () => {
     const d = roundDiamondPath(0, 0, 200, 100);
     for (const corner of ["Q100 0 ", "Q200 50 ", "Q100 100 ", "Q0 50 "]) expect(d).toContain(corner);
     const board = { elements: [
-      { id: "r", type: "rect", x: 0, y: 0, w: 100, h: 50, round: true, order: "a0" },
-      { id: "d", type: "diamond", x: 200, y: 0, w: 100, h: 50, order: "a1" },
+      { id: "r", type: "rect", x: 0, y: 0, w: 100, h: 50, corners: "round", order: "a0" },
+      { id: "d", type: "diamond", x: 200, y: 0, w: 100, h: 50, round: true, order: "a1" },
       { id: "l", type: "line", points: [[0, 100], [50, 150], [100, 100]], round: true, order: "a2" },
     ] as WBElement[] };
     const file = JSON.parse(toExcalidraw(board));
     expect(file.elements.map((x: any) => x.roundness?.type ?? null)).toEqual([3, null, 2]);
     const back = fromExcalidraw(JSON.stringify(file));
-    expect(back.map((e) => !!e.round)).toEqual([true, false, true]);
+    // round on a shape (older boards) does not round its corners.
+    expect(back.map((e) => !!(e.round || e.corners === "round"))).toEqual([true, false, true]);
+    expect(roundCorners({ id: "x", type: "rect", round: true } as WBElement)).toBe(false);
   });
 });
 

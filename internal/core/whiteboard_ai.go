@@ -55,16 +55,17 @@ type WBViewItem struct {
 	FromAt *[2]float64 `json:"fromAt,omitempty"`
 	ToAt   *[2]float64 `json:"toAt,omitempty"`
 	Frame  string      `json:"frame,omitempty"`
-	// Round: smooth corners of a line or arrow, rounded corners of a rect or diamond.
-	Round  bool   `json:"round,omitempty"`
-	Color  string `json:"color,omitempty"`
-	Fill   string `json:"fill,omitempty"`
-	Entity string `json:"entity,omitempty"`
-	Doc    string `json:"doc,omitempty"`
-	URL    string `json:"url,omitempty"`
-	Kind   string `json:"kind,omitempty"`
-	Title  string `json:"title,omitempty"`  // embeds
-	Status string `json:"status,omitempty"` // code embeds
+	// Round: a line or arrow with smooth corners; Corners "round": a rect or diamond with rounded corners.
+	Round   bool   `json:"round,omitempty"`
+	Corners string `json:"corners,omitempty"`
+	Color   string `json:"color,omitempty"`
+	Fill    string `json:"fill,omitempty"`
+	Entity  string `json:"entity,omitempty"`
+	Doc     string `json:"doc,omitempty"`
+	URL     string `json:"url,omitempty"`
+	Kind    string `json:"kind,omitempty"`
+	Title   string `json:"title,omitempty"`  // embeds
+	Status  string `json:"status,omitempty"` // code embeds
 	// Prototypes.
 	Screen  *WBScreen  `json:"screen,omitempty"`
 	UI      *WBUI      `json:"ui,omitempty"`
@@ -122,7 +123,7 @@ func (s *Service) WhiteboardView(ctx context.Context, a Actor, ref, docRef strin
 	els := slices.Clone(wb.Elements)
 	slices.SortStableFunc(els, func(x, y WBElement) int { return strings.Compare(x.Order, y.Order) })
 	for _, e := range els {
-		it := WBViewItem{ID: e.ID, Type: e.Type, Text: e.Text, Frame: e.Frame, Round: e.Round, Color: e.Stroke, Fill: e.Fill, Entity: e.Entity, Doc: e.Doc, URL: e.URL, Kind: e.Kind,
+		it := WBViewItem{ID: e.ID, Type: e.Type, Text: e.Text, Frame: e.Frame, Round: e.Round && (e.Type == "line" || e.Type == "arrow"), Corners: wbViewCorners(e), Color: e.Stroke, Fill: e.Fill, Entity: e.Entity, Doc: e.Doc, URL: e.URL, Kind: e.Kind,
 			Screen: e.Screen, UI: e.UI, Actions: e.Actions, Source: e.Source, Chart: e.Chart}
 		if len(e.Points) > 0 {
 			step := 1
@@ -374,11 +375,11 @@ type DiagramNode struct {
 	ID    string `json:"id"`
 	Text  string `json:"text"`
 	Shape string `json:"shape,omitempty"` // rect | ellipse | diamond | sticky
-	// Round: rounded corners (rect and diamond).
-	Round  bool   `json:"round,omitempty"`
-	Color  string `json:"color,omitempty"`
-	Entity string `json:"entity,omitempty"`
-	Group  string `json:"group,omitempty"`
+	// Corners "round": rounded corners (rect and diamond).
+	Corners string `json:"corners,omitempty"`
+	Color   string `json:"color,omitempty"`
+	Entity  string `json:"entity,omitempty"`
+	Group   string `json:"group,omitempty"`
 }
 
 // DiagramEdge is an arrow between two nodes.
@@ -728,9 +729,12 @@ func layoutDiagram(wb *Whiteboard, in DiagramInput) []WBElement {
 		if !WBColorOK(color) {
 			color = "blue"
 		}
-		e := WBElement{ID: "n-" + n.ID, Type: shape, X: b.x, Y: b.y, W: b.w, H: b.h, Text: n.Text, Stroke: color, Entity: n.Entity, Frame: frameOf[n.Group], Round: n.Round && WBRoundable(shape)}
+		e := WBElement{ID: "n-" + n.ID, Type: shape, X: b.x, Y: b.y, W: b.w, H: b.h, Text: n.Text, Stroke: color, Entity: n.Entity, Frame: frameOf[n.Group]}
+		if n.Corners == "round" && WBRoundable(shape) {
+			e.Corners = "round"
+		}
 		if n.Entity != "" && shape == "rect" {
-			e.Type, e.Round = "entity", false
+			e.Type, e.Corners = "entity", ""
 		}
 		if shape == "sticky" {
 			e.Fill, e.Stroke = color, ""
@@ -827,4 +831,12 @@ func bindingPoint(b *WBBinding) *[2]float64 {
 		return nil
 	}
 	return &[2]float64{*b.FX, *b.FY}
+}
+
+// wbViewCorners is "round" for shapes drawn with rounded corners.
+func wbViewCorners(e WBElement) string {
+	if e.RoundCorners() {
+		return "round"
+	}
+	return ""
 }

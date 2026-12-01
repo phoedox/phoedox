@@ -38,6 +38,8 @@ export interface WBElement {
   /** Texts on prototype screens: title, heading, subheading, body, caption, label. */
   textStyle?: TextStyle;
   round?: boolean; start?: Binding; end?: Binding;
+  /** Rectangles and diamonds: "round" corners (a field of its own: older boards carry round on shapes, where it did nothing). */
+  corners?: "round" | "sharp";
   frame?: string; groups?: string[]; locked?: boolean; seed?: number;
   entity?: string; doc?: string; file?: string;
   /** Embeds: video | code | link | web | app. Blocks: the block kind (chart, poll, …). */
@@ -103,8 +105,13 @@ export const BOXY = new Set<ElementType>(["rect", "ellipse", "diamond", "sticky"
 /** Elements that hold a text a double-click edits. */
 export const TEXTUAL = new Set<ElementType>(["rect", "ellipse", "diamond", "sticky", "text", "arrow", "line", "ui"]);
 
-/** Shapes whose corners can be rounded (`round`); lines and arrows round through their waypoints. */
+/** Shapes whose corners can be rounded (`corners: "round"`); lines and arrows round through their waypoints (`round`). */
 export const ROUNDABLE = new Set<ElementType>(["rect", "diamond"]);
+
+/** Whether a shape is drawn with rounded corners. */
+export function roundCorners(e: WBElement): boolean {
+  return e.corners === "round" && ROUNDABLE.has(e.type);
+}
 
 /** Radius of rounded corners: a quarter of the shorter side, at most 32 (like Excalidraw). */
 export function cornerRadius(w: number, h: number): number {
@@ -598,7 +605,7 @@ export function toExcalidraw(b: Whiteboard): string {
     id: e.id, type, x: box.x, y: box.y, width: box.w, height: box.h, angle: 0,
     strokeColor: isCustomColor(e.stroke) ? e.stroke : EX_STROKE[(e.stroke as Color) ?? "gray"] ?? EX_STROKE.gray, backgroundColor: isCustomColor(e.fill) ? e.fill : e.fill ? EX_FILL[e.fill as Color] ?? "transparent" : "transparent",
     fillStyle: "solid", strokeWidth: e.width || 2, strokeStyle: e.dash || "solid", roughness: e.smooth ? 0 : 1, opacity: Math.round((e.opacity ?? 1) * 100),
-    groupIds: e.groups ?? [], frameId: null, roundness: e.round ? { type: LINEAR.has(e.type) ? 2 : 3 } : null, seed: e.seed || 1, version: 1, versionNonce: 0, isDeleted: false,
+    groupIds: e.groups ?? [], frameId: null, roundness: LINEAR.has(e.type) ? (e.round ? { type: 2 } : null) : roundCorners(e) ? { type: 3 } : null, seed: e.seed || 1, version: 1, versionNonce: 0, isDeleted: false,
     boundElements: [] as { id: string; type: string }[], updated: 0, link: null, locked: !!e.locked,
   });
   const text = (id: string, s: string, box: Box, container: string | null, size: number): ExEl => ({
@@ -669,7 +676,7 @@ export function fromExcalidraw(json: string): WBElement[] {
     switch (x.type) {
       case "rectangle": case "ellipse": case "diamond": {
         const fill = x.backgroundColor && x.backgroundColor !== "transparent" ? nearest(x.backgroundColor, EX_FILL) : undefined;
-        out.push({ ...common, id: id(x.id), type: x.type === "rectangle" ? "rect" : x.type, ...box, fill, text: labels.get(x.id)?.text, round: x.type !== "ellipse" && x.roundness ? true : undefined } as WBElement);
+        out.push({ ...common, id: id(x.id), type: x.type === "rectangle" ? "rect" : x.type, ...box, fill, text: labels.get(x.id)?.text, corners: x.type !== "ellipse" && x.roundness ? "round" : undefined } as WBElement);
         break;
       }
       case "text":

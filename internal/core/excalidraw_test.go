@@ -63,8 +63,8 @@ func TestImportExcalidraw(t *testing.T) {
 		t.Fatalf("rect: %+v frame %+v", rect, frame)
 	}
 	// Rounded corners come along for rectangles; ellipses have none.
-	if !rect.Round || by["ellipse"].Round {
-		t.Fatalf("roundness: rect %v ellipse %v", rect.Round, by["ellipse"].Round)
+	if rect.Corners != "round" || by["ellipse"].Corners != "" {
+		t.Fatalf("roundness: rect %q ellipse %q", rect.Corners, by["ellipse"].Corners)
 	}
 	if by["ellipse"].Fill != "green" || by["text"].Align != "center" || by["text"].Text != "code" {
 		t.Fatalf("ellipse/text: %+v", wb.Elements)
