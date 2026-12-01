@@ -21,6 +21,7 @@ export class PhxPluginsAdmin extends LitElement {
     page: { state: true }, openId: { state: true }, groupsOpen: { state: true },
     confirming: { state: true }, logs: { state: true }, logsFor: { state: true }, removing: { state: true },
     request: { state: true }, requested: { state: true }, installedReq: { state: true }, ownProjects: { state: true },
+    iq: { state: true }, iFilter: { state: true }, iPage: { state: true }, iOpen: { state: true },
   };
   static styles = [base, tileStyles, css`
     .req { display: grid; gap: 10px; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); margin-bottom: 18px; }
@@ -89,6 +90,12 @@ export class PhxPluginsAdmin extends LitElement {
     .group h3 span { font: 12.5px var(--font-mono); color: var(--muted); font-weight: 400; }
     .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; font-size: 13.5px; }
     .more { justify-self: start; }
+    .srow .st { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .srow .st .chip { white-space: nowrap; }
+    .chip.att { color: var(--signal); }
+    .sexp .idline { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+    .sexp .idline code { font-size: 12px; color: var(--muted); }
+    .sexp .warn { margin: 0; }
     @media (max-width: 760px) {
       .srow, .slist.grp .srow { grid-template-columns: 30px minmax(0, 1fr) auto 20px; }
       .srow .cat, .srow .sum { display: none; }
@@ -124,6 +131,11 @@ export class PhxPluginsAdmin extends LitElement {
   requested?: CatalogEntry | null;
   installedReq = false;
   ownProjects: Project[] = [];
+  /** Installed plugins: search, status filter, page, expanded row. */
+  iq = "";
+  iFilter: "" | "on" | "off" | "updates" | "attention" = "";
+  iPage = 0;
+  iOpen = "";
 
   async connectedCallback() {
     super.connectedCallback();
@@ -354,35 +366,64 @@ export class PhxPluginsAdmin extends LitElement {
     </div>`;
   }
 
-  private card(p: PluginInfo) {
-    return html`<article class="plugin card">
-      <header>
-        ${pluginTile(p, 38)}
-        <div class="t"><h3>${p.name} <span class="muted" style="font-weight:400">${p.version}</span></h3>
-          <code class="muted" style="font-size:12px">${p.id}</code>
-          ${p.description ? html`<p class="muted" style="margin:4px 0 0;font-size:14px">${p.description}</p>` : ""}</div>
-        <div class="chips">
-          ${p.signed ? html`<span class="chip good" title=${p.signedBy}>${icon("BadgeCheck", 12)} ${t("plugins.signed")}</span>` : html`<span class="chip bad">${icon("TriangleAlert", 12)} ${t("plugins.unsigned")}</span>`}
-          <span class="chip">${t(p.source === "store" ? "plugins.from_store" : "plugins.from_upload")}</span>
-          <span class="chip ${p.enabled ? "good" : ""}">${t(p.enabled ? "plugins.on" : "plugins.off")}</span>
-        </div>
-      </header>
+  /** Whether an installed plugin needs a look: a problem, a recall, a missing license. */
+  private attention(p: PluginInfo): boolean {
+    return !!p.problem || !!p.recall || (p.license.required && !p.license.valid);
+  }
+
+  /** The state chips of an installed plugin's row: what needs a look first, then on/off. */
+  private states(p: PluginInfo) {
+    const out = [];
+    if (p.problem) out.push(html`<span class="chip bad">${icon("CircleAlert", 12)} ${t("plugins.state_problem")}</span>`);
+    else if (p.recall) out.push(html`<span class="chip ${p.recall === "critical" ? "bad" : "att"}">${icon("TriangleAlert", 12)} ${t("plugins.state_recall")}</span>`);
+    else if (p.license.required && !p.license.valid) out.push(html`<span class="chip bad">${icon("KeyRound", 12)} ${t("plugins.license_needed")}</span>`);
+    if (p.latest) out.push(html`<span class="chip att" title=${t("plugins.update", { version: p.latest })}>${icon("CircleArrowUp", 12)} ${p.latest}</span>`);
+    out.push(html`<span class="chip ${p.enabled ? "good" : ""}">${t(p.enabled ? "plugins.on" : "plugins.off")}</span>`);
+    return out;
+  }
+
+  private toggleInstalled(p: PluginInfo) {
+    this.iOpen = this.iOpen === p.id ? "" : p.id;
+    if (this.removing && this.removing !== this.iOpen) this.removing = "";
+  }
+
+  /** One installed plugin as a row of the list; the details open below it. */
+  private installedRow(p: PluginInfo) {
+    const open = this.iOpen === p.id;
+    return html`<div class="srow" role="button" tabindex="0" aria-expanded=${open ? "true" : "false"} @click=${() => this.toggleInstalled(p)}
+        @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.toggleInstalled(p); } }}>
+        ${pluginTile(p, 30)}
+        <span class="nm">${p.name} <small>${p.version}</small></span>
+        <span class="cat">${categoryLabel(p.category)}</span>
+        <span class="sum">${p.description ?? ""}</span>
+        <span class="st">${this.states(p)}</span>
+        <span class="chev">${icon("ChevronRight", 15)}</span>
+      </div>
+      ${open ? this.details(p) : ""}`;
+  }
+
+  private details(p: PluginInfo) {
+    return html`<div class="sexp">
+      <div class="idline"><code>${p.id}</code>
+        ${p.signed ? html`<span class="chip good" title=${p.signedBy}>${icon("BadgeCheck", 12)} ${t("plugins.signed")}</span>` : html`<span class="chip bad">${icon("TriangleAlert", 12)} ${t("plugins.unsigned")}</span>`}
+        <span class="chip">${t(p.source === "store" ? "plugins.from_store" : "plugins.from_upload")}</span>
+        <span class="muted" style="font-size:13px">${t("plugins.used_in", { count: p.projects })} · ${formatSize(p.size, locale())} · ${formatDate(p.updatedAt)}</span></div>
+      ${p.description ? html`<p>${p.description}</p>` : ""}
       ${p.recall ? html`<p class="warn ${p.recall === "warning" ? "soft" : ""}">${icon("TriangleAlert", 14)} <b>${t(p.recall === "critical" ? (p.criticalPath ? "plugins.recall_critical_path" : "plugins.recall_critical") : "plugins.recall_warning")}</b>
         ${p.recallNote ? html`<br>${p.recallNote}` : ""}</p>` : ""}
       ${p.problem ? html`<p class="warn">${icon("CircleAlert", 14)} ${t(p.problem === "incompatible" ? "plugins.problem_incompatible" : "plugins.problem_manifest", { needs: p.needs ?? "" })}</p>` : ""}
       ${p.latest ? html`<p class="warn soft">${t("plugins.update", { version: p.latest })}
         <button class="ghost" style="padding:3px 9px;margin-left:6px" ?disabled=${this.busy} @click=${() => this.install(p.id, p.latest!)}>${t("plugins.update_now")}</button></p>` : ""}
-      ${this.perms(p.permissions)}
-      <div class="chips">
+      <div><b style="font-size:13px">${t("plugins.perms_title")}</b>${this.perms(p.permissions)}</div>
+      ${p.kinds.length || p.tools.length || p.events.length || p.frontend || p.criticalPath ? html`<div class="chips">
         ${p.kinds.map((k) => html`<span class="chip">${icon("Shapes", 12)} ${k}</span>`)}
         ${p.tools.map((k) => html`<span class="chip">${icon("Bot", 12)} ${k}</span>`)}
         ${p.events.map((k) => html`<span class="chip">${icon("Clock", 12)} ${k}</span>`)}
         ${p.frontend ? html`<span class="chip" title=${t("plugins.frontend_hint")}>${icon("Monitor", 12)} ${t("plugins.frontend")}</span>` : ""}
         ${p.criticalPath ? html`<span class="chip">${icon("ShieldCheck", 12)} ${t("plugins.critical_path")}</span>` : ""}
-      </div>
+      </div>` : ""}
       ${this.license(p)}
       <div class="bar">
-        <span class="muted" style="font-size:13px;margin-right:auto">${t("plugins.used_in", { count: p.projects })} · ${formatSize(p.size, locale())} · ${formatDate(p.updatedAt)}</span>
         <button class="ghost" ?disabled=${this.busy} @click=${() => this.toggle(p)}>${icon("Power", 13)} ${t(p.enabled ? "plugins.disable" : "plugins.enable")}</button>
         <button class="ghost" aria-expanded=${this.logsFor === p.id} @click=${() => this.showLogs(p)}>${icon("ScrollText", 13)} ${t("plugins.logs")}</button>
         ${this.removing === p.id
@@ -393,7 +434,38 @@ export class PhxPluginsAdmin extends LitElement {
       </div>
       ${this.logsFor === p.id ? (this.logs.length ? html`<table>${this.logs.map((l) => html`<tr><td class="muted" style="white-space:nowrap">${formatDate(l.time)}</td>
         <td class="lv ${l.level}">${l.level}</td><td class="mono">${l.msg}</td></tr>`)}</table>` : html`<p class="muted" style="margin:0;font-size:13px">${t("plugins.no_logs")}</p>`) : ""}
-    </article>`;
+    </div>`;
+  }
+
+  /** Installed plugins: search and status filter, those needing a look first, then by name. */
+  private installedList(all: PluginInfo[]) {
+    if (!all.length) return html`<p class="muted">${t("plugins.none")}</p>`;
+    const q = this.iq.trim().toLowerCase();
+    const keep = (p: PluginInfo) => ({ "": true, on: p.enabled, off: !p.enabled, updates: !!p.latest, attention: this.attention(p) })[this.iFilter] &&
+      (!q || `${p.name} ${p.id} ${p.description ?? ""} ${categoryLabel(p.category)}`.toLowerCase().includes(q));
+    const rank = (p: PluginInfo) => (this.attention(p) ? 0 : p.latest ? 1 : 2);
+    const list = all.filter(keep).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, locale()));
+    const n = (f: typeof this.iFilter) => all.filter((p) => ({ "": true, on: p.enabled, off: !p.enabled, updates: !!p.latest, attention: this.attention(p) })[f]).length;
+    const set = (patch: Partial<this>) => { Object.assign(this, patch, { iPage: 0 }); };
+    const tools = html`<div class="tools">
+      <input class="search" type="search" .value=${this.iq} placeholder=${t("plugins.search_installed")} aria-label=${t("plugins.search_installed")} @input=${(e: Event) => set({ iq: (e.target as HTMLInputElement).value } as Partial<this>)}>
+      <select aria-label=${t("plugins.state_filter")} @change=${(e: Event) => set({ iFilter: (e.target as HTMLSelectElement).value as "" } as Partial<this>)}>
+        ${(["", "on", "off", "updates", "attention"] as const).map((f) => html`<option value=${f} ?selected=${this.iFilter === f}>${t(`plugins.filter_${f || "all"}` as never, { n: n(f) })}</option>`)}
+      </select>
+      <span class="count">${t("plugins.shown", { n: list.length, total: all.length })}</span>
+    </div>`;
+    if (!list.length) return html`${tools}<p class="muted">${t("plugins.installed_no_match")}</p>`;
+    const pages = Math.max(1, Math.ceil(list.length / PhxPluginsAdmin.PAGE));
+    const page = Math.min(this.iPage, pages - 1);
+    const from = page * PhxPluginsAdmin.PAGE;
+    const rows = list.slice(from, from + PhxPluginsAdmin.PAGE);
+    return html`${tools}<div class="slist">${rows.map((p) => this.installedRow(p))}</div>
+      ${pages > 1 ? html`<nav class="pager" aria-label=${t("plugins.pages")}>
+        <span class="muted">${t("plugins.range", { from: from + 1, to: from + rows.length, total: list.length })}</span>
+        <button class="ghost" ?disabled=${page === 0} @click=${() => (this.iPage = page - 1)} aria-label=${t("plugins.prev")}>${icon("ChevronLeft", 14)}</button>
+        <span>${page + 1} / ${pages}</span>
+        <button class="ghost" ?disabled=${page >= pages - 1} @click=${() => (this.iPage = page + 1)} aria-label=${t("plugins.next")}>${icon("ChevronRight", 14)}</button>
+      </nav>` : ""}`;
   }
 
   /** The catalog, filtered by collection, search, category and "hide installed", then sorted. */
@@ -521,7 +593,8 @@ export class PhxPluginsAdmin extends LitElement {
       ${l ? html`
         ${!l.enabled ? html`<p class="warn">${t("plugins.server_off")}</p>` : ""}
         <p class="muted">${t("plugins.intro")}</p>
-        ${l.plugins.length ? l.plugins.map((p) => this.card(p)) : html`<p class="muted">${t("plugins.none")}</p>`}
+        <h2>${icon("Puzzle", 16)} ${t("plugins.installed_title", { n: l.plugins.length })}</h2>
+        ${this.installedList(l.plugins)}
         ${l.store ? html`<h2>${icon("Store", 16)} ${t("plugins.store")}</h2>
           ${this.catalog && this.collections.length ? html`<div class="row" role="group" aria-label=${t("plugins.collections")} style="margin-bottom:10px">
             <button class="ghost" aria-pressed=${this.collection ? "false" : "true"} @click=${() => { this.collection = ""; this.page = 0; }}>${t("plugins.all")}</button>
