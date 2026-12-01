@@ -826,6 +826,8 @@ export class PhxProject extends Watched(LitElement) {
         if (this.isConnected && currentProject.get()?.slug === this.slug) projectFolders.set(paths);
       });
     }
+    // Sub-folders come before the pages of a folder (as in a file explorer),
+    // so a sub-folder never looks like it belongs to the page above it.
     const group = (n: Node, depth: number): unknown => {
       const open = !this.collapsed.has(n.path);
       const id = `cat-${n.path.replace(/[^a-z0-9]+/gi, "-")}`;
@@ -835,7 +837,7 @@ export class PhxProject extends Watched(LitElement) {
             @contextmenu=${(e: MouseEvent) => this.openCtx(e, { folder: n.path })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { folder: n.path })}>${icon("ChevronDown", 12)}<span>${n.name}</span></button>
           ${canEdit ? html`<button class="add" title=${t("create.here", { category: n.name })} aria-label=${t("create.here", { category: n.name })} @click=${() => this.create(n.path)}>${icon("Plus", 13)}</button>` : ""}
         </div>
-        ${open ? html`<div id=${id} class="grp">${n.docs.map((d) => this.docLink(d, here))}${n.children.map((c) => group(c, depth + 1))}
+        ${open ? html`<div id=${id} class="grp">${n.children.map((c) => group(c, depth + 1))}${n.docs.map((d) => this.docLink(d, here))}
           ${!n.docs.length && !n.children.length ? html`<span class="empty-folder">${t("folder.empty")}</span>` : ""}</div>` : ""}
       </div>`;
     };
