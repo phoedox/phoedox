@@ -2076,7 +2076,7 @@ export const en: Record<keyof typeof de, string> = {
   "adr.marked_partly": "{ref} marked as partially superseded",
   "nav.sidebar_hide": "Collapse sidebar",
   "nav.sidebar_show": "Show sidebar",
-  "nav.sidebar_resize": "Sidebar width (arrow keys change it, Home resets, Enter collapses)",
+  "nav.sidebar_resize": "Sidebar width (drag; dragging far to the left hides it; arrow keys change it, Home resets, Enter collapses)",
   "shortcut.sidebar": "Show or hide the sidebar",
   "kg.entries": "Entries",
   "kg.map": "Graph",

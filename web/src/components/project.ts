@@ -88,6 +88,8 @@ export class PhxProject extends Watched(LitElement) {
     .resize { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
     .resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background-color var(--dur-fast) ease; }
     .resize:focus-visible { outline: none; }
+    /* While a drag would hide the sidebar on release. */
+    aside.closing > :not(.resize) { opacity: .35; transition: opacity var(--dur-fast) ease; }
     .resize:focus-visible::after, .resize.dragging::after { background: var(--accent); }
     @media (hover: hover) and (pointer: fine) { .resize:hover::after { background: var(--line); } }
     .collapse { all: unset; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--muted); font-size: 14px; cursor: pointer; }
@@ -371,15 +373,30 @@ export class PhxProject extends Watched(LitElement) {
   private startResize = (e: PointerEvent) => {
     if (e.button !== 0) return;
     const handle = e.currentTarget as HTMLElement;
-    const left = (handle.parentElement as HTMLElement).getBoundingClientRect().left;
+    const aside = handle.parentElement as HTMLElement;
+    const left = aside.getBoundingClientRect().left;
+    const startWidth = this.sideWidth;
+    let collapse = false;
     handle.setPointerCapture(e.pointerId);
     handle.classList.add("dragging");
     document.documentElement.style.cursor = "col-resize";
-    const move = (ev: PointerEvent) => this.setSideWidth(ev.clientX - left, false);
+    const move = (ev: PointerEvent) => {
+      // Dragged well past the smallest width on purpose: letting go hides the sidebar.
+      collapse = ev.clientX - left < SIDE_MIN - SIDE_COLLAPSE;
+      aside.classList.toggle("closing", collapse);
+      this.setSideWidth(ev.clientX - left, false);
+    };
     const end = () => {
       handle.removeEventListener("pointermove", move);
       handle.classList.remove("dragging");
+      aside.classList.remove("closing");
       document.documentElement.style.cursor = "";
+      if (collapse) {
+        // Opening it again brings back the width it had.
+        this.setSideWidth(startWidth);
+        this.setSideHidden(true);
+        return;
+      }
       writeSide("phx.sidebar.width", this.sideWidth);
     };
     handle.addEventListener("pointermove", move);
@@ -934,6 +951,8 @@ customElements.define("phx-project", PhxProject);
 
 const SIDE_MIN = 200;
 const SIDE_MAX = 520;
+/** How far past the smallest width a drag must go to hide the sidebar. */
+const SIDE_COLLAPSE = 90;
 
 function readSide(key: string, fallback: number): number {
   try {

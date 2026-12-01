@@ -2074,7 +2074,7 @@ export const de = {
   "adr.marked_partly": "{ref} als teilweise ersetzt markiert",
   "nav.sidebar_hide": "Seitenleiste einklappen",
   "nav.sidebar_show": "Seitenleiste einblenden",
-  "nav.sidebar_resize": "Breite der Seitenleiste (Pfeiltasten ändern, Pos1 setzt zurück, Enter klappt ein)",
+  "nav.sidebar_resize": "Breite der Seitenleiste (ziehen; weit nach links gezogen blendet sie aus; Pfeiltasten ändern, Pos1 setzt zurück, Enter klappt ein)",
   "shortcut.sidebar": "Seitenleiste ein- und ausblenden",
   "kg.entries": "Einträge",
   "kg.map": "Graph",
