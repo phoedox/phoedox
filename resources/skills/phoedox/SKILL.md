@@ -29,7 +29,7 @@ examples:
 | Boards and tasks: cards, subtasks, linked pages, time, code links | `references/tasks.md` |
 | Feedback portals: triage topics, merge duplicates, tickets, submit a report | `references/feedback.md` |
 | Floor plans (with a complete example) | `references/floorplans.md` |
-| Whiteboards: diagrams, single changes, comments | `references/whiteboards.md` |
+| Whiteboards: diagrams, single changes, arrow anchor points, comments | `references/whiteboards.md` |
 | Apps: build, fix errors, data bridge levels, storage, collections, files, devices, assets, screenshots, watching comments | `references/apps.md` |
 | Languages: translations, stale translations, folder names | `references/languages.md` |
 | Monitoring, APIs, maintenance, real devices, plugins, documentation health | `references/operations.md` |

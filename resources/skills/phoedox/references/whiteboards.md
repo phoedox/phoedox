@@ -24,6 +24,19 @@ link when someone wants to work on the board alone (it needs sign-in, like the p
   for a "no" branch leaving a diamond downwards, a loop back to an earlier step, or two
   arrows between the same boxes kept apart. Without `document` it creates a new
   whiteboard.
+- **Arrow anchor points:** an arrow end either points towards the centre of its box
+  (default) or sits on a fixed point of it. In `draw_diagram` set `fromSide`/`toSide`
+  (`top`, `right`, `bottom`, `left` – the middle of that side). With `edit_whiteboard`
+  bind any point: `start`/`end` `{element, fx, fy}`, 0–1 of the box (`fx: 0, fy: 0.5`
+  left middle, `fx: 1, fy: 0.25` upper part of the right side). `get_whiteboard` shows
+  pinned ends as `fromAt`/`toAt` [fx, fy]; ends without them point to the centre.
+  Example – a decision whose "no" leaves downwards and loops back to the start:
+
+  ```json
+  {"edges": [{"from": "check", "to": "ok", "label": "yes"},
+             {"from": "check", "to": "start", "label": "no",
+              "fromSide": "bottom", "toSide": "bottom"}]}
+  ```
 - **Colours** (`color`, `stroke`, `fill`): palette names (gray, red, orange, yellow,
   green, blue, purple, pink) follow the light and dark theme – prefer them. A custom
   `#rrggbb` (as people pick it in the colour picker) stays the same in both themes;
