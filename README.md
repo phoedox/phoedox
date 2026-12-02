@@ -193,6 +193,13 @@ and sharing, the project environment, or actions on machines (terminal, agent ac
 client as before. A tool that passes on what an AI asked for (for AIs without MCP) sends `X-Phoedox-AI: 1`; that request
 then follows the rules for AI clients (AI switches, AI mode per project, suggestion mode).
 
+To keep `AGENTS.md` or a prompt in step with the binding instructions, subscribe a project webhook to
+`instructions.changed` (or watch the live stream for `instructions.change`). It fires when what
+`/api/v1/projects/<p>/instructions` returns really changed: a binding page published, restored or deleted, the binding
+flag set or removed, an organization-wide page in another project of the organization, or the organization's own text.
+Both `/instructions` and `/instructions/agents.md` answer with an `ETag`; send `If-None-Match` to get `304` when nothing
+changed.
+
 ## Coding agent runner
 
 A process people modelled in Phoedox can be handed to Git (ADR-0094). In a project's

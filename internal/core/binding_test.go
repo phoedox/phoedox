@@ -67,3 +67,78 @@ func TestBindingInstructions(t *testing.T) {
 		t.Fatalf("after unbinding: %+v", in.Pages)
 	}
 }
+
+// instructions.changed fires for every project whose instructions really
+// change: binding pages of the project, organization-wide pages from other
+// projects, the binding flag and the organization's text; other edits and
+// review dates do not count.
+func TestInstructionsChanged(t *testing.T) {
+	ctx := context.Background()
+	s, owner, _, _ := setup(t)
+	admin := Actor{User: store.User{ID: "sys", Name: "Sys", IsAdmin: true}, Via: "web"}
+	o, err := s.CreateOrg(ctx, admin, OrgInput{Name: "Firma", AdminEmail: "owner@x.de"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handbook, _ := s.CreateProject(ctx, owner, ProjectInput{Name: "Handbuch", Org: &o.Slug})
+	app, _ := s.CreateProject(ctx, owner, ProjectInput{Name: "Bestell-App", Org: &o.Slug})
+	changes := func(p store.Project) int {
+		t.Helper()
+		ev, err := s.DB.Events(ctx, store.EventFilter{ProjectID: p.ID, Kind: "instructions.change"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(ev)
+	}
+	rules, _ := s.CreateDocument(ctx, owner, handbook.Slug, DocumentInput{Type: store.DocMarkdown, Title: "Coding rules", Markdown: "Use Go."})
+	notes, _ := s.CreateDocument(ctx, owner, app.Slug, DocumentInput{Type: store.DocMarkdown, Title: "Notes", Markdown: "x"})
+	if changes(app) != 0 || changes(handbook) != 0 {
+		t.Fatal("no binding pages yet")
+	}
+	org := BindingOrg
+	if _, err := s.SetPageRules(ctx, owner, handbook.Slug, rules.Document.Slug, PageRulesInput{Binding: &org}); err != nil {
+		t.Fatal(err)
+	}
+	if changes(app) != 1 || changes(handbook) != 1 {
+		t.Fatalf("binding an organization page: app %d, handbook %d", changes(app), changes(handbook))
+	}
+	before, _ := s.ProjectInstructions(ctx, owner, app.Slug)
+	text := "Use Go 1.27."
+	if _, err := s.UpdateDocument(ctx, owner, handbook.Slug, rules.Document.Slug, DocumentPatch{Markdown: &text}); err != nil {
+		t.Fatal(err)
+	}
+	if changes(app) != 2 {
+		t.Fatalf("changing the organization page: %d", changes(app))
+	}
+	after, _ := s.ProjectInstructions(ctx, owner, app.Slug)
+	if before.Hash == after.Hash || after.Hash == "" {
+		t.Fatalf("hash: %q → %q", before.Hash, after.Hash)
+	}
+	// unrelated page and review date: nothing
+	other := "y"
+	if _, err := s.UpdateDocument(ctx, owner, app.Slug, notes.Document.Slug, DocumentPatch{Markdown: &other}); err != nil {
+		t.Fatal(err)
+	}
+	days := 30
+	if _, err := s.SetPageRules(ctx, owner, handbook.Slug, rules.Document.Slug, PageRulesInput{ReviewDays: &days}); err != nil {
+		t.Fatal(err)
+	}
+	if changes(app) != 2 {
+		t.Fatalf("unrelated edits: %d", changes(app))
+	}
+	// the organization's own text
+	if _, err := s.SetOrgAIInstructions(ctx, owner, o.Slug, "Be kind."); err != nil {
+		t.Fatal(err)
+	}
+	if changes(app) != 3 || changes(handbook) != 3 {
+		t.Fatalf("organization text: app %d, handbook %d", changes(app), changes(handbook))
+	}
+	// unbinding
+	off := ""
+	if _, err := s.SetPageRules(ctx, owner, handbook.Slug, rules.Document.Slug, PageRulesInput{Binding: &off}); err != nil {
+		t.Fatal(err)
+	}
+	if changes(app) != 4 {
+		t.Fatalf("unbinding: %d", changes(app))
+	}
+}

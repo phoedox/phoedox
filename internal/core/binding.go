@@ -35,6 +35,8 @@ type BindingPage struct {
 
 // Instructions are the binding instructions of a project.
 type Instructions struct {
+	// Hash is a fingerprint of the full instructions (ETag, instructions.changed).
+	Hash  string        `json:"hash"`
 	Pages []BindingPage `json:"pages"`
 	// Markdown is all pages in one text (organization first).
 	Markdown string `json:"markdown"`
@@ -72,6 +74,7 @@ func (s *Service) bindingInstructions(ctx context.Context, p store.Project) (Ins
 		fmt.Fprintf(&b, "## %s\n\n_(%s/%s, version %d, %s)_\n\n%s\n\n", bp.Title, bp.Project, bp.Slug, bp.Version, bp.Scope, strings.TrimSpace(c.Markdown))
 	}
 	out.Markdown = b.String()
+	out.Hash = instructionsHash(out.Markdown)
 	if len(out.Markdown) > maxInstructions {
 		out.Markdown = out.Markdown[:maxInstructions] + "\n\n… (shortened – read the pages themselves)"
 	}

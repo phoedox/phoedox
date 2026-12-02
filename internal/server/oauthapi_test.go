@@ -131,6 +131,22 @@ func TestOAuthOnREST(t *testing.T) {
 	if code := call(apiTok, "GET", "/api/v1/projects/work/documents"); code != 200 {
 		t.Fatalf("documents with API token: %d", code)
 	}
+	// binding instructions answer with an ETag; the same version gives 304
+	for _, path := range []string{"/api/v1/projects/work/instructions", "/api/v1/projects/work/instructions/agents.md"} {
+		req, _ := http.NewRequest("GET", srv.URL+path, nil)
+		req.Header.Set("Authorization", "Bearer "+apiTok)
+		res, _ := http.DefaultClient.Do(req)
+		res.Body.Close()
+		etag := res.Header.Get("ETag")
+		if res.StatusCode != 200 || etag == "" {
+			t.Fatalf("%s: %d %q", path, res.StatusCode, etag)
+		}
+		req.Header.Set("If-None-Match", etag)
+		if res, _ = http.DefaultClient.Do(req); res.StatusCode != 304 {
+			t.Fatalf("%s with If-None-Match: %d", path, res.StatusCode)
+		}
+		res.Body.Close()
+	}
 	for _, c := range []struct{ method, path string }{{"POST", "/api/v1/tokens"}, {"PATCH", "/api/v1/me"}, {"POST", "/api/v1/projects/work/members"}, {"DELETE", "/api/v1/projects/work"}} {
 		if code := call(apiTok, c.method, c.path); code != 403 {
 			t.Fatalf("%s %s with OAuth token: %d", c.method, c.path, code)

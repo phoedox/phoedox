@@ -38,7 +38,7 @@ type Changes struct {
 	TimedOut bool         `json:"timedOut,omitempty"`
 }
 
-var watchKinds = []string{"document.", "comment.", "whiteboard.comment", "decision.", "task.", "file.upload", "app."}
+var watchKinds = []string{"document.", "comment.", "whiteboard.comment", "decision.", "task.", "file.upload", "app.", "instructions.change"}
 
 // WaitForChanges returns what people (not the caller's own AI session)
 // changed or commented in a project after cursor – in the given documents
@@ -117,8 +117,8 @@ func (s *Service) changesAfter(ctx context.Context, a Actor, p store.Project, id
 		if v, ok := payload["app"].(string); ok && v != "" {
 			docID = v
 		}
-		if len(ids) > 0 && !ids[docID] {
-			continue
+		if len(ids) > 0 && !ids[docID] && e.Kind != "instructions.change" {
+			continue // binding instructions concern every page
 		}
 		it := ChangeItem{Cursor: e.ID, Kind: e.Kind, At: e.CreatedAt.UTC().Format(time.RFC3339)}
 		doc, ok := docs[docID]

@@ -41,6 +41,7 @@ var webhookEvents = map[string]string{
 	"suggestion.create": "suggestion.created", "suggestion.accept": "suggestion.accepted", "suggestion.reject": "suggestion.rejected",
 	"check.fail": "check.failed", "check.recover": "check.recovered",
 	"comment.create": "comment.created", "comment.resolve": "comment.resolved", "comment.delete": "comment.deleted",
+	"instructions.change": "instructions.changed",
 }
 
 // WebhookEventTypes lists the event types a webhook can subscribe to.

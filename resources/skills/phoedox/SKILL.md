@@ -79,8 +79,10 @@ plugin such a document stays readable but cannot be changed.
    If it contains `bindingInstructions`, they are **binding**: pages people marked
    for this project or its whole organization. Follow them in everything you write
    (pages, entries, prototypes, code); when they are long, `get_instructions` has the
-   full text, and `format: "agents"` returns them as AGENTS.md for a repository. If a
-   request conflicts with them, say so instead of doing it.
+   full text with a `hash`, and `format: "agents"` returns them as AGENTS.md for a
+   repository. In long sessions, `wait_for_changes` reports `instructions.change` when
+   they changed: read them again. If a request conflicts with them, say so instead of
+   doing it.
 3. Find before you create: `search` (pages and entries, one or all projects, ranked
    by words, with text snippets). Never create a second page or entry for something
    that exists. `find_in_documents` finds every exact occurrence of a text instead.

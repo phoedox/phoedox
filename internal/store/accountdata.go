@@ -213,6 +213,24 @@ func (d *DB) OrgProjectCount(ctx context.Context, orgID string) (int, error) {
 	return n, err
 }
 
+// OrgProjectIDs lists the projects of an organization that are not in the trash.
+func (d *DB) OrgProjectIDs(ctx context.Context, orgID string) ([]string, error) {
+	rows, err := d.Query(ctx, `SELECT id FROM projects WHERE org_id = ? AND deleted_at IS NULL`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
 // PurgeProject deletes a project with everything in it and returns the file
 // contents it used, so the caller can free those no one else uses.
 func (d *DB) PurgeProject(ctx context.Context, id string) ([]string, error) {

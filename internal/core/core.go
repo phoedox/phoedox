@@ -401,4 +401,5 @@ func (s *Service) event(ctx context.Context, a Actor, kind, subject string, payl
 	s.projectChanged(a, project, kind, subject)
 	s.emitWebhooks(ctx, a, kind, subject, payload)
 	s.emitPluginEvents(ctx, a, kind, subject, payload)
+	s.checkInstructions(ctx, a, kind, subject, project)
 }

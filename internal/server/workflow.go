@@ -1,7 +1,10 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/phoedox/phoedox/internal/auth"
@@ -241,8 +244,25 @@ func (a *api) qr(w http.ResponseWriter, r *http.Request) {
 	respond(w, qrOut{SVG: svg}, err)
 }
 
+// notModified sets the ETag and answers 304 when the client has this version.
+func notModified(w http.ResponseWriter, r *http.Request, etag string) bool {
+	etag = `"` + etag + `"`
+	w.Header().Set("ETag", etag)
+	w.Header().Set("Cache-Control", "private, no-cache")
+	for _, t := range strings.Split(r.Header.Get("If-None-Match"), ",") {
+		if t = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(t), "W/")); t == etag || t == "*" {
+			w.WriteHeader(http.StatusNotModified)
+			return true
+		}
+	}
+	return false
+}
+
 func (a *api) instructions(w http.ResponseWriter, r *http.Request) {
 	v, err := a.core.ProjectInstructions(r.Context(), actorOf(r), chi.URLParam(r, "p"))
+	if err == nil && notModified(w, r, v.Hash) {
+		return
+	}
 	respond(w, v, err)
 }
 
@@ -250,6 +270,10 @@ func (a *api) agentsFile(w http.ResponseWriter, r *http.Request) {
 	md, err := a.core.AgentsFile(r.Context(), actorOf(r), chi.URLParam(r, "p"))
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	sum := sha256.Sum256([]byte(md))
+	if notModified(w, r, hex.EncodeToString(sum[:16])) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
