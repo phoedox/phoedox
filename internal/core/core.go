@@ -160,6 +160,8 @@ type Service struct {
 	BackupDays int
 	// TrashDays: how long deleted pages and projects stay restorable (0 = forever).
 	TrashDays int
+	// RunTranscriptDays: how long transcripts of finished runs stay (0 = forever, ADR-0104).
+	RunTranscriptDays int
 	// PaidFeatures maps paid features to the date they become paid
 	// (PHOEDOX_PAID_FEATURES, ADR-0061); empty = everything free.
 	PaidFeatures map[string]time.Time
@@ -199,6 +201,7 @@ type Service struct {
 	vapidMu   sync.Mutex
 	boards    boardFeed
 	projects  feed[ProjectChange]
+	runFeed   feed[RunStreamItem]
 	// projectLog lets clients poll for project changes when the stream cannot reach them.
 	projectLog projectLog
 	appFeed    feed[AppChange]

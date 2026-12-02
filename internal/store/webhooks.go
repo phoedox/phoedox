@@ -173,7 +173,8 @@ func (d *DB) ProjectOfObject(ctx context.Context, id string) (Project, error) {
 		UNION ALL SELECT project_id FROM suggestions WHERE id = ?
 		UNION ALL SELECT f.project_id FROM edges e JOIN entities f ON f.id = e.from_id WHERE e.id = ?
 		UNION ALL SELECT id FROM projects WHERE id = ?
-		LIMIT 1`, id, id, id, id, id, id).Scan(&pid)
+		UNION ALL SELECT project_id FROM runs WHERE id = ?
+		LIMIT 1`, id, id, id, id, id, id, id).Scan(&pid)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Project{}, ErrNotFound
 	}

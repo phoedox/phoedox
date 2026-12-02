@@ -150,6 +150,7 @@ func Open(ctx context.Context) (*App, error) {
 	}
 	svc.BackupDays = (cfg.BackupKeep*cfg.BackupHours + 23) / 24
 	svc.TrashDays = cfg.TrashDays
+	svc.RunTranscriptDays = cfg.RunTranscriptDays
 	svc.SignupDefault = cfg.Signup == "open"
 	svc.PaidFeatures = cfg.PaidFeatures
 	svc.Bot = svc.NewBotCheck()

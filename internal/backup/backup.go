@@ -38,7 +38,7 @@ var Tables = []string{
 	"doc_updates", "project_env", "instance_settings", "project_kinds",
 	"files", "file_versions", "jobs", "share_links", "webhooks", "webhook_deliveries",
 	"plugins", "project_plugins", "plugin_kv", "drafts", "document_translations", "tasks", "images", "publications", "agent_enrollments", "agents", "signing_keys", "agent_jobs", "publication_releases", "checks", "comments", "notifications", "notification_settings", "push_subscriptions", "project_git", "org_domains", "incidents", "incident_updates", "recent_views", "user_prefs", "secret_links", "page_rules", "read_confirmations", "maintenance_plans", "entity_meta", "kind_rules", "saved_queries", "doc_skills", "device_settings", "control_grants", "entity_readings", "automation_rules", "rule_runs", "entitlements", "code_repos", "task_code_links", "task_documents", "ai_providers", "ai_chats", "ai_chat_messages", "ai_chat_proposals", "ai_usage", "discovered_devices", "task_time", "org_ai_prices", "budget_warnings", "ai_budget_requests", "feedback_portals", "feedback_moderators", "feedback_topics", "feedback_reports", "feedback_attachments", "feedback_topic_links", "themes", "app_grants", "app_storage", "app_records", "app_device_grants", "block_states", "project_snapshots", "store_requests", "provider_links", "theme_assets", "app_shares", "feedback_topic_entities", "feedback_replies", "purchases", "payment_events", "dpa_versions", "dpa_acceptances", "ai_credit_lots", "feedback_votes", "feedback_subscriptions", "feedback_comments", "feedback_trackers", "feedback_forwards", "feedback_storage_lots",
-	"calendars", "calendar_pushed", "calendar_feeds", "folder_grants", "handoff_settings", "handoffs", "runners", "runs",
+	"calendars", "calendar_pushed", "calendar_feeds", "folder_grants", "handoff_settings", "handoffs", "runners", "runs", "run_events",
 }
 
 // Skipped are tables that are not backed up.
@@ -399,8 +399,12 @@ func Restore(ctx context.Context, db *store.DB, blobs blob.Store, tmpDir, path s
 			}
 		}
 		if db.Dialect == store.Postgres {
-			_, err := tx.Exec(ctx, `SELECT setval(pg_get_serial_sequence('events', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM events), 0), 1))`)
-			return err
+			// Tables with serial ids continue after the restored rows.
+			for _, t := range []string{"events", "run_events"} {
+				if _, err := tx.Exec(ctx, `SELECT setval(pg_get_serial_sequence('`+t+`', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM `+t+`), 0), 1))`); err != nil {
+					return err
+				}
+			}
 		}
 		return nil
 	})

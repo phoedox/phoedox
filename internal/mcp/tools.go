@@ -704,6 +704,25 @@ type suggestionsIn struct {
 type empty struct{}
 
 // projectOverview is what get_project returns.
+type reportRunIn struct {
+	Project string `json:"project" jsonschema:"project slug"`
+	Run     string `json:"run,omitempty" jsonschema:"id of a run you started; empty starts a new one"`
+	// For a new run.
+	Title  string `json:"title,omitempty" jsonschema:"new run: what you are doing, e.g. Implement CSV export"`
+	Tool   string `json:"tool,omitempty" jsonschema:"new run: your client, e.g. Claude Code"`
+	Model  string `json:"model,omitempty"`
+	Task   string `json:"task,omitempty" jsonschema:"new run: card id the work belongs to"`
+	Entity string `json:"entity,omitempty" jsonschema:"new run: entry slug the work belongs to"`
+	// Progress.
+	Status     string               `json:"status,omitempty" jsonschema:"running, done, failed or cancelled"`
+	Steps      *int                 `json:"steps,omitempty"`
+	CostMicros *int64               `json:"costMicros,omitempty" jsonschema:"cost so far in millionths of a dollar, if you know it"`
+	Summary    *string              `json:"summary,omitempty" jsonschema:"what was done (Markdown), at the end"`
+	Error      *string              `json:"error,omitempty"`
+	Results    []core.RunResult     `json:"results,omitempty" jsonschema:"links to what the run produced: kind branch, pr, commit, page (ref = slug), file (ref = id) or url, with label and url or ref; replaces earlier results"`
+	Events     []core.RunEventInput `json:"events,omitempty" jsonschema:"transcript entries to append: kind message (role user or assistant), tool_call / tool_result (name = tool), diff (name = file path, text = unified diff), log, error or status; text and optional JSON data"`
+}
+
 type instructionsIn struct {
 	Project string `json:"project" jsonschema:"project slug"`
 	Format  string `json:"format,omitempty" jsonschema:"empty: pages and text; agents: as AGENTS.md for a repository"`
@@ -855,6 +874,25 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 			return svc.AllProjects(ctx, a)
 		}
 		return svc.Projects(ctx, a)
+	})
+	tool(s, "report_run", "Show your work on a card or entry as a run (ADR-0104): people see status, steps, cost, results and a live transcript in Phoedox, and can ask you to stop. Without run, it starts one (title; task or entity, tool, model) and returns its id; with run, it reports progress: status (running, done, failed, cancelled), steps, costMicros, summary, error, results and transcript events. Keep the transcript short: key messages, tool calls, diffs. The answer has stopRequestedAt: when it is set, someone asked you to stop; finish your current step, report status cancelled and stop.", func(ctx context.Context, a core.Actor, in reportRunIn) (any, error) {
+		if in.Run == "" {
+			return svc.StartRun(ctx, a, in.Project, core.RunInput{Title: in.Title, Tool: in.Tool, Model: in.Model, Task: in.Task, Entity: in.Entity, Status: in.Status, Events: in.Events})
+		}
+		patch := core.RunPatch{Steps: in.Steps, CostMicros: in.CostMicros, Summary: in.Summary, Error: in.Error, Events: in.Events}
+		if in.Status != "" {
+			patch.Status = &in.Status
+		}
+		if in.Title != "" {
+			patch.Title = &in.Title
+		}
+		if in.Model != "" {
+			patch.Model = &in.Model
+		}
+		if in.Results != nil {
+			patch.Results = &in.Results
+		}
+		return svc.UpdateRun(ctx, a, in.Project, in.Run, patch)
 	})
 	tool(s, "get_instructions", "The project's binding instructions (ADR-0094): pages people marked as binding for this project or its whole organization. Follow them in everything you write for the project (pages, entries, code, prototypes); if a request conflicts with them, say so instead of doing it. format agents returns them as AGENTS.md for a code repository.", func(ctx context.Context, a core.Actor, in instructionsIn) (any, error) {
 		if in.Format == "agents" {

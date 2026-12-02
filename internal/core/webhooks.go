@@ -42,6 +42,7 @@ var webhookEvents = map[string]string{
 	"check.fail": "check.failed", "check.recover": "check.recovered",
 	"comment.create": "comment.created", "comment.resolve": "comment.resolved", "comment.delete": "comment.deleted",
 	"instructions.change": "instructions.changed",
+	"run.start": "run.started", "run.finish": "run.finished", "run.stop_request": "run.stop_requested",
 }
 
 // WebhookEventTypes lists the event types a webhook can subscribe to.

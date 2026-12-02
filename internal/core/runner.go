@@ -289,7 +289,8 @@ func (s *Service) Runs(ctx context.Context, a Actor, ref, handoffID string) ([]s
 	return s.DB.HandoffRuns(ctx, handoffID)
 }
 
-// CancelRun stops a run (editors).
+// CancelRun stops a run (editors): Phoedox's own at once, an external
+// tool's by asking it to stop.
 func (s *Service) CancelRun(ctx context.Context, a Actor, ref, runID string) error {
 	p, err := s.project(ctx, a, ref, store.RoleEditor)
 	if err != nil {
@@ -298,6 +299,9 @@ func (s *Service) CancelRun(ctx context.Context, a Actor, ref, runID string) err
 	run, err := s.DB.GetRun(ctx, p.ID, runID)
 	if err != nil {
 		return err
+	}
+	if run.Source == "external" {
+		return s.requestStop(ctx, a, p, run) // the tool stops itself (ADR-0104)
 	}
 	h := s.hub()
 	h.mu.Lock()
@@ -419,11 +423,13 @@ func (s *Service) runAgent(ctx context.Context, a Actor, p store.Project, h stor
 			logs = logs[len(logs)-maxRunLog:]
 		}
 		run.Log, _ = json.Marshal(logs)
+		s.recordRunLog(context.WithoutCancel(ctx), run, kind, tool, text, failed)
 	}
 	save := func() {
 		if err := s.DB.SaveRun(context.WithoutCancel(ctx), run); err != nil {
 			slog.Warn("run save", "run", run.ID, "err", err)
 		}
+		s.runChanged(run)
 	}
 	finish := func(status, msg string) {
 		run.Status, run.FinishedAt = status, store.Now()

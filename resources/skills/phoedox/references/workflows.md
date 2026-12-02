@@ -135,6 +135,27 @@ When you are the coding agent: read `docs/phoedox/<entry>.md` and `AGENTS.md` fi
 name each requirement's number in a test or the pull request, and never push to the
 base branch.
 
+## Show your coding work as a run (report_run)
+
+When you work on code for a card or an entry (ADR-0104), people can follow it in
+Phoedox: the card and the entry page show the run with status, steps, cost and
+results, and the run opens a live transcript that can be replayed later.
+
+1. Start: `report_run` with `project`, `title` (what you do), `task` (card id) or
+   `entity` (entry slug), `tool` (your client) and `model`. Keep the returned `id`.
+2. While you work: `report_run` with `run` and `events` for the key moments only:
+   `message` (role `user` for the request, `assistant` for your plan and answers),
+   `tool_call` / `tool_result` (`name` = tool, short text), `diff` (`name` = file,
+   `text` = unified diff), `log` or `error`. Add `steps` and `costMicros` when known.
+   Up to 200 events per call, 20 MB per run; no secrets in the transcript.
+3. Look at `stopRequestedAt` in every answer: when it is set, someone asked you to
+   stop. Finish the current step, report `status: cancelled` and stop.
+4. End: `status` `done` or `failed`, a `summary` in Markdown and `results`
+   (`branch`, `pr`, `commit` with `url`; `page` with `ref` = slug; `file` with
+   `ref` = file id; `url`). Move the card yourself if the board's rules say so.
+
+Tools outside MCP use the same through the REST API (`/projects/<p>/runs`).
+
 ## Record what you learned
 
 - A decision becomes a decision (`create_decision`, see `decisions.md`), work to do a

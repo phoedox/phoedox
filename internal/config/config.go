@@ -92,6 +92,10 @@ type Config struct {
 	// TrashDays is how long deleted items stay restorable (PHOEDOX_TRASH_DAYS,
 	// default 30, 0 keeps them forever).
 	TrashDays int
+	// RunTranscriptDays is how long transcripts of finished agent runs are
+	// kept (PHOEDOX_RUN_TRANSCRIPT_DAYS, default 90, 0 keeps them; ADR-0104).
+	// The runs themselves with status, cost and results stay.
+	RunTranscriptDays int
 	// MasterKey encrypts secrets at rest (PHOEDOX_MASTER_KEY, 32 bytes
 	// base64). Without it, <DataDir>/master.key is used or created.
 	MasterKey string
@@ -260,6 +264,11 @@ func FromEnv() (Config, error) {
 		return c, fmt.Errorf("PHOEDOX_TRASH_DAYS: must be a number of days")
 	}
 	c.TrashDays = td
+	rd, err := strconv.Atoi(getenv("PHOEDOX_RUN_TRANSCRIPT_DAYS", "90"))
+	if err != nil || rd < 0 {
+		return c, fmt.Errorf("PHOEDOX_RUN_TRANSCRIPT_DAYS: must be a number of days")
+	}
+	c.RunTranscriptDays = rd
 	mu, err := strconv.Atoi(getenv("PHOEDOX_MAX_UPLOAD_MB", "100"))
 	if err != nil || mu < 1 {
 		return c, fmt.Errorf("PHOEDOX_MAX_UPLOAD_MB: must be a positive number")

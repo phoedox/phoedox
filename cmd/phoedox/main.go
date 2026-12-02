@@ -154,6 +154,7 @@ func main() {
 			_, _ = a.DB.PruneNotifications(sys, store.Time{Time: time.Now().Add(-90 * 24 * time.Hour)})
 			a.Core.PruneReadings(sys, time.Now())
 			a.Core.PruneExports(sys, time.Now())
+			a.Core.PruneRunTranscripts(sys, time.Now())
 			a.Core.CheckImageUpdates(sys, time.Now())
 			a.Core.CheckVulnerabilities(sys, time.Now())
 			select {
