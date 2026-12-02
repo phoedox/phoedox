@@ -1634,7 +1634,8 @@ export class PhxWhiteboard extends LitElement {
     }
     const [x, y] = this.toWorld(ev.clientX, ev.clientY), ctrl = ev.ctrlKey || ev.metaKey, tol = 10 / this.view.z;
     this.live?.setCursor([x, y]);
-    if (this.tool === "laser") {
+    // With the laser, the middle button (or space) still moves the board.
+    if (this.tool === "laser" && this.drag?.mode !== "pan") {
       if (this.laserDown) this.laserMove(ev.clientX, ev.clientY, "me");
       return;
     }
@@ -1789,7 +1790,7 @@ export class PhxWhiteboard extends LitElement {
     clearTimeout(this.longPress?.timer);
     this.longPress = undefined;
     this.svgEl.classList.remove("panning");
-    if (this.tool === "laser") {
+    if (this.tool === "laser" && this.drag?.mode !== "pan") {
       this.laserDown = false;
       this.laserEnd("me");
       return;
