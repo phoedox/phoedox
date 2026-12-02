@@ -456,8 +456,7 @@ type DeleteInput struct {
 }
 
 // ConfirmDeletion checks that the signed-in person typed their e-mail
-// address and confirmed with password and/or authenticator code (or,
-// without both, signed in within the last minutes).
+// address and confirmed it is them (ADR-0101).
 func (a *Auth) ConfirmDeletion(ctx context.Context, actor core.Actor, session string, in DeleteInput) error {
 	if actor.Via != "web" && actor.Via != "" {
 		return core.ErrForbidden
@@ -473,19 +472,11 @@ func (a *Auth) ConfirmDeletion(ctx context.Context, actor core.Actor, session st
 	if !strings.EqualFold(strings.TrimSpace(in.Email), u.Email) {
 		return core.Invalid("validation.email_mismatch", nil, "type your e-mail address to confirm")
 	}
-	if needs.NeedsPassword && !VerifyPassword(u.PasswordHash, in.Password) {
-		return core.Invalid("validation.password_wrong", nil, "the current password is wrong")
-	}
-	if needs.NeedsCode {
-		if err := a.checkTOTP(ctx, u.ID, in.Code, false); err != nil {
-			return err
-		}
-	}
-	if needs.NeedsRecentLogin {
-		started, err := a.DB.SessionCreated(ctx, session)
-		if err != nil || time.Since(started.Time) > recentLogin {
-			return core.Invalid("validation.reauth_needed", nil, "sign in again, then delete the account within 10 minutes")
-		}
+	_ = needs
+	// "Confirm it's you" (ADR-0101): a confirmed session, or a password or
+	// code sent along.
+	if err := a.RequireConfirmed(ctx, actor, session, in.Password, in.Code); err != nil {
+		return err
 	}
 	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -299,6 +300,39 @@ func (d *DB) AnonymizeUser(ctx context.Context, a Anonymize) error {
 }
 
 // SessionCreated returns when a session started (ErrNotFound if unknown).
+// SessionConfirmed returns when the session last confirmed the person
+// (zero if never, ADR-0101).
+func (d *DB) SessionConfirmed(ctx context.Context, idHash string) (Time, error) {
+	var t Time // NULL scans as zero
+	err := d.QueryRow(ctx, `SELECT confirmed_at FROM sessions WHERE id = ?`, idHash).Scan(&t)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Time{}, ErrNotFound
+	}
+	return t, err
+}
+
+// ConfirmSession records that the session just confirmed the person.
+func (d *DB) ConfirmSession(ctx context.Context, idHash string) error {
+	res, err := d.Exec(ctx, `UPDATE sessions SET confirmed_at = ? WHERE id = ?`, Now(), idHash)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// HasIdentity reports whether the user signs in through an external
+// provider (OIDC) with this issuer.
+func (d *DB) HasIdentity(ctx context.Context, userID, provider string) bool {
+	var n int
+	// Issuers are compared with and without a trailing slash.
+	p := strings.TrimRight(provider, "/")
+	_ = d.QueryRow(ctx, `SELECT COUNT(*) FROM user_identities WHERE user_id = ? AND provider IN (?, ?)`, userID, p, p+"/").Scan(&n)
+	return n > 0
+}
+
 func (d *DB) SessionCreated(ctx context.Context, idHash string) (Time, error) {
 	var t Time
 	err := d.QueryRow(ctx, `SELECT created_at FROM sessions WHERE id = ?`, idHash).Scan(&t)

@@ -56,6 +56,7 @@ import "./backups";
 import "./plugins-admin";
 import "./shared-view";
 import { Watched } from "../watched";
+import { confirmReturnNotice } from "./confirm-identity";
 
 const projectView = (slug: string, root: boolean) => html`<phx-project .slug=${slug} .root=${root}></phx-project>`;
 
@@ -224,6 +225,8 @@ export class PhxApp extends Watched(LitElement) {
   private offs: (() => void)[] = [];
 
   firstUpdated() {
+    // Back from "sign in again" at the SSO provider (ADR-0101).
+    confirmReturnNotice();
     this.offs = [
       onShortcut("focus", () => setFocusMode(!focusMode.get())),
       onShortcut("history", () => navigate("/history")),

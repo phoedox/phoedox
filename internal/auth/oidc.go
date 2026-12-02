@@ -84,11 +84,30 @@ type oidcState struct {
 	Nonce    string `json:"nonce"`
 	Verifier string `json:"verifier"`
 	Return   string `json:"return"`
+	// Confirm: not a sign-in but "confirm it's you" (ADR-0101) for this
+	// user and session.
+	ConfirmUser    string `json:"confirmUser,omitempty"`
+	ConfirmSession string `json:"confirmSession,omitempty"`
+	Started        int64  `json:"started,omitempty"`
 }
 
 // OIDCStart returns the provider URL to send the browser to and the cookie
 // that binds the state to this browser.
 func (a *Auth) OIDCStart(ctx context.Context, base, returnTo string) (string, *http.Cookie, error) {
+	return a.oidcStart(ctx, base, oidcState{Return: SafeReturn(returnTo)})
+}
+
+// OIDCConfirmStart sends a signed-in person to the provider to sign in
+// again (prompt=login, max_age=0), which confirms their session for risky
+// actions (ADR-0101).
+func (a *Auth) OIDCConfirmStart(ctx context.Context, actor core.Actor, session, base, returnTo string) (string, *http.Cookie, error) {
+	if session == "" || actor.Via != "web" {
+		return "", nil, core.ErrForbidden
+	}
+	return a.oidcStart(ctx, base, oidcState{Return: SafeReturn(returnTo), ConfirmUser: actor.User.ID, ConfirmSession: session, Started: time.Now().Unix()})
+}
+
+func (a *Auth) oidcStart(ctx context.Context, base string, st oidcState) (string, *http.Cookie, error) {
 	if a.OIDC == nil || !a.OIDC.Config.Enabled() {
 		return "", nil, store.ErrNotFound
 	}
@@ -98,20 +117,26 @@ func (a *Auth) OIDCStart(ctx context.Context, base, returnTo string) (string, *h
 	}
 	state, _ := NewSecret("")
 	nonce, _ := NewSecret("")
-	st := oidcState{Nonce: nonce, Verifier: oauth2.GenerateVerifier(), Return: SafeReturn(returnTo)}
+	st.Nonce, st.Verifier = nonce, oauth2.GenerateVerifier()
 	data, _ := json.Marshal(st)
 	exp := store.Now()
 	exp.Time = exp.Time.Add(10 * time.Minute)
 	if err := a.DB.CreateChallenge(ctx, store.Challenge{ID: HashSecret(state), Kind: kindOIDC, Data: string(data)}, exp); err != nil {
 		return "", nil, err
 	}
-	u := a.OIDC.oauth2(p, base).AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(st.Verifier))
+	opts := []oauth2.AuthCodeOption{oidc.Nonce(nonce), oauth2.S256ChallengeOption(st.Verifier)}
+	if st.ConfirmSession != "" {
+		// Ask for the password (and the provider's second factor) again.
+		opts = append(opts, oauth2.SetAuthURLParam("prompt", "login"), oauth2.SetAuthURLParam("max_age", "0"))
+	}
+	u := a.OIDC.oauth2(p, base).AuthCodeURL(state, opts...)
 	c := &http.Cookie{Name: OIDCCookie, Value: state, Path: "/api/v1/auth/oidc", MaxAge: 600, HttpOnly: true, Secure: a.SecureCookies, SameSite: http.SameSiteLaxMode}
 	return u, c, nil
 }
 
 type oidcClaims struct {
 	Subject       string `json:"sub"`
+	AuthTime      int64  `json:"auth_time"`
 	Email         string `json:"email"`
 	EmailVerified *bool  `json:"email_verified"`
 	Name          string `json:"name"`
@@ -164,6 +189,9 @@ func (a *Auth) OIDCCallback(ctx context.Context, base string, r *http.Request) (
 	var c oidcClaims
 	if err := idt.Claims(&c); err != nil {
 		return nil, st.Return, oidcError("validation.oidc_failed", err)
+	}
+	if st.ConfirmSession != "" {
+		return nil, confirmReturn(st.Return, "confirmed", "1"), a.oidcConfirm(ctx, idt.Issuer, c, st)
 	}
 	u, err := a.oidcUser(ctx, idt.Issuer, c)
 	if err != nil {
@@ -249,5 +277,29 @@ func claimStrings(v any) []string {
 		}
 		return out
 	}
+	return nil
+}
+
+// oidcConfirm checks a fresh sign-in at the provider for "confirm it's
+// you": the same account, signed in after the confirmation started.
+func (a *Auth) oidcConfirm(ctx context.Context, issuer string, c oidcClaims, st oidcState) error {
+	fail := func(key string, err error) error {
+		return &ConfirmError{Err: oidcError(key, err), Return: st.Return}
+	}
+	u, err := a.DB.UserByIdentity(ctx, issuer, c.Subject)
+	if err != nil || u.ID != st.ConfirmUser {
+		return fail("validation.confirm_other_account", errors.New("signed in with another account"))
+	}
+	// The provider must have asked for the sign-in again: auth_time after
+	// the start (a minute of clock skew allowed). Providers that ignore
+	// prompt=login keep an old auth_time; then only the recent-sign-in
+	// rule remains.
+	if c.AuthTime == 0 || c.AuthTime < st.Started-60 {
+		return fail("validation.confirm_provider_stale", errors.New("the provider did not ask for the sign-in again"))
+	}
+	if err := a.DB.ConfirmSession(ctx, st.ConfirmSession); err != nil {
+		return fail("validation.oidc_failed", err)
+	}
+	_ = a.DB.AddEvent(ctx, "user:"+u.ID, "auth.confirm", u.ID, map[string]string{"method": "oidc"})
 	return nil
 }

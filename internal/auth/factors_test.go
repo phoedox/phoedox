@@ -96,14 +96,14 @@ func TestTwoFactorLogin(t *testing.T) {
 	}
 
 	// new codes need the password; disabling too
-	if _, err := a.RegenerateRecoveryCodes(ctx, me, "falsch", ""); keyOf(err) != "validation.password_wrong" {
+	if _, err := a.RegenerateRecoveryCodes(ctx, me, "", "falsch", ""); keyOf(err) != "validation.password_wrong" {
 		t.Fatalf("regenerate without password: %v", err)
 	}
-	fresh, err := a.RegenerateRecoveryCodes(ctx, me, "sehr-geheimes-passwort", "")
+	fresh, err := a.RegenerateRecoveryCodes(ctx, me, "", "sehr-geheimes-passwort", "")
 	if err != nil || len(fresh) != 10 || fresh[0] == codes[1] {
 		t.Fatalf("regenerate: %v", err)
 	}
-	if err := a.DisableTOTP(ctx, me, "sehr-geheimes-passwort", ""); err != nil {
+	if err := a.DisableTOTP(ctx, me, "", "sehr-geheimes-passwort", ""); err != nil {
 		t.Fatal(err)
 	}
 	if step, _ := a.Login(ctx, "jan@example.org", "sehr-geheimes-passwort"); step.Cookie == nil {

@@ -258,12 +258,26 @@ func (a *api) oidcStart(w http.ResponseWriter, r *http.Request) {
 func (a *api) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: auth.OIDCCookie, Path: "/api/v1/auth/oidc", MaxAge: -1, HttpOnly: true, Secure: a.cfg.SecureCookies})
 	c, ret, err := a.auth.OIDCCallback(r.Context(), a.baseURL(r), r)
+	var ce *auth.ConfirmError
+	if errors.As(err, &ce) {
+		// "Confirm it's you" failed: back to where the person was.
+		slog.Info("oidc confirmation failed", "err", err)
+		ret := auth.SafeReturn(ce.Return)
+		sep := "?"
+		if strings.Contains(ret, "?") {
+			sep = "&"
+		}
+		http.Redirect(w, r, ret+sep+"confirm_error="+url.QueryEscape(errKey(err)), http.StatusFound)
+		return
+	}
 	if err != nil {
 		slog.Info("oidc sign-in failed", "err", err)
 		http.Redirect(w, r, "/login?error="+url.QueryEscape(errKey(err))+"&return="+url.QueryEscape(ret), http.StatusFound)
 		return
 	}
-	http.SetCookie(w, c)
+	if c != nil {
+		http.SetCookie(w, c) // a sign-in; a confirmation keeps the session
+	}
 	http.Redirect(w, r, auth.SafeReturn(ret), http.StatusFound)
 }
 

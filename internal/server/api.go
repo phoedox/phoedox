@@ -262,6 +262,11 @@ func (a *api) routes(r chi.Router) {
 			r.Post("/me/totp", a.totpSetup)
 			r.Post("/me/totp/confirm", a.totpConfirm)
 			r.Post("/me/totp/disable", a.totpDisable)
+			r.Get("/auth/confirm", a.confirmStatus)
+			r.Post("/auth/confirm", a.confirmWith)
+			r.Post("/auth/confirm/passkey/begin", a.confirmPasskeyBegin)
+			r.Post("/auth/confirm/passkey/finish", a.confirmPasskeyFinish)
+			r.Get("/auth/oidc/confirm", a.oidcConfirm)
 			r.Post("/me/recovery-codes", a.recoveryCodes)
 			r.Post("/me/passkeys/begin", a.passkeyRegisterBegin)
 			r.Post("/me/passkeys/finish", a.passkeyRegisterFinish)
@@ -931,7 +936,7 @@ func (a *api) deleteProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actor := actorOf(r)
-	if err := a.auth.ConfirmIdentity(r.Context(), actor, in.Password, in.Code); err != nil {
+	if err := a.auth.ConfirmIdentity(r.Context(), actor, auth.SessionID(r), in.Password, in.Code); err != nil {
 		writeErr(w, err)
 		return
 	}

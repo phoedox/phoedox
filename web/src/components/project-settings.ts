@@ -6,6 +6,7 @@ import { formatDate, t } from "../i18n";
 import { icon } from "../icon";
 import { currentProject, currentUser, docsVersion, navigate, singleOrg } from "../state";
 import { base } from "./shared";
+import { confirmIdentity } from "./confirm-identity";
 import { pageHead, scard, settingsUI, srow, sswitch } from "./settings-ui";
 import "./usage";
 import "./feedback-settings";
@@ -469,14 +470,11 @@ export class PhxProjectSettings extends LitElement {
   /** Danger zone: delete the project (ADR-0071). */
   private deleteSection() {
     const p = this.p!;
-    const u = currentUser.get();
     const days = this.deleting === "open";
     return scard(t("ptrash.danger"), "", html`${srow(t("ptrash.delete"), t("ptrash.delete_help"), days ? "" : html`<button class="danger" @click=${() => (this.deleting = "open")}>${icon("Trash2", 14)} ${t("ptrash.delete")}…</button>`)}
       ${days ? html`<form class="grid danger-form" @submit=${this.deleteProject}>
         <p>${t("ptrash.confirm_text", { slug: p.slug })}</p>
         <label class="field">${t("ptrash.confirm_label")}<input name="confirm" required autocomplete="off" spellcheck="false" placeholder=${p.slug} /></label>
-        ${u?.hasPassword ? html`<label class="field">${t("security.confirm_password")}<input name="password" type="password" autocomplete="current-password" required /></label>`
-          : u?.secondFactor ? html`<label class="field">${t("security.confirm_code")}<input name="code" inputmode="numeric" autocomplete="one-time-code" required /></label>` : ""}
         <div class="row"><button type="submit" class="danger" ?disabled=${this.deleting === "busy"}>${icon("Trash2", 14)} ${t("ptrash.delete_final")}</button>
           <button type="button" class="ghost" @click=${() => (this.deleting = "")}>${t("doc.cancel")}</button></div>
       </form>` : ""}`, "danger");
@@ -487,7 +485,12 @@ export class PhxProjectSettings extends LitElement {
     const f = new FormData(e.target as HTMLFormElement);
     this.deleting = "busy";
     try {
-      await api("DELETE", `/projects/${this.project}`, { confirm: f.get("confirm"), password: f.get("password") ?? "", code: f.get("code") ?? "" });
+      // "Confirm it's you" (ADR-0101): password, code, passkey or SSO.
+      if (!(await confirmIdentity())) {
+        this.deleting = "open";
+        return;
+      }
+      await api("DELETE", `/projects/${this.project}`, { confirm: f.get("confirm") });
       currentProject.set(null);
       toast(t("ptrash.deleted_toast", { name: this.p!.name }));
       navigate("/");

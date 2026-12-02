@@ -3,9 +3,11 @@ package server
 import (
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/phoedox/phoedox/internal/auth"
 	"github.com/phoedox/phoedox/internal/store"
 )
 
@@ -130,7 +132,7 @@ func (a *api) totpDisable(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	if err := a.auth.DisableTOTP(r.Context(), actorOf(r), in.Password, in.Code); err != nil {
+	if err := a.auth.DisableTOTP(r.Context(), actorOf(r), auth.SessionID(r), in.Password, in.Code); err != nil {
 		writeErr(w, err)
 		return
 	}
@@ -143,7 +145,7 @@ func (a *api) recoveryCodes(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	codes, err := a.auth.RegenerateRecoveryCodes(r.Context(), actorOf(r), in.Password, in.Code)
+	codes, err := a.auth.RegenerateRecoveryCodes(r.Context(), actorOf(r), auth.SessionID(r), in.Password, in.Code)
 	respond(w, codesOut{codes}, err)
 }
 
@@ -172,7 +174,7 @@ func (a *api) passkeyRename(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *api) passkeyDelete(w http.ResponseWriter, r *http.Request) {
-	if err := a.auth.DeletePasskey(r.Context(), actorOf(r), chi.URLParam(r, "id")); err != nil {
+	if err := a.auth.DeletePasskey(r.Context(), actorOf(r), auth.SessionID(r), chi.URLParam(r, "id")); err != nil {
 		writeErr(w, err)
 		return
 	}
@@ -185,4 +187,51 @@ func (a *api) reset2FA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// "Confirm it's you" (ADR-0101): the session confirms the person before
+// risky actions, with whatever they have.
+
+func (a *api) confirmStatus(w http.ResponseWriter, r *http.Request) {
+	info, err := a.auth.ConfirmStatus(r.Context(), actorOf(r), auth.SessionID(r))
+	respond(w, info, err)
+}
+
+func (a *api) confirmWith(w http.ResponseWriter, r *http.Request) {
+	if a.limited(w, r) {
+		return
+	}
+	var in confirmIn
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	info, err := a.auth.ConfirmWith(r.Context(), actorOf(r), auth.SessionID(r), in.Password, in.Code)
+	respond(w, info, err)
+}
+
+func (a *api) confirmPasskeyBegin(w http.ResponseWriter, r *http.Request) {
+	opts, token, err := a.auth.BeginPasskeyConfirm(r.Context(), actorOf(r), auth.SessionID(r), a.baseURL(r))
+	respond(w, ceremony{opts, token}, err)
+}
+
+func (a *api) confirmPasskeyFinish(w http.ResponseWriter, r *http.Request) {
+	info, err := a.auth.FinishPasskeyConfirm(r.Context(), actorOf(r), auth.SessionID(r), r.URL.Query().Get("token"), a.baseURL(r), webauthnBody(w, r))
+	respond(w, info, err)
+}
+
+// oidcConfirm sends the browser to the SSO provider to sign in again.
+func (a *api) oidcConfirm(w http.ResponseWriter, r *http.Request) {
+	ret := auth.SafeReturn(r.URL.Query().Get("return"))
+	u, c, err := a.auth.OIDCConfirmStart(r.Context(), actorOf(r), auth.SessionID(r), a.baseURL(r), ret)
+	if err != nil {
+		sep := "?"
+		if strings.Contains(ret, "?") {
+			sep = "&"
+		}
+		http.Redirect(w, r, ret+sep+"confirm_error="+url.QueryEscape(errKey(err)), http.StatusFound)
+		return
+	}
+	http.SetCookie(w, c)
+	http.Redirect(w, r, u, http.StatusFound)
 }

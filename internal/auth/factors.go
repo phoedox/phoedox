@@ -249,40 +249,16 @@ func (a *Auth) newRecoveryCodes(ctx context.Context, userID string) ([]string, e
 	return codes, a.DB.ReplaceRecoveryCodes(ctx, userID, hashes)
 }
 
-// confirmIdentity checks the password for sensitive changes. Accounts
-// without a password (OIDC) confirm with a current authenticator code.
-func (a *Auth) confirmIdentity(ctx context.Context, actor core.Actor, password, code string) error {
-	u, err := a.DB.UserByID(ctx, actor.User.ID)
-	if err != nil {
-		return err
-	}
-	if u.HasPassword {
-		if !VerifyPassword(u.PasswordHash, password) {
-			return core.Invalid("validation.password_wrong", nil, "the current password is wrong")
-		}
-		return nil
-	}
-	return a.checkTOTP(ctx, u.ID, code, false)
-}
-
-// ConfirmIdentity checks the password (or, without one, a current
-// authenticator code) before a destructive action such as deleting a
-// project. Accounts with neither (sign-in only through OIDC) rely on the
-// session and the typed confirmation.
-func (a *Auth) ConfirmIdentity(ctx context.Context, actor core.Actor, password, code string) error {
-	u, err := a.DB.UserByID(ctx, actor.User.ID)
-	if err != nil {
-		return err
-	}
-	if !u.HasPassword && !a.totpActive(ctx, u.ID) {
-		return nil
-	}
-	return a.confirmIdentity(ctx, actor, password, code)
+// ConfirmIdentity checks before a destructive action such as deleting a
+// project: a confirmed session ("confirm it's you", ADR-0101) or a
+// password or authenticator code sent along (API clients).
+func (a *Auth) ConfirmIdentity(ctx context.Context, actor core.Actor, session, password, code string) error {
+	return a.RequireConfirmed(ctx, actor, session, password, code)
 }
 
 // DisableTOTP turns two-factor authentication off and drops recovery codes.
-func (a *Auth) DisableTOTP(ctx context.Context, actor core.Actor, password, code string) error {
-	if err := a.confirmIdentity(ctx, actor, password, code); err != nil {
+func (a *Auth) DisableTOTP(ctx context.Context, actor core.Actor, session, password, code string) error {
+	if err := a.RequireConfirmed(ctx, actor, session, password, code); err != nil {
 		return err
 	}
 	if err := a.DB.DeleteTOTP(ctx, actor.User.ID); err != nil {
@@ -296,11 +272,11 @@ func (a *Auth) DisableTOTP(ctx context.Context, actor core.Actor, password, code
 }
 
 // RegenerateRecoveryCodes replaces all recovery codes.
-func (a *Auth) RegenerateRecoveryCodes(ctx context.Context, actor core.Actor, password, code string) ([]string, error) {
+func (a *Auth) RegenerateRecoveryCodes(ctx context.Context, actor core.Actor, session, password, code string) ([]string, error) {
 	if !a.totpActive(ctx, actor.User.ID) {
 		return nil, core.Invalid("validation.totp_not_setup", nil, "two-factor authentication is not set up")
 	}
-	if err := a.confirmIdentity(ctx, actor, password, code); err != nil {
+	if err := a.RequireConfirmed(ctx, actor, session, password, code); err != nil {
 		return nil, err
 	}
 	codes, err := a.newRecoveryCodes(ctx, actor.User.ID)
@@ -465,7 +441,10 @@ func (a *Auth) RenamePasskey(ctx context.Context, actor core.Actor, id, name str
 	return a.DB.RenamePasskey(ctx, actor.User.ID, id, name)
 }
 
-func (a *Auth) DeletePasskey(ctx context.Context, actor core.Actor, id string) error {
+func (a *Auth) DeletePasskey(ctx context.Context, actor core.Actor, session, id string) error {
+	if err := a.RequireConfirmed(ctx, actor, session, "", ""); err != nil {
+		return err
+	}
 	err := a.DB.DeletePasskey(ctx, actor.User.ID, id)
 	if err == nil {
 		_ = a.DB.AddEvent(ctx, actor.String(), "auth.passkey_delete", actor.User.ID, map[string]string{"id": id})

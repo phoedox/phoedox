@@ -5,6 +5,7 @@ import { icon } from "../icon";
 import { currentUser, navigate } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { confirmIdentity } from "./confirm-identity";
 
 interface UserExport { id: string; status: "queued" | "done" | "failed"; size: number; createdAt: string; expiresAt: string }
 interface ExportState { mailEnabled: boolean; latest?: UserExport; nextAt?: string }
@@ -115,13 +116,10 @@ export class PhxAccount extends LitElement {
         : html`<button class="danger" ?disabled=${blocked} @click=${() => { this.confirming = true; this.error = ""; }}>${icon("Trash2", 14)} ${t("account.delete_button")}</button>`}`;
   }
 
-  private confirmForm(d: Deletion) {
+  private confirmForm(_d: Deletion) {
     const email = currentUser.get()?.email ?? "";
     return html`<form class="confirm" @submit=${this.deleteAccount}>
       <label>${t("account.confirm_email", { email })}<input name="email" type="email" autocomplete="off" required></label>
-      ${d.needsPassword ? html`<label>${t("security.confirm_password")}<input name="password" type="password" autocomplete="current-password" required></label>` : ""}
-      ${d.needsCode ? html`<label>${t("security.totp_code")}<input class="code" name="code" inputmode="numeric" autocomplete="one-time-code" required></label>` : ""}
-      ${d.needsRecentLogin ? html`<p class="hint">${t("account.confirm_recent")}</p>` : ""}
       ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ""}
       <div class="row">
         <button class="danger solid" ?disabled=${this.busy}>${t("account.delete_final")}</button>
@@ -136,7 +134,9 @@ export class PhxAccount extends LitElement {
     this.busy = true;
     this.error = "";
     try {
-      await api("POST", "/me/delete", { email: String(f.get("email") ?? ""), password: String(f.get("password") ?? ""), code: String(f.get("code") ?? "") });
+      // "Confirm it's you" (ADR-0101): password, code, passkey or SSO.
+      if (!(await confirmIdentity())) return;
+      await api("POST", "/me/delete", { email: String(f.get("email") ?? "") });
       currentUser.set(null);
       navigate("/login?deleted=1");
     } catch (err) {

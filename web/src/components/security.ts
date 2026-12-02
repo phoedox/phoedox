@@ -8,6 +8,7 @@ import { pageHead, settingsUI } from "./settings-ui";
 import { base } from "./shared";
 import "./signing-keys";
 import { toast } from "./toasts";
+import { confirmIdentity } from "./confirm-identity";
 import { Watched } from "../watched";
 
 interface Passkey { id: string; name: string; createdAt: string; lastUsedAt: string | null }
@@ -129,21 +130,19 @@ export class PhxSecurity extends Watched(LitElement) {
     });
   };
 
-  private confirmAction = (e: SubmitEvent) => {
-    e.preventDefault();
-    const f = new FormData(e.target as HTMLFormElement);
-    const body = { password: String(f.get("password") ?? ""), code: String(f.get("code") ?? "") };
+  /** New recovery codes or 2FA off, after "confirm it's you" (ADR-0101). */
+  private secured(kind: "codes" | "disable") {
     return this.run(async () => {
-      if (this.confirming === "disable") {
-        await api("POST", "/me/totp/disable", body);
+      if (!(await confirmIdentity())) return;
+      if (kind === "disable") {
+        await api("POST", "/me/totp/disable", {});
         toast(t("security.disabled"));
       } else {
-        this.codes = (await api<{ recoveryCodes: string[] }>("POST", "/me/recovery-codes", body)).recoveryCodes;
+        this.codes = (await api<{ recoveryCodes: string[] }>("POST", "/me/recovery-codes", {})).recoveryCodes;
       }
-      this.confirming = "";
       await this.load();
     });
-  };
+  }
 
   private download() {
     const u = currentUser.get();
@@ -181,20 +180,10 @@ export class PhxSecurity extends Watched(LitElement) {
 
   private removePasskey(id: string) {
     return this.run(async () => {
+      if (!(await confirmIdentity())) return;
       await api("DELETE", `/me/passkeys/${encodeURIComponent(id)}`);
       await this.load();
     });
-  }
-
-  private confirmForm() {
-    const hasPassword = currentUser.get()?.hasPassword;
-    return html`<form class="inline" @submit=${this.confirmAction}>
-      ${hasPassword
-        ? html`<label class="field">${t("security.confirm_password")}<input name="password" type="password" autocomplete="current-password" required /></label>`
-        : html`<label class="field">${t("security.confirm_code")}<input class="code" name="code" inputmode="numeric" autocomplete="one-time-code" required /></label>`}
-      <button type="submit" class=${this.confirming === "disable" ? "danger" : ""} ?disabled=${this.busy}>${t("security.confirm")}</button>
-      <button type="button" class="ghost" @click=${() => (this.confirming = "")}>${t("doc.cancel")}</button>
-    </form>`;
   }
 
   private totpSection(s: Security) {
@@ -204,9 +193,9 @@ export class PhxSecurity extends Watched(LitElement) {
       <p>${t(s.totp ? "security.totp_on" : "security.totp_off")}</p></header><div class="body">
       ${s.totp ? html`
         <p>${t("security.recovery_left", { count: s.recoveryCodes })}</p>
-        ${this.confirming ? this.confirmForm() : html`<div class="row">
-          <button class="ghost" @click=${() => (this.confirming = "codes")}>${t("security.recovery_new")}</button>
-          <button class="danger" @click=${() => (this.confirming = "disable")}>${t("security.totp_disable")}</button></div>`}`
+        <div class="row">
+          <button class="ghost" ?disabled=${this.busy} @click=${() => this.secured("codes")}>${t("security.recovery_new")}</button>
+          <button class="danger" ?disabled=${this.busy} @click=${() => this.secured("disable")}>${t("security.totp_disable")}</button></div>`
       : setup ? html`<div class="setup card">
           <img src=${"data:image/svg+xml;base64," + btoa(setup.qr)} alt=${t("security.qr_alt")} />
           <div>
