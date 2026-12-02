@@ -6024,4 +6024,7 @@ export const en: Record<keyof typeof de, string> = {
   "validation.confirm_needed": "Confirm that it is you first.",
   "validation.confirm_provider_stale": "Your sign-in provider did not ask you to sign in again. Sign out and in again, then repeat the step within ten minutes.",
   "validation.confirm_other_account": "You signed in with another account at the provider. Use the account you are signed in with here.",
+  "consent.scope_api": "Through the REST API the app can read and change projects, pages, decisions, tasks, entries and files with your rights. It cannot change your account, administration or project settings. The rules for AI clients apply: in projects in suggestion mode, changes become suggestions.",
+  "tokens.app_mcp": "MCP",
+  "tokens.app_api": "REST API",
 };

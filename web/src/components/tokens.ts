@@ -102,7 +102,7 @@ export class PhxTokens extends LitElement {
       <h2 style="font-size:18px;margin:24px 0 6px">${t("tokens.apps_title")}</h2>
       <p class="muted">${t("tokens.apps_intro")}</p>
       ${this.grants.length === 0 ? html`<p class="muted">${t("tokens.apps_none")}</p>` : html`<ul>${this.grants.map((g) => html`<li class="card">
-        <span><b>${g.clientName}</b> ${this.scopeChips(g.access, g.projects)}<br /><span class="muted" style="font-size:13px">${t("tokens.app_since", { date: formatDate(g.createdAt) })}${g.lastUsedAt ? html` · ${t("tokens.last_used", { date: formatDate(g.lastUsedAt) })}` : ""}</span></span>
+        <span><b>${g.clientName}</b> ${(g.scope ?? "mcp").split(" ").map((s) => html`<span class="chip">${t(s === "api" ? "tokens.app_api" : "tokens.app_mcp")}</span>`)} ${this.scopeChips(g.access, g.projects)}<br /><span class="muted" style="font-size:13px">${t("tokens.app_since", { date: formatDate(g.createdAt) })}${g.lastUsedAt ? html` · ${t("tokens.last_used", { date: formatDate(g.lastUsedAt) })}` : ""}</span></span>
         <button class="danger" @click=${() => this.disconnect(g.id)}>${t("tokens.revoke")}</button></li>`)}</ul>`}
       <h2 style="font-size:18px;margin:24px 0 6px">${t("tokens.mcp_title")}</h2>
       <p class="muted">${t("tokens.mcp_oauth")}</p>

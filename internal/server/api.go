@@ -790,7 +790,15 @@ func (a *api) requireActor(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		actor, viaCookie, err := a.auth.FromRequest(r, "token")
 		if err != nil {
+			if _, bearer := auth.BearerToken(r); bearer {
+				// Tells OAuth clients where to sign in (RFC 9728).
+				w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+a.baseURL(r)+`/.well-known/oauth-protected-resource/api/v1"`)
+			}
 			writeJSON(w, http.StatusUnauthorized, errBody("unauthorized", "Please sign in."))
+			return
+		}
+		if actor.OAuth() && !oauthAllowed(r.Method, r.URL.Path) {
+			writeJSON(w, http.StatusForbidden, errBody("forbidden", "Apps connected with OAuth cannot use this route."))
 			return
 		}
 		if viaCookie && r.Method != http.MethodGet && r.Header.Get("X-Phoedox") != "1" {

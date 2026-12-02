@@ -148,7 +148,7 @@ var apiDocs = map[string]op{
 	"GET /tokens":                                    {Tag: "account", Summary: "Personal API tokens.", Out: []store.Token{}},
 	"POST /tokens":                                   {Tag: "account", Summary: "Create an API token (read/write, all or some projects); the token is shown once.", In: tokenIn{}},
 	"DELETE /tokens/{id}":                            {Tag: "account", Summary: "Revoke an API token."},
-	"GET /oauth/grants":                              {Tag: "account", Summary: "Apps connected with OAuth (MCP).", Out: []store.OAuthGrant{}},
+	"GET /oauth/grants":                              {Tag: "account", Summary: "Apps connected with OAuth (MCP and REST API, ADR-0103).", Out: []store.OAuthGrant{}},
 	"DELETE /oauth/grants/{id}":                      {Tag: "account", Summary: "Disconnect an app."},
 	"GET /oauth/request":                             {Tag: "account", Summary: "Consent page: the app asking for access."},
 	"POST /oauth/authorize":                          {Tag: "account", Summary: "Consent page: allow or deny."},
@@ -858,7 +858,8 @@ func (a *api) openAPI(router chi.Routes) []byte {
 	spec := map[string]any{
 		"openapi": "3.1.0",
 		"info": map[string]any{"title": "Phoedox API", "version": Version,
-			"description": "REST API of Phoedox. Sign in with a session cookie (web app) or a personal API token as `Authorization: Bearer phx_…`. " +
+			"description": "REST API of Phoedox. Sign in with a session cookie (web app), a personal API token as `Authorization: Bearer phx_…`, " +
+				"or an OAuth access token (`phxo_…`, resource `<base>/api/v1` or scope `api`; such apps follow the rules for AI clients and cannot change the account or project settings, ADR-0103). " +
 				"Cookie requests that change data need the header `X-Phoedox: 1`. Errors carry a stable `code`, a translation `key` with `params` and an English `error`."},
 		"servers": []map[string]string{{"url": "/api/v1"}},
 		"paths":   paths,
@@ -866,10 +867,13 @@ func (a *api) openAPI(router chi.Routes) []byte {
 			"securitySchemes": map[string]any{
 				"token":   map[string]string{"type": "http", "scheme": "bearer", "description": "Personal API token (phx_…)"},
 				"session": map[string]string{"type": "apiKey", "in": "cookie", "name": "phx_session"},
+				"oauth": map[string]any{"type": "oauth2", "description": "OAuth 2.1 with PKCE and dynamic client registration (/oauth/register)",
+					"flows": map[string]any{"authorizationCode": map[string]any{"authorizationUrl": "/oauth/authorize", "tokenUrl": "/oauth/token", "refreshUrl": "/oauth/token",
+						"scopes": map[string]string{"api": "REST API", "mcp": "MCP endpoint"}}}},
 			},
 			"schemas": map[string]any{"Error": schemaOf(apiError{})},
 		},
-		"security": []map[string][]string{{"token": {}}, {"session": {}}},
+		"security": []map[string][]string{{"token": {}}, {"session": {}}, {"oauth": {"api"}}},
 	}
 	b, _ := json.MarshalIndent(spec, "", "  ")
 	return b

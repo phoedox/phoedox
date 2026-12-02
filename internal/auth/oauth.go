@@ -16,11 +16,16 @@ import (
 	"github.com/phoedox/phoedox/internal/store"
 )
 
-// OAuth 2.1 authorization server for MCP clients. Tokens only work for the
-// MCP endpoint (resource <base>/mcp) and act with the rights of the user who
-// approved the client.
+// OAuth 2.1 authorization server for AI clients and other apps. A grant
+// names the resources its tokens work for (RFC 8707): the MCP endpoint
+// (<base>/mcp, scope mcp) and the REST API (<base>/api/v1, scope api,
+// ADR-0103). Tokens act with the rights of the user who approved the
+// client and follow the rules for AI clients on both.
 const (
 	OAuthScope    = "mcp"
+	APIScope      = "api"
+	mcpPath       = "/mcp"
+	apiPath       = "/api/v1"
 	accessTTL     = time.Hour
 	refreshTTL    = 30 * 24 * time.Hour
 	codeTTL       = 2 * time.Minute
@@ -173,21 +178,77 @@ type AuthRequestInfo struct {
 	ClientName   string `json:"clientName"`
 	ClientURI    string `json:"clientUri,omitempty"`
 	RedirectHost string `json:"redirectHost"`
-	Resource     string `json:"resource"`
+	// Resource is the canonical resource list (space-separated); the
+	// consent screen sends it back unchanged.
+	Resource string `json:"resource"`
+	// APIs names what the app asks for: "mcp" and/or "api".
+	APIs []string `json:"apis"`
 }
 
 func oauthInvalid(reason string) error {
 	return core.Invalid("validation.oauth_request", map[string]any{"reason": reason}, "invalid authorization request: %s", reason)
 }
 
-// resourceFor checks the requested resource (RFC 8707) and returns the
-// canonical MCP resource of this instance.
-func resourceFor(requested, base string) (string, bool) {
-	want := strings.TrimRight(base, "/") + "/mcp"
-	if requested == "" || strings.TrimRight(requested, "/") == want {
-		return want, true
+// resourceFor checks the requested resources (RFC 8707, several separated
+// by spaces) and returns the canonical list of this instance. Without a
+// resource, the scope decides ("api" for the REST API); the default is MCP.
+func resourceFor(requested, scope, base string) (string, bool) {
+	base = strings.TrimRight(base, "/")
+	var out []string
+	add := func(r string) {
+		if !slices.Contains(out, r) {
+			out = append(out, r)
+		}
 	}
-	return "", false
+	for _, r := range strings.Fields(requested) {
+		switch strings.TrimRight(r, "/") {
+		case base + mcpPath:
+			add(base + mcpPath)
+		case base + apiPath:
+			add(base + apiPath)
+		default:
+			return "", false
+		}
+	}
+	if len(out) == 0 {
+		scopes := strings.Fields(scope)
+		if slices.Contains(scopes, OAuthScope) || !slices.Contains(scopes, APIScope) {
+			add(base + mcpPath)
+		}
+		if slices.Contains(scopes, APIScope) {
+			add(base + apiPath)
+		}
+	}
+	return strings.Join(out, " "), true
+}
+
+// resourceAPIs names the APIs of a resource list ("mcp", "api"). Only the
+// path counts: a grant made on an organization's own address stays valid
+// on the main address and the other way round.
+func resourceAPIs(resource string) []string {
+	var out []string
+	for _, r := range strings.Fields(resource) {
+		r = strings.TrimRight(r, "/")
+		switch {
+		case strings.HasSuffix(r, apiPath):
+			out = append(out, APIScope)
+		case strings.HasSuffix(r, mcpPath):
+			out = append(out, OAuthScope)
+		}
+	}
+	return out
+}
+
+// grantAllows reports whether a grant's tokens work for an endpoint
+// (via "mcp" for MCP, "token" for the REST API).
+func grantAllows(g store.OAuthGrant, via string) bool {
+	switch via {
+	case "mcp":
+		return slices.Contains(resourceAPIs(g.Resource), OAuthScope)
+	case "token":
+		return slices.Contains(resourceAPIs(g.Resource), APIScope)
+	}
+	return false
 }
 
 // CheckAuthRequest validates an authorization request before the consent
@@ -210,7 +271,7 @@ func (a *Auth) CheckAuthRequest(ctx context.Context, req AuthRequest, base strin
 	if req.CodeChallengeMethod != "S256" || len(req.CodeChallenge) < 43 || len(req.CodeChallenge) > 128 {
 		return AuthRequestInfo{}, oauthInvalid("PKCE with S256 is required")
 	}
-	resource, ok := resourceFor(req.Resource, base)
+	resource, ok := resourceFor(req.Resource, req.Scope, base)
 	if !ok {
 		return AuthRequestInfo{}, oauthInvalid("unknown resource")
 	}
@@ -218,7 +279,7 @@ func (a *Auth) CheckAuthRequest(ctx context.Context, req AuthRequest, base strin
 	if u, err := url.Parse(req.RedirectURI); err == nil && u.Host != "" {
 		host = u.Host
 	}
-	return AuthRequestInfo{ClientName: c.Name, ClientURI: c.ClientURI, RedirectHost: host, Resource: resource}, nil
+	return AuthRequestInfo{ClientName: c.Name, ClientURI: c.ClientURI, RedirectHost: host, Resource: resource, APIs: resourceAPIs(resource)}, nil
 }
 
 // Authorize records the user's decision and returns where to send the
@@ -243,7 +304,7 @@ func (a *Auth) Authorize(ctx context.Context, actor core.Actor, req AuthRequest,
 	if access == "" {
 		access = store.AccessWrite
 	}
-	g, err := a.DB.UpsertGrant(ctx, store.OAuthGrant{ID: string(graph.NewID()), ClientID: req.ClientID, UserID: actor.User.ID, Scope: OAuthScope, Resource: info.Resource, Access: access, Projects: projects})
+	g, err := a.DB.UpsertGrant(ctx, store.OAuthGrant{ID: string(graph.NewID()), ClientID: req.ClientID, UserID: actor.User.ID, Scope: strings.Join(info.APIs, " "), Resource: info.Resource, Access: access, Projects: projects})
 	if err != nil {
 		return "", err
 	}
@@ -319,10 +380,13 @@ func (a *Auth) Token(ctx context.Context, req TokenRequest, base string) (TokenR
 	if oerr != nil {
 		return TokenResponse{}, oerr
 	}
+	var asked []string
 	if req.Resource != "" {
-		if _, ok := resourceFor(req.Resource, base); !ok {
+		r, ok := resourceFor(req.Resource, "", base)
+		if !ok {
 			return TokenResponse{}, oauthErr("invalid_target", "unknown resource")
 		}
+		asked = resourceAPIs(r)
 	}
 	var grant store.OAuthGrant
 	switch req.GrantType {
@@ -361,6 +425,11 @@ func (a *Auth) Token(ctx context.Context, req TokenRequest, base string) (TokenR
 	default:
 		return TokenResponse{}, oauthErr("unsupported_grant_type", "use authorization_code or refresh_token")
 	}
+	for _, api := range asked {
+		if !slices.Contains(resourceAPIs(grant.Resource), api) {
+			return TokenResponse{}, oauthErr("invalid_target", "the grant does not cover this resource")
+		}
+	}
 	if u, err := a.DB.UserByID(ctx, grant.UserID); err != nil || u.Disabled {
 		return TokenResponse{}, oauthErr("invalid_grant", "the user is not active")
 	}
@@ -385,10 +454,13 @@ func (a *Auth) RevokeOAuthToken(ctx context.Context, token string) {
 	_ = a.DB.RevokeOAuthToken(ctx, HashSecret(token))
 }
 
-// oauthActor resolves an access token for the MCP endpoint.
-func (a *Auth) oauthActor(ctx context.Context, token string) (core.Actor, time.Time, error) {
+// oauthActor resolves an access token for the MCP endpoint (via "mcp") or
+// the REST API (via "token"). On both the app is an AI client (Via "mcp"):
+// the instance and organization AI switches, the project's AI access and
+// suggestion mode apply, and account and admin changes are refused.
+func (a *Auth) oauthActor(ctx context.Context, token, via string) (core.Actor, time.Time, error) {
 	t, err := a.DB.OAuthTokenByHash(ctx, HashSecret(token))
-	if err != nil || t.Kind != "access" || !t.ExpiresAt.After(time.Now()) {
+	if err != nil || t.Kind != "access" || !t.ExpiresAt.After(time.Now()) || !grantAllows(t.Grant, via) {
 		return core.Actor{}, time.Time{}, store.ErrNotFound
 	}
 	u, err := a.DB.UserByID(ctx, t.Grant.UserID)

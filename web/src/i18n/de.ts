@@ -6022,4 +6022,7 @@ export const de = {
   "validation.confirm_needed": "Bestätige zuerst, dass du es bist.",
   "validation.confirm_provider_stale": "Dein Anmeldedienst hat nicht erneut nach der Anmeldung gefragt. Melde dich ab und wieder an und wiederhole den Schritt innerhalb von zehn Minuten.",
   "validation.confirm_other_account": "Du hast dich beim Anbieter mit einem anderen Konto angemeldet. Nutze das Konto, mit dem du hier angemeldet bist.",
+  "consent.scope_api": "Über die REST-API kann die App Projekte, Seiten, Entscheidungen, Aufgaben, Einträge und Dateien mit deinen Rechten lesen und ändern. Dein Konto, die Verwaltung und Projekteinstellungen kann sie nicht ändern. Es gelten die Regeln für KI-Clients: In Projekten mit Vorschlagsmodus werden Änderungen zu Vorschlägen.",
+  "tokens.app_mcp": "MCP",
+  "tokens.app_api": "REST-API",
 } as const;

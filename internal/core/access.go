@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/phoedox/phoedox/internal/store"
 )
@@ -31,6 +32,9 @@ func (sc *Scope) allows(projectID string) bool {
 // Restricted reports whether the actor works with less than the user's
 // rights (then account and admin changes are refused).
 func (a Actor) Restricted() bool { return a.Scope != nil }
+
+// OAuth reports whether the actor is an app connected with OAuth.
+func (a Actor) OAuth() bool { return strings.HasPrefix(a.TokenID, "oauth:") }
 
 // AI access modes of a project (column ai_write_mode).
 const (

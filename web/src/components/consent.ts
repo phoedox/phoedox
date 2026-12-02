@@ -9,9 +9,9 @@ import type { PhxScopePicker } from "./scope-picker";
 import { base } from "./shared";
 import { Watched } from "../watched";
 
-interface RequestInfo { clientName: string; clientUri?: string; redirectHost: string; resource: string }
+interface RequestInfo { clientName: string; clientUri?: string; redirectHost: string; resource: string; apis?: ("mcp" | "api")[] }
 
-/** OAuth consent screen for MCP clients (/oauth/authorize). */
+/** OAuth consent screen for MCP clients and apps on the REST API (/oauth/authorize, ADR-0103). */
 export class PhxConsent extends Watched(LitElement) {
   static properties = { info: { state: true }, error: { state: true }, busy: { state: true } };
   static styles = [base, authPage, css`
@@ -48,7 +48,8 @@ export class PhxConsent extends Watched(LitElement) {
         this.busy = false;
         return;
       }
-      const { redirect } = await api<{ redirect: string }>("POST", "/oauth/authorize", { ...params, ...(scope ?? {}), approve });
+      // The canonical resource list: several resource parameters collapse in params.
+      const { redirect } = await api<{ redirect: string }>("POST", "/oauth/authorize", { ...params, resource: this.info?.resource ?? "", ...(scope ?? {}), approve });
       location.href = redirect; // the client's redirect URI (may be an app scheme)
     } catch (err) {
       this.error = err instanceof ApiError ? err.text : t("error.unknown");
@@ -67,7 +68,7 @@ export class PhxConsent extends Watched(LitElement) {
       <h1 style="font-size:20px">${t("consent.title")}</h1>
       <div class="who"><span class="app" aria-hidden="true">${icon("Bot", 20)}</span>
         <p>${t("consent.request", { client: i.clientName, user: u?.name ?? "" })}</p></div>
-      <p class="scope">${t("consent.scope")}</p>
+      ${(i.apis?.length ? i.apis : ["mcp"]).map((a) => html`<p class="scope">${t(a === "api" ? "consent.scope_api" : "consent.scope")}</p>`)}
       <div><b style="font-size:14px">${t("consent.access_title")}</b><phx-scope-picker style="display:block;margin-top:8px"></phx-scope-picker></div>
       <p class="muted" style="font-size:14px">${t("consent.redirect", { host: i.redirectHost })}</p>
       <p class="warn">${t("consent.warning")}</p>

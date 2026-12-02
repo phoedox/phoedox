@@ -211,10 +211,7 @@ func (a *Auth) FromRequestWithExpiry(r *http.Request, via string) (core.Actor, t
 			return actor, time.Time{}, false, nil
 		}
 		if strings.HasPrefix(token, accessPrefix) {
-			if via != "mcp" {
-				return core.Actor{}, time.Time{}, false, store.ErrNotFound
-			}
-			actor, exp, err := a.oauthActor(r.Context(), token)
+			actor, exp, err := a.oauthActor(r.Context(), token, via)
 			return actor, exp, false, err
 		}
 		u, t, err := a.DB.UserByToken(r.Context(), HashSecret(token))

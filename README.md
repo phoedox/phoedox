@@ -177,6 +177,20 @@ curl -sL https://docs.example.org/api/v1/phoedox-skill.zip -o /tmp/phoedox-skill
 
 Pages marked as **AI skills** in a project (ADR-0049) are found by AI clients with `list_skills` and `get_skill`.
 
+## Apps on the REST API with OAuth
+
+Tools of your own (for example a coding tool that keeps its tasks, decisions and artifacts in Phoedox) can sign in
+with OAuth instead of asking for an API token (ADR-0103). It is the same OAuth server as for MCP: dynamic client
+registration at `/oauth/register`, authorization code with PKCE (S256), tokens at `/oauth/token`. Ask for the REST API
+with `resource=https://docs.example.org/api/v1` or `scope=api`; both resources at once work too (two `resource`
+parameters, or `scope=mcp api`). Discovery: `/.well-known/oauth-protected-resource/api/v1`, and a `401` from the API
+carries `WWW-Authenticate` with that address.
+
+Such apps follow the rules for AI clients: the AI switches of the instance and the organization, the AI mode per
+project and the read-only/project choice from the consent screen. They work with project content (pages, decisions,
+boards and tasks, entries, files, comments, app storage, events and live updates) but cannot change the account, the
+administration or a project's settings (members, sharing, webhooks, environment). Personal API tokens keep full access.
+
 ## Coding agent runner
 
 A process people modelled in Phoedox can be handed to Git (ADR-0094). In a project's

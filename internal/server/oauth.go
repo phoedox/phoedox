@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
@@ -19,11 +20,12 @@ func (a *api) oauthRoutes(r chi.Router) {
 		r.Use(openCORS)
 		r.Get("/.well-known/oauth-protected-resource", a.resourceMetadata)
 		r.Get("/.well-known/oauth-protected-resource/mcp", a.resourceMetadata)
+		r.Get("/.well-known/oauth-protected-resource/api/v1", a.apiResourceMetadata)
 		r.Get("/.well-known/oauth-authorization-server", a.serverMetadata)
 		r.Post("/oauth/register", a.registerClient)
 		r.Post("/oauth/token", a.token)
 		r.Post("/oauth/revoke", a.revoke)
-		for _, p := range []string{"/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server", "/oauth/register", "/oauth/token", "/oauth/revoke"} {
+		for _, p := range []string{"/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource/api/v1", "/.well-known/oauth-authorization-server", "/oauth/register", "/oauth/token", "/oauth/revoke"} {
 			r.Options(p, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 		}
 	})
@@ -52,6 +54,18 @@ func (a *api) resourceMetadata(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// apiResourceMetadata describes the REST API as protected resource (ADR-0103).
+func (a *api) apiResourceMetadata(w http.ResponseWriter, r *http.Request) {
+	base := a.baseURL(r)
+	writeJSON(w, http.StatusOK, &oauthex.ProtectedResourceMetadata{
+		Resource:               base + "/api/v1",
+		AuthorizationServers:   []string{base},
+		ScopesSupported:        []string{auth.APIScope},
+		BearerMethodsSupported: []string{"header"},
+		ResourceName:           "Phoedox API",
+	})
+}
+
 func (a *api) serverMetadata(w http.ResponseWriter, r *http.Request) {
 	base := a.baseURL(r)
 	writeJSON(w, http.StatusOK, &oauthex.AuthServerMeta{
@@ -60,7 +74,7 @@ func (a *api) serverMetadata(w http.ResponseWriter, r *http.Request) {
 		TokenEndpoint:                              base + "/oauth/token",
 		RegistrationEndpoint:                       base + "/oauth/register",
 		RevocationEndpoint:                         base + "/oauth/revoke",
-		ScopesSupported:                            []string{auth.OAuthScope},
+		ScopesSupported:                            []string{auth.OAuthScope, auth.APIScope},
 		ResponseTypesSupported:                     []string{"code"},
 		GrantTypesSupported:                        []string{"authorization_code", "refresh_token"},
 		TokenEndpointAuthMethodsSupported:          []string{"none", "client_secret_post", "client_secret_basic"},
@@ -132,7 +146,7 @@ func (a *api) revoke(w http.ResponseWriter, r *http.Request) {
 func authRequestFrom(q url.Values) auth.AuthRequest {
 	return auth.AuthRequest{ResponseType: q.Get("response_type"), ClientID: q.Get("client_id"), RedirectURI: q.Get("redirect_uri"),
 		CodeChallenge: q.Get("code_challenge"), CodeChallengeMethod: q.Get("code_challenge_method"), State: q.Get("state"),
-		Scope: q.Get("scope"), Resource: q.Get("resource")}
+		Scope: q.Get("scope"), Resource: strings.Join(q["resource"], " ")}
 }
 
 func (a *api) oauthRequest(w http.ResponseWriter, r *http.Request) {
