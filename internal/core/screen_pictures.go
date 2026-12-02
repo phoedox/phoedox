@@ -40,8 +40,16 @@ func screenPictureName(e WBElement, dark bool) string {
 	if dark {
 		theme = "dark"
 	}
-	return screenPicturePrefix(e.ID) + shortHash(e.Screen.HTML+"|"+fnum(e.W)+"x"+fnum(e.H), 16) + "-" + theme + ".png"
+	key := e.Screen.HTML + "|" + fnum(e.W) + "x" + fnum(e.H)
+	if screenRuns(e.Screen.HTML) {
+		key += "|run" // pictures of screens with scripts show them after running (since 2026-12-02)
+	}
+	return screenPicturePrefix(e.ID) + shortHash(key, 16) + "-" + theme + ".png"
 }
+
+// screenRuns reports whether an HTML screen has scripts: the board then
+// shows it after running them once in the sandbox (web/src/wb-html.ts).
+func screenRuns(html string) bool { return strings.Contains(strings.ToLower(html), "<script") }
 
 func screenPicturePrefix(frameID string) string { return "screen-" + shortHash(frameID, 8) + "-" }
 

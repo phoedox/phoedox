@@ -13,7 +13,7 @@ import {
   boxOf, flowRoute, type Act, type Comp, type Device, type Trigger, type WBAction, type WBComment, type WBData, type WBElement, type WBPrototype, type WBVar, type Whiteboard,
 } from "../whiteboard";
 import { toast } from "./toasts";
-import { htmlScreenImage } from "../wb-html";
+import { htmlScreenImage, readySnapshot, screenRuns, snapshotHTML } from "../wb-html";
 
 interface PlayerController { update(model: PlayerModel): void; restart(): void; escape(): boolean; destroy(): void }
 interface PlayerModel { board: Whiteboard; proto: string; data: Record<string, unknown[]>; lang?: string; strings?: Record<string, string> }
@@ -129,12 +129,18 @@ export function drawScreen(e: WBElement, board: Whiteboard, g: SVGGElement) {
   if (e.screen?.overlay) r.style.strokeDasharray = "8 6";
   g.append(r);
   if (e.screen?.html && w > 0 && h > 0) {
-    // An HTML screen: its design as a still picture (it runs only when played).
+    // An HTML screen as a still picture; screens with scripts show the page
+    // as their scripts left it after one run in the sandbox (snapshotHTML).
     const img = document.createElementNS(NS, "image");
     for (const [k, v] of Object.entries({ x, y, width: w, height: h, preserveAspectRatio: "xMinYMin slice" })) img.setAttribute(k, String(v));
     const p0 = protoById(board, e.screen.proto);
     const start = Object.fromEntries((p0?.vars ?? []).map((v) => [v.name, v.value]));
-    img.setAttribute("href", htmlScreenImage(e.screen.html, w, h, start));
+    const html = e.screen.html;
+    const snap = screenRuns(html) ? readySnapshot(html, w, h, start) : null;
+    img.setAttribute("href", htmlScreenImage(snap ?? html, w, h, start));
+    if (snap === undefined) {
+      void snapshotHTML(html, w, h, start).then((s) => { if (s && img.isConnected) img.setAttribute("href", htmlScreenImage(s, w, h, start)); });
+    }
     img.style.clipPath = `inset(0 round ${rx}px)`;
     img.style.pointerEvents = "none";
     g.append(img);

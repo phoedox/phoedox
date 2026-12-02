@@ -1129,5 +1129,5 @@ P({ready:1});apply()})();`;
     shadow.append(style, wrap);
   }
 
-  globalThis.PhxProto = { mount, preview, analyse, icons: Object.keys(ICONS), version: 1 };
+  globalThis.PhxProto = { mount, preview, analyse, htmlScreenDoc, icons: Object.keys(ICONS), version: 1 };
 })();

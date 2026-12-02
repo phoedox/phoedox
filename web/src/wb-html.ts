@@ -1,7 +1,10 @@
 // HTML screens of prototypes on the board: drawn as a still picture (an SVG
 // image with the HTML in a foreignObject). Pictures never run scripts or
-// load anything, so the board shows the design without running it; playing
-// runs it in a sandboxed frame (player/proto-player.js).
+// load anything; playing runs the screen in a sandboxed frame
+// (player/proto-player.js). Screens that build their content with scripts
+// run once in that same sandbox (opaque origin, no network) for the board:
+// the picture shows the page as their scripts left it (snapshotHTML).
+import "../player/proto-player.js";
 
 const THEME_VARS = ["bg", "surface", "surface2", "fg", "muted", "line", "accent", "accent-soft", "on-color", "good", "bad", "warn", "font-body", "font-display", "font-mono"];
 const PAL = ["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"];
@@ -46,6 +49,80 @@ export function stillMarkup(html: string, vars: Record<string, unknown> = {}): {
   const ser = new XMLSerializer();
   const body = ser.serializeToString(doc.body);
   return { css, body };
+}
+
+/** Whether a screen has scripts (then the board runs it once, snapshotHTML). */
+export const screenRuns = (html: string) => /<script/i.test(html);
+
+const snapshots = new Map<string, Promise<string | null>>();
+const done = new Map<string, string | null>();
+let running = 0;
+const waiting: (() => void)[] = [];
+
+/** The snapshot of a screen if it is ready (undefined while it runs or before). */
+export function readySnapshot(html: string, w: number, h: number, state: Record<string, unknown> = {}): string | null | undefined {
+  return done.get(`${w}x${h}|${themeVars()}|${JSON.stringify(state)}|${html}`);
+}
+
+/**
+ * Runs a screen's scripts once in the player's sandboxed frame (hidden, w×h,
+ * the variables' start values) and returns the page as they left it,
+ * without scripts; null when it does not answer within a few seconds.
+ * At most two run at a time; results are kept per screen, size, theme and state.
+ */
+export function snapshotHTML(html: string, w: number, h: number, state: Record<string, unknown> = {}): Promise<string | null> {
+  const key = `${w}x${h}|${themeVars()}|${JSON.stringify(state)}|${html}`;
+  let p = snapshots.get(key);
+  if (p) return p;
+  const proto = (globalThis as { PhxProto?: { htmlScreenDoc?: (m: string, host: Element) => string } }).PhxProto;
+  const mkDoc = proto?.htmlScreenDoc;
+  if (!mkDoc || typeof document === "undefined") return Promise.resolve(null);
+  p = (async () => {
+    if (running >= 2) await new Promise<void>((r) => waiting.push(r));
+    running++;
+    try {
+      const id = Math.random().toString(36).slice(2);
+      // Shortly after loading: the page as it is now, canvases as pictures. (No
+      // requestAnimationFrame: browsers do not run it in hidden frames.)
+      const grab = `<script>(function(){function send(){try{var d=document.documentElement.cloneNode(true);var src=document.querySelectorAll("canvas"),dst=d.querySelectorAll("canvas");` +
+        `for(var i=0;i<src.length&&i<dst.length;i++){try{var im=document.createElement("img");im.src=src[i].toDataURL();im.style.cssText=src[i].style.cssText;im.width=src[i].width;im.height=src[i].height;dst[i].replaceWith(im)}catch(e){}}` +
+        `Array.prototype.forEach.call(d.querySelectorAll("script"),function(s){s.remove()});parent.postMessage({phxSnapshot:"${id}",html:"<!doctype html>"+d.outerHTML},"*")}catch(e){parent.postMessage({phxSnapshot:"${id}",html:""},"*")}}` +
+        `function go(){setTimeout(send,350)}if(document.readyState==="complete")go();else addEventListener("load",go)})();<\/script>`;
+      let doc = mkDoc(html, document.documentElement);
+      doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, grab + "</body>") : doc + grab;
+      const fr = document.createElement("iframe");
+      fr.setAttribute("sandbox", "allow-scripts");
+      fr.setAttribute("aria-hidden", "true");
+      fr.tabIndex = -1;
+      fr.style.cssText = `position:fixed;left:-${w + 100}px;top:0;width:${w}px;height:${h}px;border:0;opacity:0;pointer-events:none`;
+      const result = await new Promise<string | null>((resolve) => {
+        const timer = setTimeout(() => finish(null), 4000);
+        function finish(v: string | null) {
+          clearTimeout(timer);
+          removeEventListener("message", onMsg);
+          fr.remove();
+          resolve(v);
+        }
+        function onMsg(e: MessageEvent) {
+          if (e.source !== fr.contentWindow || !e.data) return;
+          // The bridge asks for the variables like in play mode.
+          if (e.data.ready) fr.contentWindow?.postMessage({ phxState: JSON.parse(JSON.stringify(state)) }, "*");
+          if (e.data.phxSnapshot === id) finish(typeof e.data.html === "string" && e.data.html ? e.data.html : null);
+        }
+        addEventListener("message", onMsg);
+        fr.srcdoc = doc;
+        document.body.append(fr);
+      });
+      done.set(key, result);
+      return result;
+    } finally {
+      running--;
+      waiting.shift()?.();
+    }
+  })();
+  snapshots.set(key, p);
+  if (snapshots.size > 64) snapshots.delete(snapshots.keys().next().value!);
+  return p;
 }
 
 /** A data: URL of the HTML drawn at w×h in the current theme. */
@@ -110,11 +187,13 @@ async function sha256hex(s: string): Promise<string> {
 
 /** The server's file name of a screen's picture (internal/core/screen_pictures.go). */
 export async function screenPictureName(frameID: string, html: string, w: number, h: number, dark: boolean): Promise<string> {
-  return `screen-${(await sha256hex(frameID)).slice(0, 8)}-${(await sha256hex(`${html}|${w}x${h}`)).slice(0, 16)}-${dark ? "dark" : "light"}.png`;
+  const key = `${html}|${w}x${h}${screenRuns(html) ? "|run" : ""}`;
+  return `screen-${(await sha256hex(frameID)).slice(0, 8)}-${(await sha256hex(key)).slice(0, 16)}-${dark ? "dark" : "light"}.png`;
 }
 
 /** A PNG of an HTML screen as the board shows it, with the app's fonts. */
 export async function screenPicturePNG(html: string, w: number, h: number, state: Record<string, unknown> = {}): Promise<Blob> {
+  if (screenRuns(html)) html = (await snapshotHTML(html, w, h, state)) ?? html;
   const fonts = await inlineFonts();
   const { css, body } = stillMarkup(html, state);
   const esc = (s: string) => s.replace(/]]>/g, "]]&gt;");

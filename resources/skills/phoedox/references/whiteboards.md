@@ -126,7 +126,10 @@ flows and small tools; for a real program write an app (`create_app`).
   `data-toast="Saved"`, `data-link="https://…"`; show state with `data-show="var"` (or
   `!var`, `var=value`), `data-text="var"`, and `data-bind="var"` on inputs. Scripts in the
   HTML may call `phx.goto(name)`, `phx.set(name, value)` and `phx.state()`. The board shows
-  HTML screens as still pictures. `whiteboard_screenshot` shows them as the browser drew
+  HTML screens as still pictures. A screen with scripts runs once in the same sandbox
+  first, so the picture shows what its scripts built (content, inline styles, canvases);
+  build it right away on load – the picture is taken about a third of a second after
+  loading, later timers and animations are not in it. `whiteboard_screenshot` shows them as the browser drew
   them: by the server-side browser when it is on, otherwise while someone who may edit
   the board has it open (the tool waits a few seconds for new or changed screens). Without such a picture the screen shows
   only its text and the note names it – then ask people to open the board and look again.

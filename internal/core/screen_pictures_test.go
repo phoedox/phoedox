@@ -19,6 +19,11 @@ func TestScreenPictureNameMatchesTheBrowser(t *testing.T) {
 	if got := screenPictureName(e, true); got != "screen-2ff2268a-f1937f08727c1567-dark.png" {
 		t.Fatalf("name %s", got)
 	}
+	// Screens with scripts get new pictures (drawn after running once, web/src/wb-html.test.ts).
+	e.Screen.HTML = "<div id=a></div><script>a.textContent='Hi'</script>"
+	if got := screenPictureName(e, false); got != "screen-2ff2268a-8aabe148f0db404e-light.png" {
+		t.Fatalf("name with scripts %s", got)
+	}
 }
 
 func TestScreenPictures(t *testing.T) {
