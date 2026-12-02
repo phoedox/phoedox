@@ -23,7 +23,7 @@ import {
 } from "../whiteboard";
 import { connectBoard, type Live, type Peer, type Status } from "../whiteboard-live";
 import type { Comp, Device, WBPrototype } from "../whiteboard";
-import { COMPS, DEVICES, PreviewCache, actionsView, drawFlow, drawScreen, type FlowMode, inspector, newProtoId, protoById, screenOf, screensOf, settingsDialog, type InspectorCtx } from "./wb-proto";
+import { COMPS, DEVICES, PreviewCache, actionsView, drawFlow, drawScreen, type FlowMode, softShadow, inspector, newProtoId, protoById, screenOf, screensOf, settingsDialog, type InspectorCtx } from "./wb-proto";
 import { base } from "./shared";
 import { toast } from "./toasts";
 import type { PhxImageExport } from "./image-export";
@@ -368,6 +368,7 @@ export class PhxWhiteboard extends LitElement {
   }
 
   disconnectedCallback() {
+    clearTimeout(this.restTimer);
     removeEventListener("phx-plugin-block-drawn", this.onPluginDrawn);
     super.disconnectedCallback();
     if (this.maximized) this.setMaximized(false); // leaving the page restores scrolling
@@ -672,13 +673,37 @@ export class PhxWhiteboard extends LitElement {
 
   // ---- rendering -------------------------------------------------------------
 
+  private applyView(svg: SVGSVGElement) {
+    svg.querySelector("g.world")!.setAttribute("transform", `translate(${this.view.x},${this.view.y}) scale(${this.view.z})`);
+    const grid = svg.querySelector("pattern#wbgrid");
+    grid?.setAttribute("patternTransform", `translate(${this.view.x % (24 * this.view.z)},${this.view.y % (24 * this.view.z)}) scale(${this.view.z})`);
+  }
+
+  private restTimer?: ReturnType<typeof setTimeout>;
+
+  /**
+   * A pan or zoom step: only moves the view, without rebuilding the board
+   * (with many screens a rebuild per step lags). After zoom steps the board is
+   * rebuilt once it rests, for line widths, handles and screen bitmaps.
+   */
+  private paintView(zoomed: boolean) {
+    const svg = this.svgEl;
+    if (!svg) return;
+    this.applyView(svg);
+    this.syncApps();
+    this.zoom = Math.round(this.view.z * 100);
+    if (zoomed) {
+      clearTimeout(this.restTimer);
+      this.restTimer = setTimeout(() => this.paint(), 150);
+    }
+  }
+
   private paint() {
     const svg = this.svgEl;
     if (!svg) return;
-    const world = svg.querySelector("g.world")!, layer = svg.querySelector("g.layer")!;
-    world.setAttribute("transform", `translate(${this.view.x},${this.view.y}) scale(${this.view.z})`);
-    const grid = svg.querySelector("pattern#wbgrid");
-    grid?.setAttribute("patternTransform", `translate(${this.view.x % (24 * this.view.z)},${this.view.y % (24 * this.view.z)}) scale(${this.view.z})`);
+    clearTimeout(this.restTimer);
+    const layer = svg.querySelector("g.layer")!;
+    this.applyView(svg);
     // Screens are opaque: always behind what is on them.
     const all = sorted(this.els());
     layer.replaceChildren(...[...all.filter((e) => e.screen), ...all.filter((e) => !e.screen)].map((e) => this.drawEl(svg, e)));
@@ -756,7 +781,7 @@ export class PhxWhiteboard extends LitElement {
         break;
       case "frame": {
         if (e.screen) {
-          drawScreen(e, this.board, g);
+          drawScreen(e, this.board, g, this.view.z);
           break;
         }
         const r = mk("rect", { x, y, width: w, height: h, rx: 14 }, g);
@@ -781,8 +806,9 @@ export class PhxWhiteboard extends LitElement {
         break;
       }
       case "sticky": {
+        softShadow(g, x, y, w, h, 4, [[0, 1.5, 0.07], [1, 3, 0.05]]);
         const r = mk("rect", { x, y, width: w, height: h, rx: 4 }, g);
-        r.style.cssText = `fill:${tb(e.fill || "yellow")};filter:drop-shadow(0 2px 3px rgb(0 0 0 / .14))`;
+        r.style.cssText = `fill:${tb(e.fill || "yellow")}`;
         this.textBlock(g, e.text, x + 12, y + 12, w - 24, { anchor: "start", top: true, size: e.fontSize || 18 });
         break;
       }
@@ -1179,7 +1205,7 @@ export class PhxWhiteboard extends LitElement {
     const r = this.svgEl.getBoundingClientRect(), z = Math.min(4, Math.max(0.15, this.view.z * f));
     const wx = (cx - r.left - this.view.x) / this.view.z, wy = (cy - r.top - this.view.y) / this.view.z;
     this.view = { z, x: cx - r.left - wx * z, y: cy - r.top - wy * z };
-    this.paint();
+    this.paintView(true);
     this.placeEditor();
   }
 
@@ -1410,7 +1436,7 @@ export class PhxWhiteboard extends LitElement {
     const z = Math.min(4, Math.max(0.15, p.z0 * Math.hypot(a.x - b.x, a.y - b.y) / p.d0));
     // The board point that was under the fingers' middle stays under it.
     this.view = { z, x: mx - p.wx * z, y: my - p.wy * z };
-    this.paint();
+    this.paintView(true);
     this.placeEditor();
   }
 
@@ -1662,7 +1688,7 @@ export class PhxWhiteboard extends LitElement {
     if (d.mode === "pan") {
       this.view.x = d.vx! + ev.clientX - d.sx!;
       this.view.y = d.vy! + ev.clientY - d.sy!;
-      this.paint();
+      this.paintView(false);
       return;
     }
     if (d.mode === "erase") {
@@ -1905,7 +1931,7 @@ export class PhxWhiteboard extends LitElement {
     else {
       this.view.x -= ev.deltaX;
       this.view.y -= ev.deltaY;
-      this.paint();
+      this.paintView(false);
       this.placeEditor();
     }
   };
@@ -2406,6 +2432,8 @@ export class PhxWhiteboard extends LitElement {
         if (v?.includes("var(")) n.setAttribute(a, resolve(v));
       }
     }
+    // Screens zoomed out show bitmaps; the export takes their full pictures.
+    layer.querySelectorAll("image[data-vector]").forEach((img) => img.setAttribute("href", img.getAttribute("data-vector")!));
     // Images inside an exported picture must be data URLs.
     for (const img of [...layer.querySelectorAll("image")]) {
       try {

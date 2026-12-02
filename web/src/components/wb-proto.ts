@@ -13,7 +13,7 @@ import {
   boxOf, flowRoute, type Act, type Comp, type Device, type Trigger, type WBAction, type WBComment, type WBData, type WBElement, type WBPrototype, type WBVar, type Whiteboard,
 } from "../whiteboard";
 import { toast } from "./toasts";
-import { htmlScreenImage, readySnapshot, screenRuns, snapshotHTML } from "../wb-html";
+import { bitmapScale, htmlScreenImage, readyBitmap, readySnapshot, screenBitmap, screenRuns, snapshotHTML } from "../wb-html";
 
 interface PlayerController { update(model: PlayerModel): void; restart(): void; escape(): boolean; destroy(): void }
 interface PlayerModel { board: Whiteboard; proto: string; data: Record<string, unknown[]>; lang?: string; strings?: Record<string, string> }
@@ -118,14 +118,33 @@ export class PreviewCache {
   }
 }
 
-/** A screen: an opaque device-shaped frame with its name above. */
-export function drawScreen(e: WBElement, board: Whiteboard, g: SVGGElement) {
+/**
+ * A soft shadow as a few translucent rectangles, growing downwards. CSS
+ * drop-shadow filters look the same but are rasterized again on every pan
+ * and zoom step; on boards with many screens that alone made panning lag.
+ * Each layer: [spread, offset down, opacity].
+ */
+export function softShadow(g: Element, x: number, y: number, w: number, h: number, rx: number, layers: [number, number, number][]) {
+  for (const [s, dy, a] of layers) {
+    const r = document.createElementNS(NS, "rect");
+    for (const [k, v] of Object.entries({ x: x - s, y: y + dy - s, width: w + 2 * s, height: h + 2 * s, rx: rx + s })) r.setAttribute(k, String(v));
+    r.style.cssText = `fill:rgb(0 0 0 / ${a});pointer-events:none`;
+    g.append(r);
+  }
+}
+
+/**
+ * A screen: an opaque device-shaped frame with its name above. zoom is the
+ * board's zoom: zoomed out, HTML screens show as bitmaps (see bitmapScale).
+ */
+export function drawScreen(e: WBElement, board: Whiteboard, g: SVGGElement, zoom = 1) {
   const x = e.x ?? 0, y = e.y ?? 0, w = e.w ?? 0, h = e.h ?? 0;
   const dev = e.screen?.device ?? "phone";
   const rx = dev === "phone" ? 40 : dev === "tablet" ? 26 : dev === "desktop" ? 10 : 14;
+  softShadow(g, x, y, w, h, rx, [[1, 3, 0.035], [4, 7, 0.03], [8, 12, 0.025]]);
   const r = document.createElementNS(NS, "rect");
   for (const [k, v] of Object.entries({ x, y, width: w, height: h, rx })) r.setAttribute(k, String(v));
-  r.style.cssText = `fill:${e.fill ? `var(--tb-${e.fill})` : "var(--surface)"};stroke:var(--line);stroke-width:1.5;filter:drop-shadow(0 6px 16px rgb(0 0 0 / .12))`;
+  r.style.cssText = `fill:${e.fill ? `var(--tb-${e.fill})` : "var(--surface)"};stroke:var(--line);stroke-width:1.5`;
   if (e.screen?.overlay) r.style.strokeDasharray = "8 6";
   g.append(r);
   if (e.screen?.html && w > 0 && h > 0) {
@@ -136,10 +155,17 @@ export function drawScreen(e: WBElement, board: Whiteboard, g: SVGGElement) {
     const p0 = protoById(board, e.screen.proto);
     const start = Object.fromEntries((p0?.vars ?? []).map((v) => [v.name, v.value]));
     const html = e.screen.html;
+    const scale = bitmapScale(zoom);
+    const show = (src: string) => {
+      // data-vector: the picture itself, for exports.
+      img.setAttribute("data-vector", src);
+      img.setAttribute("href", (scale && readyBitmap(src, scale)) || src);
+      if (scale) void screenBitmap(src, w, h, scale).then((u) => { if (u && img.getAttribute("data-vector") === src) img.setAttribute("href", u); });
+    };
     const snap = screenRuns(html) ? readySnapshot(html, w, h, start) : null;
-    img.setAttribute("href", htmlScreenImage(snap ?? html, w, h, start));
+    show(htmlScreenImage(snap ?? html, w, h, start));
     if (snap === undefined) {
-      void snapshotHTML(html, w, h, start).then((s) => { if (s && img.isConnected) img.setAttribute("href", htmlScreenImage(s, w, h, start)); });
+      void snapshotHTML(html, w, h, start).then((s) => { if (s && img.isConnected) show(htmlScreenImage(s, w, h, start)); });
     }
     img.style.clipPath = `inset(0 round ${rx}px)`;
     img.style.pointerEvents = "none";

@@ -143,6 +143,83 @@ export function htmlScreenImage(html: string, w: number, h: number, state: Recor
   return url;
 }
 
+// ---- bitmaps for zoomed-out boards ---------------------------------------------
+
+/**
+ * Scales at which screens are drawn as bitmaps. A screen drawn as SVG with
+ * HTML inside is laid out and rasterized again on every pan and zoom step,
+ * which makes boards with many screens lag; a bitmap only gets scaled. Above
+ * the largest scale only a few screens fit into view, so they stay vector.
+ */
+const BITMAP_SCALES = [0.125, 0.25, 0.5];
+
+/** The bitmap scale for a board zoom (null: draw the screen as vector). */
+export function bitmapScale(zoom: number, dpr = globalThis.devicePixelRatio || 1): number | null {
+  const need = zoom * dpr;
+  return BITMAP_SCALES.find((s) => need <= s) ?? null;
+}
+
+const bitmaps = new Map<string, string>(); // `${scale}|${svg URL}` → blob: URL
+const bitmapJobs = new Map<string, Promise<string | null>>();
+let rastering = 0;
+const rasterQueue: (() => void)[] = [];
+
+/** A ready bitmap of a screen picture: at this scale, else at any scale (best first). */
+export function readyBitmap(svgURL: string, scale: number): string | undefined {
+  for (const s of [scale, ...[...BITMAP_SCALES].reverse()]) {
+    const k = `${s}|${svgURL}`, hit = bitmaps.get(k);
+    if (hit) {
+      // Recently shown bitmaps are the last to be forgotten.
+      bitmaps.delete(k);
+      bitmaps.set(k, hit);
+      return hit;
+    }
+  }
+  return undefined;
+}
+
+/** Draws a screen picture (htmlScreenImage) into a bitmap at a scale; three at a time. */
+export function screenBitmap(svgURL: string, w: number, h: number, scale: number): Promise<string | null> {
+  const key = `${scale}|${svgURL}`;
+  const hit = bitmaps.get(key);
+  if (hit) return Promise.resolve(hit);
+  let job = bitmapJobs.get(key);
+  if (job) return job;
+  if (typeof document === "undefined") return Promise.resolve(null);
+  job = (async () => {
+    if (rastering >= 3) await new Promise<void>((r) => rasterQueue.push(r));
+    rastering++;
+    try {
+      const img = new Image();
+      img.src = svgURL;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * scale));
+      c.height = Math.max(1, Math.round(h * scale));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r));
+      if (!blob) return null;
+      const url = URL.createObjectURL(blob);
+      bitmaps.set(key, url);
+      // Keep memory bounded: forget the oldest bitmaps.
+      while (bitmaps.size > 160) {
+        const [k, u] = bitmaps.entries().next().value!;
+        bitmaps.delete(k);
+        URL.revokeObjectURL(u);
+      }
+      return url;
+    } catch {
+      return null;
+    } finally {
+      bitmapJobs.delete(key);
+      rastering--;
+      rasterQueue.shift()?.();
+    }
+  })();
+  bitmapJobs.set(key, job);
+  return job;
+}
+
 // ---- pictures for server-side screenshots -------------------------------------
 
 let fontCSS: Promise<string> | undefined;
