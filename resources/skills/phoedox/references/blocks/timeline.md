@@ -19,6 +19,15 @@ with values over time use ```chart.
     `[red]`, `[yellow]`, `[gray]`.
 - **Indented lines** under an event are its description. Titles and descriptions take Markdown,
   `@entry` mentions and `[[page]]` links.
+- **Dates from the knowledge graph** (ADR-0105, needs the plugin's `graph:read`), as option lines:
+  - `from: contract` – every date attribute of the entries of that kind;
+  - `from: device.warranty_until` – exactly that attribute;
+  - `from: contract.start .. contract.end` – one range per entry from two attributes of the same kind;
+  - several sources per line (commas) or several `from:` lines; a colour after a source
+    (`contract.cancel_by [red]`) colours its events; `only: future` or `only: past` filters them.
+  - Events are titled "<entry> – <attribute>" and link to the entry. Values count as dates when
+    they are ISO dates (`2024-05-17`, `2024-05`). Check attribute names with `get_data_model`;
+    prefer `from:` over copying dates that already live in entries, so the timeline stays current.
 - At most 300 events; empty lines and `#` comments are skipped. Events are sorted by date.
 
 ````markdown
@@ -31,6 +40,15 @@ title: Our house
 2022-09 – today Fibre contract with @isp [purple]
   Cancel by the end of each August.
 2024-04 Solar panels on the roof [yellow]
+```
+````
+
+````markdown
+```timeline
+title: What is due
+only: future
+from: contract.cancel_by [red], device.warranty_until [orange]
+from: contract.start .. contract.end [purple]
 ```
 ````
 
