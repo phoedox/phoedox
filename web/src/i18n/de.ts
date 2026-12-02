@@ -6009,4 +6009,5 @@ export const de = {
   "plugins.state_problem": "Problem",
   "plugins.state_recall": "Zurückgerufen",
   "wb.export_empty": "Das Board ist leer – es gibt noch nichts zu exportieren.",
+  "validation.org_ai_disabled": "{org} erlaubt keine KI-Clients. Eine Eigentümerin oder ein Eigentümer der Organisation kann sie in deren Einstellungen erlauben.",
 } as const;

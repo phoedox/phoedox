@@ -6011,4 +6011,5 @@ export const en: Record<keyof typeof de, string> = {
   "plugins.state_problem": "Problem",
   "plugins.state_recall": "Recalled",
   "wb.export_empty": "The board is empty – there is nothing to export yet.",
+  "validation.org_ai_disabled": "{org} does not allow AI clients. An owner of the organization can allow them in its settings.",
 };

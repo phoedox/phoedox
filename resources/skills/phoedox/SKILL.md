@@ -66,7 +66,14 @@ plugin such a document stays readable but cannot be changed.
    list, entry kinds, languages (`mainLocale`), AI write mode, pending suggestions.
    Projects with more than 80 documents return only the number of documents per
    category; list a category with `list_documents` or use `documents: "full"`.
-   Owners change settings with `create_project` / `update_project_settings`.
+   Owners change settings with `create_project` / `update_project_settings`;
+   `create_project` with `org` (slug or id) puts the project into an organization,
+   without it the project is personal. A project the user mentions but
+   `list_projects` does not show: it lists only the user's own memberships, also
+   for system admins (a known slug still opens with `get_project`); projects with AI access off and projects of
+   organizations that do not allow AI clients are never shown to AI clients; a
+   token limited to some projects shows only those (and cannot create projects).
+   Say which of these may apply instead of guessing.
    If it contains `bindingInstructions`, they are **binding**: pages people marked
    for this project or its whole organization. Follow them in everything you write
    (pages, entries, prototypes, code); when they are long, `get_instructions` has the

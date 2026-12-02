@@ -231,8 +231,11 @@ func (s *Service) project(ctx context.Context, a Actor, ref, need string) (store
 	if !s.visible(a, p) {
 		return p, ErrNotFound
 	}
-	if a.Via == "mcp" && (!s.AIEnabled(ctx) || (p.OrgID != "" && !p.OrgAI)) {
+	if a.Via == "mcp" && !s.AIEnabled(ctx) {
 		return p, errAIDisabled()
+	}
+	if a.Via == "mcp" && p.OrgID != "" && !p.OrgAI {
+		return p, invalid("validation.org_ai_disabled", map[string]any{"org": p.OrgName}, "%s does not allow AI clients", p.OrgName)
 	}
 	if s.readOnly(a, p) && rank[need] > rank[store.RoleReader] {
 		return p, ErrForbidden

@@ -355,6 +355,7 @@ type createCheckIn struct {
 
 type createProjectIn struct {
 	Name         string   `json:"name"`
+	Org          string   `json:"org,omitempty" jsonschema:"organization (slug or id) the project belongs to; empty = a personal project"`
 	Slug         string   `json:"slug,omitempty" jsonschema:"optional, derived from name"`
 	Description  string   `json:"description,omitempty"`
 	PrimaryColor string   `json:"primary_color,omitempty" jsonschema:"hex color like #F26A1B"`
@@ -845,7 +846,7 @@ func decisionRef(d store.Document) string {
 }
 
 func registerTools(s *sdk.Server, svc *core.Service) {
-	tool(s, "list_projects", "List all projects you can read, with your role.", func(ctx context.Context, a core.Actor, _ empty) (any, error) {
+	tool(s, "list_projects", "List the projects you are a member of (or have pages shared with), with your role and organization. Other people's projects are not listed, also not for system admins (ADR-0059); open one by its slug if you know it. Projects whose AI access is off, and projects of organizations that do not allow AI clients, are never listed for AI clients; a token limited to some projects lists only those.", func(ctx context.Context, a core.Actor, _ empty) (any, error) {
 		return svc.Projects(ctx, a)
 	})
 	tool(s, "get_instructions", "The project's binding instructions (ADR-0094): pages people marked as binding for this project or its whole organization. Follow them in everything you write for the project (pages, entries, code, prototypes); if a request conflicts with them, say so instead of doing it. format agents returns them as AGENTS.md for a code repository.", func(ctx context.Context, a core.Actor, in instructionsIn) (any, error) {
@@ -928,13 +929,17 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		}
 		return ov, nil
 	})
-	tool(s, "create_project", "Create a new project. You become its owner.", func(ctx context.Context, a core.Actor, in createProjectIn) (any, error) {
+	tool(s, "create_project", "Create a new project. You become its owner. org puts it into an organization you belong to (or administer); without org it is a personal project. Not possible with a token limited to some projects or to reading.", func(ctx context.Context, a core.Actor, in createProjectIn) (any, error) {
 		var features *[]string
 		if in.Features != nil || in.Template == "" {
 			features = &in.Features
 		}
+		var org *string
+		if in.Org != "" {
+			org = &in.Org
+		}
 		return svc.CreateProject(ctx, a, core.ProjectInput{Name: in.Name, Slug: in.Slug, Description: in.Description, PrimaryColor: in.PrimaryColor, AIWriteMode: in.AIWriteMode,
-			Features: features, Template: in.Template, TemplateLocale: in.Language})
+			Features: features, Template: in.Template, TemplateLocale: in.Language, Org: org})
 	})
 	tool(s, "update_project_settings", "Change name, description, color, AI write mode, languages, optional tabs (features) or own auto-link rules of a project (owner only).", func(ctx context.Context, a core.Actor, in updateProjectIn) (any, error) {
 		p, err := svc.Project(ctx, a, in.Project)

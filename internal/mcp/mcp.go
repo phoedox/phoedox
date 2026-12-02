@@ -62,7 +62,11 @@ func Handler(svc *core.Service, a *phxauth.Auth, version string, baseURL func(*h
 		// Personal API tokens have no expiry (they are revoked in the UI).
 		opts := &auth.RequireBearerTokenOptions{AllowMissingExpiration: true, ClockSkew: 30 * time.Second}
 		if baseURL != nil {
-			opts.ResourceMetadataURL = baseURL(r) + "/.well-known/oauth-protected-resource/mcp"
+			base := baseURL(r)
+			opts.ResourceMetadataURL = base + "/.well-known/oauth-protected-resource/mcp"
+			// Links in tool results use the address the client connected to
+			// (an organization's own domain, ADR-0091), not the instance's.
+			r = r.WithContext(context.WithValue(r.Context(), baseKey{}, base))
 		}
 		auth.RequireBearerToken(verify, opts)(h).ServeHTTP(w, r)
 	})

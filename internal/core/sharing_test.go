@@ -85,7 +85,7 @@ func TestOrganizations(t *testing.T) {
 	if _, err := s.UpdateOrg(ctx, member, org.Slug, OrgInput{AIEnabled: &off}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Documents(ctx, ai, p.Slug, store.DocFilter{}); invalidKey(err) != "validation.ai_disabled" {
+	if _, err := s.Documents(ctx, ai, p.Slug, store.DocFilter{}); invalidKey(err) != "validation.org_ai_disabled" {
 		t.Fatalf("AI after org switch: %v", err)
 	}
 	if ps, _ := s.Projects(ctx, ai); len(ps) != 0 {
@@ -262,4 +262,32 @@ func mkUser(t *testing.T, s *Service, email string) Actor {
 		t.Fatal(err)
 	}
 	return Actor{User: u, Via: "web"}
+}
+
+func TestAIClientCreatesProjectInOrg(t *testing.T) {
+	ctx := context.Background()
+	s, owner, member, _ := setup(t)
+	admin := Actor{User: store.User{ID: owner.User.ID, Email: owner.User.Email, IsAdmin: true}, Via: "web"}
+	org, err := s.CreateOrg(ctx, admin, OrgInput{Name: "Firma GmbH", AdminEmail: member.User.Email})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ai := member
+	ai.Via = "mcp"
+	p, err := s.CreateProject(ctx, ai, ProjectInput{Name: "Cloud Code", Org: &org.Slug})
+	if err != nil || p.OrgID != org.ID {
+		t.Fatalf("create in org: %v %+v", err, p)
+	}
+	// An organization that keeps AI clients out: a clear error, not a
+	// project the client could not see afterwards.
+	off := false
+	if _, err := s.UpdateOrg(ctx, member, org.Slug, OrgInput{AIEnabled: &off}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateProject(ctx, ai, ProjectInput{Name: "Second", Org: &org.Slug}); invalidKey(err) != "validation.org_ai_disabled" {
+		t.Fatalf("org without AI: %v", err)
+	}
+	if _, err := s.Project(ctx, ai, p.Slug); invalidKey(err) != "validation.org_ai_disabled" {
+		t.Fatalf("open org project: %v", err)
+	}
 }

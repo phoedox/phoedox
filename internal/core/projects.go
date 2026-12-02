@@ -154,6 +154,13 @@ func (s *Service) CreateProject(ctx context.Context, a Actor, in ProjectInput) (
 	if err != nil {
 		return store.Project{}, err
 	}
+	if a.Via == "mcp" && orgID != "" {
+		// An organization that keeps AI clients out would hide the new
+		// project from the client that just made it.
+		if o, err := s.DB.OrgFor(ctx, orgID, ""); err == nil && !o.AIEnabled {
+			return store.Project{}, invalid("validation.org_ai_disabled", map[string]any{"org": o.Name}, "%s does not allow AI clients", o.Name)
+		}
+	}
 	features := []string{}
 	var tpl Template
 	var tplProject store.Project

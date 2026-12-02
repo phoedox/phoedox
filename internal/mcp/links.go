@@ -17,6 +17,9 @@ var linkSvc *core.Service
 
 var docTypes = map[string]bool{"markdown": true, "adr": true, "link": true, "board": true, "floorplan": true, "whiteboard": true, "calendar": true}
 
+// baseKey holds the address the MCP client connected to.
+type baseKey struct{}
+
 // withURLs returns v as generic JSON with "url" fields added.
 func withURLs(ctx context.Context, v any) any {
 	if linkSvc == nil || v == nil {
@@ -30,7 +33,11 @@ func withURLs(ctx context.Context, v any) any {
 	if json.Unmarshal(b, &tree) != nil {
 		return v
 	}
-	l := linker{ctx: ctx, base: strings.TrimRight(linkSvc.PublicURL, "/"), slugs: map[string]string{}}
+	base := linkSvc.PublicURL
+	if b, ok := ctx.Value(baseKey{}).(string); ok && b != "" {
+		base = b
+	}
+	l := linker{ctx: ctx, base: strings.TrimRight(base, "/"), slugs: map[string]string{}}
 	l.walk(tree, "")
 	return tree
 }
