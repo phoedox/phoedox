@@ -253,6 +253,7 @@ export class PhxProject extends Watched(LitElement) {
     { path: "history", render: () => html`<phx-project-history .project=${this.slug}></phx-project-history>` },
     { path: "replace", render: () => html`<phx-find-replace .project=${this.slug}></phx-find-replace>` },
     { path: "apps", render: () => { void import("./app-extras"); return html`<phx-app-gallery .project=${this.slug}></phx-app-gallery>`; } },
+    { path: "runs/:run", render: ({ run }) => { void import("./runs"); return html`<phx-run-view .project=${this.slug} .runId=${run!}></phx-run-view>`; } },
     { path: "d/:doc", render: ({ doc }) => html`<phx-doc-view .project=${this.slug} .docSlug=${doc!}></phx-doc-view>` },
     { path: "new/:type", render: ({ type }) => html`<phx-doc-form .project=${this.slug} .type=${type!}></phx-doc-form>` },
     { path: "e/:entity/edit", render: ({ entity }) => html`<phx-entity-form .project=${this.slug} .entity=${entity!}></phx-entity-form>` },

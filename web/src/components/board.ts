@@ -14,6 +14,7 @@ import { base } from "./shared";
 import { userAvatar } from "../pictures";
 import { toast } from "./toasts";
 import "./task-code";
+import "./runs";
 import "./task-time";
 import "./task-docs";
 import type { CodeLink, TaskDoc } from "../api";
@@ -692,6 +693,7 @@ export class PhxBoard extends LitElement {
           @changed=${(e: CustomEvent<TaskDoc[]>) => { e.stopPropagation(); this.tasks = this.tasks?.map((x) => (x.id === task.id ? { ...x, documents: e.detail } : x)); if (this.open) this.open = { ...this.open, documents: e.detail }; }}></phx-task-docs>
         <phx-task-code .project=${this.project} .task=${task.id} ?canEdit=${edit}
           @changed=${(e: CustomEvent<CodeLink[]>) => { this.tasks = this.tasks?.map((x) => (x.id === task.id ? { ...x, codeLinks: e.detail } : x)); }}></phx-task-code>
+        <phx-runs-list .project=${this.project} .task=${task.id}></phx-runs-list>
         <phx-task-time .project=${this.project} .task=${task.id} ?canEdit=${edit} ?owner=${currentProject.get()?.role === "owner"}
           @changed=${(e: CustomEvent<number>) => { this.tasks = this.tasks?.map((x) => (x.id === task.id ? { ...x, minutes: e.detail } : x)); }}></phx-task-time>
         <p class="hint">${t("board.created", { date: formatDate(task.createdAt) })}${task.doneAt ? ` · ${t("board.done_at", { date: formatDate(task.doneAt) })}` : ""}</p>

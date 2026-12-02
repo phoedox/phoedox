@@ -200,6 +200,17 @@ flag set or removed, an organization-wide page in another project of the organiz
 Both `/instructions` and `/instructions/agents.md` answer with an `ETag`; send `If-None-Match` to get `304` when nothing
 changed.
 
+### Runs of external coding agents
+
+A coding tool shows its work on a card or an entry as a **run** (ADR-0104): `POST /api/v1/projects/<p>/runs`
+with `title`, `task` (card id) or `entity`, `tool` and `model` starts one; `PATCH …/runs/<id>` reports `status`,
+`steps`, `costMicros`, `summary`, `error` and `results` (branch, pr, commit, page, file, url); `POST …/runs/<id>/events`
+appends transcript entries (message, tool_call, tool_result, diff, log, error, status). People follow the transcript live
+on the run's page (`/p/<p>/runs/<id>`) and replay it later. "Stop" sets `stopRequestedAt`, sends `stop` on
+`GET …/runs/<id>/live` and fires the webhook `run.stop_requested`; the tool then ends the run with `cancelled`. MCP
+clients use `report_run`. Transcripts hold up to 20 MB per run, count against the project's storage and are removed
+`PHOEDOX_RUN_TRANSCRIPT_DAYS` (default 90) days after the run ended; the run itself stays.
+
 ## Coding agent runner
 
 A process people modelled in Phoedox can be handed to Git (ADR-0094). In a project's

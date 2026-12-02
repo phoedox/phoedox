@@ -176,6 +176,7 @@ export class PhxHandoff extends LitElement {
       <div class="row"><span class="chip run-${r.status}">${icon(live ? "Loader" : r.status === "done" ? "CircleCheck" : "CircleX", 12)} ${t(`run.status_${r.status}` as Key)}</span>
         <span class="muted">${t("run.steps", { n: r.steps, max: r.maxSteps })} · $${cost}${r.budgetMicros ? ` / $${(r.budgetMicros / 1e6).toFixed(2)}` : ""}${r.model ? ` · ${r.model}` : ""}</span>
         ${live && this.canEdit ? html`<button class="ghost" @click=${() => this.cancel(r, h)}>${icon("Pause", 13)} ${t("run.cancel")}</button>` : nothing}</div>
+      <a class="transcript" href="/p/${this.project}/runs/${r.id}">${icon("ScrollText", 13)} ${t("runs.open")}</a>
       ${r.summary ? html`<p class="sum">${r.summary}</p>` : nothing}
       ${r.error ? html`<p class="bad">${r.error}</p>` : nothing}
       <details ?open=${live}><summary>${t("run.log", { n: r.log.length })}</summary>

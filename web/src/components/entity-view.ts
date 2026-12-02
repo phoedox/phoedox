@@ -1,4 +1,5 @@
 import "./handoff";
+import "./runs";
 import { onProjectChange } from "../project-live";
 import { recordView } from "../recent";
 import { LitElement, css, html, svg } from "lit";
@@ -332,6 +333,7 @@ export class PhxEntityView extends Watched(LitElement) {
           <phx-entity-feedback .project=${this.project} .entity=${e.slug}></phx-entity-feedback>
           <phx-process-prototypes .project=${this.project} .entity=${e.slug} .kind=${e.kind} ?canEdit=${edit}></phx-process-prototypes>
           <phx-handoff .project=${this.project} .entity=${e.slug} .kind=${e.kind} ?canEdit=${edit}></phx-handoff>
+          <phx-runs-list .project=${this.project} .entity=${e.slug}></phx-runs-list>
           ${this.vulns(e.attrs ?? {})}
           ${["server", "vm", "lxc", "stack"].includes(e.kind) ? html`<phx-software-tree style="margin-top:12px" .project=${this.project} .entity=${e.slug}></phx-software-tree>` : ""}
           <phx-attachments style="margin-top:12px" .project=${this.project} .entity=${e.id} .editable=${edit}></phx-attachments>
