@@ -48,9 +48,16 @@ func TestAdminSeesOtherProjectsOnlyWhenAsked(t *testing.T) {
 	if ev, _ := s.DB.Events(ctx, store.EventFilter{Kind: "project.admin_access", Limit: 10}); len(ev) != 1 {
 		t.Fatalf("own project logged: %d", len(ev))
 	}
-	// AI clients of an admin never get the whole instance.
-	if all, _ := s.AllProjects(ctx, Actor{User: adminUser, Via: "mcp"}); len(all) != 1 {
+	// AI clients of an admin get the whole instance when they ask (ADR-0102),
+	// narrowed tokens and other clients do not.
+	if all, _ := s.AllProjects(ctx, Actor{User: adminUser, Via: "mcp"}); len(all) != 2 {
 		t.Fatalf("mcp: %d", len(all))
+	}
+	if all, _ := s.AllProjects(ctx, Actor{User: adminUser, Via: "mcp", Scope: &Scope{ReadOnly: true}}); len(all) != 1 {
+		t.Fatalf("narrowed mcp token: %d", len(all))
+	}
+	if all, _ := s.AllProjects(ctx, Actor{User: adminUser, Via: "api"}); len(all) != 1 {
+		t.Fatalf("api token: %d", len(all))
 	}
 	// Normal users are not affected.
 	if all, _ := s.AllProjects(ctx, owner); len(all) != 1 || all[0].AdminAccess {

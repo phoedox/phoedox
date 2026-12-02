@@ -69,8 +69,10 @@ plugin such a document stays readable but cannot be changed.
    Owners change settings with `create_project` / `update_project_settings`;
    `create_project` with `org` (slug or id) puts the project into an organization,
    without it the project is personal. A project the user mentions but
-   `list_projects` does not show: it lists only the user's own memberships, also
-   for system admins (a known slug still opens with `get_project`); projects with AI access off and projects of
+   `list_projects` does not show: it lists only the user's own memberships; system
+   admins see every project of the instance with `all: true` (only when they ask
+   for projects they are not a member of; opening one is logged for its owners);
+   projects with AI access off and projects of
    organizations that do not allow AI clients are never shown to AI clients; a
    token limited to some projects shows only those (and cannot create projects).
    Say which of these may apply instead of guessing.

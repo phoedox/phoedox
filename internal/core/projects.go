@@ -267,10 +267,12 @@ func (s *Service) Projects(ctx context.Context, a Actor) ([]store.Project, error
 	return s.listProjects(ctx, a, false)
 }
 
-// AllProjects lists every project of the instance for system admins (the
-// "show all projects" switch); others get their own projects.
+// AllProjects lists every project of the instance for system admins: the
+// "show all projects" switch in the web (ADR-0059) and all: true over MCP
+// (ADR-0102); others get their own projects. Narrowed tokens never see
+// more than they allow.
 func (s *Service) AllProjects(ctx context.Context, a Actor) ([]store.Project, error) {
-	return s.listProjects(ctx, a, a.User.IsAdmin && a.Via == "web" && !a.Restricted())
+	return s.listProjects(ctx, a, a.User.IsAdmin && (a.Via == "web" || a.Via == "mcp") && !a.Restricted())
 }
 
 // listProjects lists the projects the actor is a member of (or has single

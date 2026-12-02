@@ -353,6 +353,10 @@ type createCheckIn struct {
 	Entity      string `json:"entity,omitempty" jsonschema:"slug of an entry whose state follows the check"`
 }
 
+type listProjectsIn struct {
+	All bool `json:"all,omitempty" jsonschema:"system admins only: every project of the instance, not just your own memberships (ADR-0102); ask for it only when the person wants projects they are not a member of"`
+}
+
 type createProjectIn struct {
 	Name         string   `json:"name"`
 	Org          string   `json:"org,omitempty" jsonschema:"organization (slug or id) the project belongs to; empty = a personal project"`
@@ -846,7 +850,10 @@ func decisionRef(d store.Document) string {
 }
 
 func registerTools(s *sdk.Server, svc *core.Service) {
-	tool(s, "list_projects", "List the projects you are a member of (or have pages shared with), with your role and organization. Other people's projects are not listed, also not for system admins (ADR-0059); open one by its slug if you know it. Projects whose AI access is off, and projects of organizations that do not allow AI clients, are never listed for AI clients; a token limited to some projects lists only those.", func(ctx context.Context, a core.Actor, _ empty) (any, error) {
+	tool(s, "list_projects", "List the projects you are a member of (or have pages shared with), with your role and organization. System admins get every project of the instance with all: true (ADR-0102); projects they reach only as system admin carry adminAccess, and opening one is logged for its owners. Projects whose AI access is off, and projects of organizations that do not allow AI clients, are never listed for AI clients; a token limited to some projects lists only those.", func(ctx context.Context, a core.Actor, in listProjectsIn) (any, error) {
+		if in.All {
+			return svc.AllProjects(ctx, a)
+		}
 		return svc.Projects(ctx, a)
 	})
 	tool(s, "get_instructions", "The project's binding instructions (ADR-0094): pages people marked as binding for this project or its whole organization. Follow them in everything you write for the project (pages, entries, code, prototypes); if a request conflicts with them, say so instead of doing it. format agents returns them as AGENTS.md for a code repository.", func(ctx context.Context, a core.Actor, in instructionsIn) (any, error) {
