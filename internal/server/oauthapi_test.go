@@ -16,7 +16,7 @@ func TestOAuthAllowedRoutes(t *testing.T) {
 		{"GET", "/api/v1/projects", true},
 		{"POST", "/api/v1/projects", true},
 		{"GET", "/api/v1/projects/demo", true},
-		{"PATCH", "/api/v1/projects/demo", false},
+		{"PATCH", "/api/v1/projects/demo", true},
 		{"DELETE", "/api/v1/projects/demo", false},
 		{"GET", "/api/v1/projects/demo/documents", true},
 		{"PUT", "/api/v1/projects/demo/documents/x", true},
@@ -27,7 +27,9 @@ func TestOAuthAllowedRoutes(t *testing.T) {
 		{"POST", "/api/v1/projects/demo/runners", false},
 		{"PUT", "/api/v1/projects/demo/rules/x", false},
 		{"POST", "/api/v1/projects/demo/members", false},
-		{"POST", "/api/v1/projects/demo/webhooks", false},
+		{"POST", "/api/v1/projects/demo/webhooks", true},
+		{"POST", "/api/v1/projects/demo/terminal", false},
+		{"POST", "/api/v1/projects/demo/agents/x/actions", false},
 		{"GET", "/api/v1/projects/demo/env", false},
 		{"PUT", "/api/v1/projects/demo/visibility", false},
 		{"POST", "/api/v1/projects/demo/share-links", false},
@@ -49,7 +51,8 @@ func TestOAuthAllowedRoutes(t *testing.T) {
 }
 
 // TestOAuthOnREST: apps that ask for the REST API (resource <base>/api/v1
-// or scope api) get tokens that work there with the rules of AI clients.
+// or scope api) get tokens that work there like API tokens; a request
+// marked X-Phoedox-AI follows the rules for AI clients.
 func TestOAuthOnREST(t *testing.T) {
 	srv, _ := oauthServer(t)
 	browser := &httpClient{t: t, base: srv.URL}
@@ -104,10 +107,13 @@ func TestOAuthOnREST(t *testing.T) {
 		access, _ := tok["access_token"].(string)
 		return access, info
 	}
-	call := func(token, method, path string) int {
+	call := func(token, method, path string, ai ...bool) int {
 		t.Helper()
 		req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader("{}"))
 		req.Header.Set("Authorization", "Bearer "+token)
+		if len(ai) > 0 && ai[0] {
+			req.Header.Set("X-Phoedox-AI", "1")
+		}
 		req.Header.Set("Content-Type", "application/json")
 		res, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -132,6 +138,18 @@ func TestOAuthOnREST(t *testing.T) {
 	}
 	if code := call(apiTok, "POST", "/mcp"); code != 401 {
 		t.Fatalf("API-only token on MCP: %d", code)
+	}
+
+	// API rights: the project's AI mode does not apply, unless the tool
+	// marks a request as coming from an AI
+	if code, out := browser.json("PATCH", "/api/v1/projects/work", map[string]any{"name": "Work", "aiWriteMode": "off"}); code != 200 {
+		t.Fatalf("AI off: %d %v", code, out)
+	}
+	if code := call(apiTok, "GET", "/api/v1/projects/work/documents"); code != 200 {
+		t.Fatalf("tool with AI off: %d", code)
+	}
+	if code := call(apiTok, "GET", "/api/v1/projects/work/documents", true); code != 404 {
+		t.Fatalf("AI request with AI off: %d", code)
 	}
 
 	// both resources at once

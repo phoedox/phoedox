@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -150,11 +151,10 @@ func authRequestFrom(q url.Values) auth.AuthRequest {
 }
 
 func (a *api) oauthRequest(w http.ResponseWriter, r *http.Request) {
-	if !a.core.AIEnabled(r.Context()) {
-		writeErr(w, core.Invalid("validation.ai_disabled", nil, "AI access is disabled on this instance"))
-		return
-	}
 	info, err := a.auth.CheckAuthRequest(r.Context(), authRequestFrom(r.URL.Query()), a.baseURL(r))
+	if err == nil && slices.Contains(info.APIs, auth.OAuthScope) && !a.core.AIEnabled(r.Context()) {
+		err = core.Invalid("validation.ai_disabled", nil, "AI access is disabled on this instance")
+	}
 	respond(w, info, err)
 }
 
@@ -169,7 +169,8 @@ func (a *api) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	if !a.core.AIEnabled(r.Context()) {
+	// AI clients need AI access on the instance; tools on the REST API do not.
+	if info, err := a.auth.CheckAuthRequest(r.Context(), in.AuthRequest, a.baseURL(r)); err == nil && slices.Contains(info.APIs, auth.OAuthScope) && !a.core.AIEnabled(r.Context()) {
 		writeErr(w, core.Invalid("validation.ai_disabled", nil, "AI access is disabled on this instance"))
 		return
 	}

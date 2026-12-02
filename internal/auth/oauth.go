@@ -20,7 +20,7 @@ import (
 // names the resources its tokens work for (RFC 8707): the MCP endpoint
 // (<base>/mcp, scope mcp) and the REST API (<base>/api/v1, scope api,
 // ADR-0103). Tokens act with the rights of the user who approved the
-// client and follow the rules for AI clients on both.
+// client: on MCP as an AI client, on the REST API like an API token.
 const (
 	OAuthScope    = "mcp"
 	APIScope      = "api"
@@ -455,9 +455,9 @@ func (a *Auth) RevokeOAuthToken(ctx context.Context, token string) {
 }
 
 // oauthActor resolves an access token for the MCP endpoint (via "mcp") or
-// the REST API (via "token"). On both the app is an AI client (Via "mcp"):
-// the instance and organization AI switches, the project's AI access and
-// suggestion mode apply, and account and admin changes are refused.
+// the REST API (via "token"). On MCP the app is an AI client; on the REST
+// API it is the tool that manages its work, with the rights of an API token
+// (ADR-0103). Which REST routes it reaches decides the server.
 func (a *Auth) oauthActor(ctx context.Context, token, via string) (core.Actor, time.Time, error) {
 	t, err := a.DB.OAuthTokenByHash(ctx, HashSecret(token))
 	if err != nil || t.Kind != "access" || !t.ExpiresAt.After(time.Now()) || !grantAllows(t.Grant, via) {
@@ -467,7 +467,7 @@ func (a *Auth) oauthActor(ctx context.Context, token, via string) (core.Actor, t
 	if err != nil || u.Disabled {
 		return core.Actor{}, time.Time{}, store.ErrNotFound
 	}
-	return core.Actor{User: u, Via: "mcp", TokenID: "oauth:" + t.Grant.ID, Scope: core.NewScope(t.Grant.Access, t.Grant.Projects)}, t.ExpiresAt.Time, nil
+	return core.Actor{User: u, Via: via, TokenID: "oauth:" + t.Grant.ID, Scope: core.NewScope(t.Grant.Access, t.Grant.Projects)}, t.ExpiresAt.Time, nil
 }
 
 // Grants lists the apps the actor connected via OAuth.

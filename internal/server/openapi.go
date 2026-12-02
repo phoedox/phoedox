@@ -859,7 +859,8 @@ func (a *api) openAPI(router chi.Routes) []byte {
 		"openapi": "3.1.0",
 		"info": map[string]any{"title": "Phoedox API", "version": Version,
 			"description": "REST API of Phoedox. Sign in with a session cookie (web app), a personal API token as `Authorization: Bearer phx_…`, " +
-				"or an OAuth access token (`phxo_…`, resource `<base>/api/v1` or scope `api`; such apps follow the rules for AI clients and cannot change the account or project settings, ADR-0103). " +
+				"or an OAuth access token (`phxo_…`, resource `<base>/api/v1` or scope `api`; such apps act like API tokens but cannot reach the account, administration, members, sharing, environment or machines, ADR-0103). " +
+				"`X-Phoedox-AI: 1` marks a request made for an AI: it then follows the rules for AI clients (AI switches, AI mode per project, suggestion mode). " +
 				"Cookie requests that change data need the header `X-Phoedox: 1`. Errors carry a stable `code`, a translation `key` with `params` and an English `error`."},
 		"servers": []map[string]string{{"url": "/api/v1"}},
 		"paths":   paths,

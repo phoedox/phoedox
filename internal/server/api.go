@@ -801,6 +801,11 @@ func (a *api) requireActor(next http.Handler) http.Handler {
 			writeJSON(w, http.StatusForbidden, errBody("forbidden", "Apps connected with OAuth cannot use this route."))
 			return
 		}
+		if actor.Via == "token" && r.Header.Get("X-Phoedox-AI") == "1" {
+			// A tool that passes on what an AI asked for (no MCP in the AI
+			// client): this request follows the rules for AI clients.
+			actor.Via = "mcp"
+		}
 		if viaCookie && r.Method != http.MethodGet && r.Header.Get("X-Phoedox") != "1" {
 			writeJSON(w, http.StatusForbidden, errBody("csrf", "Missing X-Phoedox header."))
 			return

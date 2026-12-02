@@ -5,10 +5,11 @@ import (
 	"strings"
 )
 
-// OAuth apps on the REST API (ADR-0103) are AI clients: they work with the
-// content of projects but never with the account, administration or a
-// project's settings. Routes are allowed by name, so new routes stay closed
-// to them until they are added here.
+// OAuth apps on the REST API (ADR-0103) are tools that manage their work
+// with the rights of an API token: projects, their content and settings
+// such as webhooks. They never reach the account, tokens, administration,
+// people and sharing, secrets or actions on machines. Routes are allowed by
+// name, so new routes stay closed to them until they are added here.
 
 // oauthProjectAreas are the parts of /projects/{p}/… an OAuth app may use.
 var oauthProjectAreas = map[string]bool{
@@ -23,6 +24,7 @@ var oauthProjectAreas = map[string]bool{
 	"links": true, "gaps": true, "readings": true, "locations": true, "maintenance": true,
 	"plugin-blocks": true, "plugin-doc-types": true, "category-names": true, "app-templates": true,
 	"graph-views": true, "discovered": true, "topology": true, "ipam": true, "feedback": true,
+	"webhooks": true, "image": true, "trash": true, "favorites": true, "import": true,
 }
 
 // oauthAllowed reports whether an OAuth app may call this REST route.
@@ -47,7 +49,7 @@ func oauthAllowed(method, path string) bool {
 	}
 	_, sub, found := strings.Cut(rest, "/")
 	if !found || sub == "" {
-		return get // the project itself: read only
+		return get || method == http.MethodPatch // the project itself: read and change, never delete
 	}
 	area, _, _ := strings.Cut(sub, "/")
 	return oauthProjectAreas[area]
