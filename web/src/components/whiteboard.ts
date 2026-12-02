@@ -190,6 +190,7 @@ export class PhxWhiteboard extends LitElement {
     .pop .msg { white-space: pre-wrap; overflow-wrap: anywhere; }
     .pop .reply { border-left: 2px solid var(--line); padding-left: 8px; }
     .pop .acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+    .pop .acts button { white-space: nowrap; }
     .pop ul { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow: auto; display: grid; gap: 2px; }
     .pop li button { width: 100%; display: flex; gap: 8px; align-items: center; text-align: left; padding: 5px 6px; border: 0; background: transparent; color: var(--fg); border-radius: 6px; }
     @media (hover: hover) and (pointer: fine) { .pop li button:hover { background: var(--surface2); } }
@@ -2667,7 +2668,8 @@ export class PhxWhiteboard extends LitElement {
         <div class="seg2" role="group"><button aria-pressed="true" data-m="text" @click=${(e: Event) => this.commentMode(e, "text")}>${icon("Type", 13)} ${t("wb.text")}</button><button aria-pressed="false" data-m="hand" @click=${(e: Event) => this.commentMode(e, "hand")}>${icon("Pencil", 13)} ${t("wb.handwriting")}</button></div>
         <textarea placeholder=${t("wb.comment_placeholder")} aria-label=${t("wb.comment")} autofocus @keydown=${(e: KeyboardEvent) => { e.stopPropagation(); if (e.key === "Escape") close(); if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) this.submitComment(); }}></textarea>
         <canvas hidden width="550" height="200" aria-label=${t("wb.handwriting")} @pointerdown=${this.inkDown} @pointermove=${this.inkMove} @pointerup=${() => (this.inking = null)}></canvas>
-        <div class="acts"><span class="muted" style="margin-right:auto">${t("wb.ai_reads")}</span><button class="ghost" @click=${close}>${t("doc.cancel")}</button><button @click=${() => this.submitComment()}>${icon("Send", 13)} ${t("wb.comment_button")}</button></div>
+        <p class="muted" style="margin:0;font-size:12px">${t("wb.ai_reads")}</p>
+        <div class="acts"><button class="ghost" @click=${close}>${t("doc.cancel")}</button><button @click=${() => this.submitComment()}>${icon("Send", 13)} ${t("wb.comment_button")}</button></div>
       </div>`;
     }
     const c = (this.board.comments ?? []).find((x) => x.id === p.id);
