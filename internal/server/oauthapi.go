@@ -19,6 +19,10 @@ var oauthProjectAreas = map[string]bool{
 	"events": true, "live": true, "instructions": true, "skills": true, "validate-blocks": true,
 	"code": true, "handoffs": true, "runs": true, "apps": true, "snapshots": true,
 	"checks": true, "calendar": true, "calendars": true,
+	"decisions": true, "drafts": true, "changes": true, "dbschema": true, "duplicates": true,
+	"links": true, "gaps": true, "readings": true, "locations": true, "maintenance": true,
+	"plugin-blocks": true, "plugin-doc-types": true, "category-names": true, "app-templates": true,
+	"graph-views": true, "discovered": true, "topology": true, "ipam": true, "feedback": true,
 }
 
 // oauthAllowed reports whether an OAuth app may call this REST route.
