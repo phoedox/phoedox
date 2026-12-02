@@ -6073,4 +6073,10 @@ export const de = {
   "validation.run_event_data": "Die Daten eines Verlaufseintrags müssen JSON sein.",
   "validation.run_event_at": "Die Zeit eines Verlaufseintrags muss eine RFC-3339-Zeit sein.",
   "validation.run_transcript_full": "Der Verlauf des Laufs ist voll ({mb} MB).",
+  "sidebar.folder_exists": "Dort gibt es schon einen Ordner „{name}“.",
+  "validation.order_items": "Höchstens {max} Einträge pro Ordner.",
+  "validation.order_doc": "{doc} ist keine Seite dieses Ordners.",
+  "validation.order_folder": "{folder} ist kein Unterordner dieses Ordners.",
+  "validation.order_twice": "Ein Eintrag kommt doppelt vor.",
+  "validation.order_item": "Jeder Eintrag nennt entweder eine Seite oder einen Ordner.",
 } as const;

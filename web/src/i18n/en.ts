@@ -6075,4 +6075,10 @@ export const en: Record<keyof typeof de, string> = {
   "validation.run_event_data": "The data of a transcript entry must be JSON.",
   "validation.run_event_at": "The time of a transcript entry must be an RFC 3339 time.",
   "validation.run_transcript_full": "The run's transcript is full ({mb} MB).",
+  "sidebar.folder_exists": "There is already a folder \"{name}\" there.",
+  "validation.order_items": "At most {max} items per folder.",
+  "validation.order_doc": "{doc} is not a page of this folder.",
+  "validation.order_folder": "{folder} is not a sub-folder of this folder.",
+  "validation.order_twice": "An item is listed twice.",
+  "validation.order_item": "Each item names either a page or a folder.",
 };

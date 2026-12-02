@@ -43,6 +43,9 @@ type Project struct {
 	// Folders are folder paths created without a page (empty folders);
 	// folders with pages come from the pages' categories.
 	Folders []string `json:"folders,omitempty"`
+	// FolderOrder places folders among the pages of their parent folder:
+	// folder path -> position in the same numbering as the pages' positions.
+	FolderOrder map[string]int `json:"folderOrder,omitempty"`
 	// OrgAI is false when the organization switched off AI access.
 	OrgAI bool `json:"-"`
 	// Role of the requesting user: owner, editor, reader, or "doc" when only
@@ -82,7 +85,7 @@ const RoleDoc = "doc"
 // pages, decisions, boards, entries and the graph, nothing else.
 const RoleVisitor = "visitor"
 
-const projectCols = `p.id, p.slug, p.name, p.short, p.description, p.primary_color, p.ai_write_mode, p.owner_id, p.created_at, p.main_locale, p.locales, p.features, p.image, p.category_names, p.folders,
+const projectCols = `p.id, p.slug, p.name, p.short, p.description, p.primary_color, p.ai_write_mode, p.owner_id, p.created_at, p.main_locale, p.locales, p.features, p.image, p.category_names, p.folders, p.folder_order,
 	COALESCE(p.org_id, ''), COALESCE(o.name, ''), COALESCE(o.ai_enabled, ` + "true" + `), p.visibility, COALESCE(o.max_visibility, 'public')`
 
 const projectFrom = ` FROM projects p LEFT JOIN organizations o ON o.id = p.org_id`
@@ -123,8 +126,8 @@ func rankArgs(userID string) []any {
 
 func scanProject(r interface{ Scan(...any) error }, withRole bool) (Project, error) {
 	var p Project
-	var locales, features, catNames, folders string
-	dest := []any{&p.ID, &p.Slug, &p.Name, &p.Short, &p.Description, &p.PrimaryColor, &p.AIWriteMode, &p.OwnerID, &p.CreatedAt, &p.MainLocale, &locales, &features, &p.Image, &catNames, &folders, &p.OrgID, &p.OrgName, &p.OrgAI, &p.Visibility, &p.MaxVisibility}
+	var locales, features, catNames, folders, folderOrder string
+	dest := []any{&p.ID, &p.Slug, &p.Name, &p.Short, &p.Description, &p.PrimaryColor, &p.AIWriteMode, &p.OwnerID, &p.CreatedAt, &p.MainLocale, &locales, &features, &p.Image, &catNames, &folders, &folderOrder, &p.OrgID, &p.OrgName, &p.OrgAI, &p.Visibility, &p.MaxVisibility}
 	var rank int
 	if withRole {
 		dest = append(dest, &rank)
@@ -140,6 +143,9 @@ func scanProject(r interface{ Scan(...any) error }, withRole bool) (Project, err
 	}
 	if folders != "" && folders != "[]" {
 		_ = json.Unmarshal([]byte(folders), &p.Folders)
+	}
+	if folderOrder != "" && folderOrder != "{}" {
+		_ = json.Unmarshal([]byte(folderOrder), &p.FolderOrder)
 	}
 	return p, err
 }
@@ -289,6 +295,19 @@ func (d *DB) SetFolders(ctx context.Context, projectID string, folders []string)
 		}
 	}
 	res, err := d.Exec(ctx, `UPDATE projects SET folders = ? WHERE id = ?`, string(b), projectID)
+	return affected(res, err)
+}
+
+// SetFolderOrder stores the positions of folders (path -> position).
+func (d *DB) SetFolderOrder(ctx context.Context, projectID string, order map[string]int) error {
+	b := []byte("{}")
+	if len(order) > 0 {
+		var err error
+		if b, err = json.Marshal(order); err != nil {
+			return err
+		}
+	}
+	res, err := d.Exec(ctx, `UPDATE projects SET folder_order = ? WHERE id = ?`, string(b), projectID)
 	return affected(res, err)
 }
 

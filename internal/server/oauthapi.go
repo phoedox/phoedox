@@ -24,7 +24,7 @@ var oauthProjectAreas = map[string]bool{
 	"links": true, "gaps": true, "readings": true, "locations": true, "maintenance": true,
 	"plugin-blocks": true, "plugin-doc-types": true, "category-names": true, "app-templates": true,
 	"graph-views": true, "discovered": true, "topology": true, "ipam": true, "feedback": true,
-	"webhooks": true, "image": true, "trash": true, "favorites": true, "import": true,
+	"webhooks": true, "image": true, "trash": true, "favorites": true, "import": true, "order": true,
 }
 
 // oauthAllowed reports whether an OAuth app may call this REST route.

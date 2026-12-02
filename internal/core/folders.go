@@ -59,6 +59,9 @@ func (s *Service) RemoveFolder(ctx context.Context, a Actor, ref, path string) (
 	if len(folders) == len(p.Folders) {
 		return p, nil
 	}
+	if order, changed := dropFolderOrder(p.FolderOrder, path); changed {
+		_ = s.DB.SetFolderOrder(ctx, p.ID, order)
+	}
 	if err := s.DB.SetFolders(ctx, p.ID, folders); err != nil {
 		return p, err
 	}
@@ -83,5 +86,129 @@ func movePaths(list []string, from, to string) ([]string, bool) {
 		}
 	}
 	slices.Sort(out)
+	return out, changed
+}
+
+// OrderItem is a page or a sub-folder in the order of a folder.
+type OrderItem struct {
+	Doc    string `json:"doc,omitempty"`    // page id or slug
+	Folder string `json:"folder,omitempty"` // path of a direct sub-folder
+}
+
+// maxOrderItems limits one folder's order.
+const maxOrderItems = 2000
+
+// OrderFolder sets the order of a folder's pages and sub-folders in one
+// list (editors): the sidebar mixes them by position. Folders keep their
+// positions in the project's folder order, pages in their own position.
+func (s *Service) OrderFolder(ctx context.Context, a Actor, ref, parent string, items []OrderItem) (store.Project, error) {
+	p, err := s.project(ctx, a, ref, store.RoleEditor)
+	if err != nil {
+		return p, err
+	}
+	parent = cleanCategory(parent)
+	if len(items) > maxOrderItems {
+		return p, invalid("validation.order_items", map[string]any{"max": maxOrderItems}, "at most %d items", maxOrderItems)
+	}
+	docs, err := s.DB.ListDocuments(ctx, p.ID, store.DocFilter{Category: parent})
+	if err != nil {
+		return p, err
+	}
+	byRef := map[string]store.Document{}
+	for _, d := range docs {
+		if cleanCategory(d.Category) != parent || d.ParentID != "" || d.Type == store.DocADR {
+			continue
+		}
+		byRef[d.ID], byRef[d.Slug] = d, d
+	}
+	positions := map[string]int{}
+	order := map[string]int{}
+	for k, v := range p.FolderOrder {
+		order[k] = v
+	}
+	seen := map[string]bool{}
+	for i, it := range items {
+		switch {
+		case it.Doc != "" && it.Folder == "":
+			d, ok := byRef[it.Doc]
+			if !ok {
+				return p, invalid("validation.order_doc", map[string]any{"doc": it.Doc}, "%s is not a page of this folder", it.Doc)
+			}
+			if seen["d:"+d.ID] {
+				return p, invalid("validation.order_twice", nil, "an item is listed twice")
+			}
+			seen["d:"+d.ID] = true
+			if d.Position != i+1 {
+				positions[d.ID] = i + 1
+			}
+		case it.Folder != "" && it.Doc == "":
+			f := cleanCategory(it.Folder)
+			rest, ok := strings.CutPrefix(f, parent+"/")
+			if parent == "" {
+				rest, ok = f, f != ""
+			}
+			if !ok || rest == "" || strings.Contains(rest, "/") {
+				return p, invalid("validation.order_folder", map[string]any{"folder": it.Folder}, "%s is not a sub-folder of this folder", it.Folder)
+			}
+			if seen["f:"+f] {
+				return p, invalid("validation.order_twice", nil, "an item is listed twice")
+			}
+			seen["f:"+f] = true
+			order[f] = i + 1
+		default:
+			return p, invalid("validation.order_item", nil, "each item names either a page or a folder")
+		}
+	}
+	if len(positions) > 0 {
+		if err := s.DB.SetPositions(ctx, p.ID, positions); err != nil {
+			return p, err
+		}
+	}
+	if err := s.DB.SetFolderOrder(ctx, p.ID, order); err != nil {
+		return p, err
+	}
+	p.FolderOrder = order
+	s.event(ctx, a, "document.reorder", p.ID, map[string]any{"category": parent, "count": len(items)})
+	return p, nil
+}
+
+// parentOf is the parent folder of a folder path ("" for top-level folders).
+func parentOf(path string) string {
+	if i := strings.LastIndex(path, "/"); i >= 0 {
+		return path[:i]
+	}
+	return ""
+}
+
+// dropFolderOrder forgets the positions of a deleted folder and its sub-folders.
+func dropFolderOrder(order map[string]int, path string) (map[string]int, bool) {
+	out := map[string]int{}
+	for k, v := range order {
+		if k != path && !strings.HasPrefix(k, path+"/") {
+			out[k] = v
+		}
+	}
+	return out, len(out) != len(order)
+}
+
+// moveFolderOrder follows a renamed or moved folder: a rename in place
+// keeps the folder's position, a move to another parent starts without
+// one; sub-folders keep theirs. It reports whether anything changed.
+func moveFolderOrder(order map[string]int, from, to string) (map[string]int, bool) {
+	out := map[string]int{}
+	changed := false
+	for k, v := range order {
+		switch {
+		case k == from:
+			changed = true
+			if parentOf(from) == parentOf(to) {
+				out[to] = v
+			}
+		case strings.HasPrefix(k, from+"/"):
+			out[to+k[len(from):]], changed = v, true
+		default:
+			out[k] = v
+		}
+	}
 	return out, changed
 }

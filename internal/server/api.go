@@ -571,6 +571,7 @@ func (a *api) routes(r chi.Router) {
 			r.Post("/category-names/rename", a.renameCategoryNames)
 			r.Post("/folders", a.addFolder)
 			r.Delete("/folders", a.removeFolder)
+			r.Put("/order", a.orderFolder)
 			r.Get("/history/points", a.projectPoints)
 			r.Get("/dbschema", a.dbSchema)
 			r.Post("/find", a.findInDocuments)
@@ -1841,6 +1842,20 @@ func (a *api) addFolder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := a.core.AddFolder(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.Path)
+	respond(w, p, err)
+}
+
+// orderFolder sets the mixed order of a folder's pages and sub-folders.
+func (a *api) orderFolder(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Folder string           `json:"folder"`
+		Items  []core.OrderItem `json:"items"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	p, err := a.core.OrderFolder(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.Folder, in.Items)
 	respond(w, p, err)
 }
 

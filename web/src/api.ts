@@ -79,6 +79,8 @@ export interface Project {
   categoryNames?: Record<string, Record<string, string>>;
   /** Folders created without pages (empty folders); folders with pages come from the pages. */
   folders?: string[];
+  /** Position of folders among the pages of their parent folder (path -> position). */
+  folderOrder?: Record<string, number>;
   /** owner | editor | reader | visitor (public project, not a member, ADR-0100) | doc (only single documents shared) */
   role: string;
   /** private | org | public (ADR-0100); maxVisibility is the organization's cap. */

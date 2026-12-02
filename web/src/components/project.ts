@@ -55,8 +55,14 @@ const typeIcon: Record<Doc["type"], string> = { markdown: "FileText", adr: "Scal
 const docIcon = (type: string) => typeIcon[type] ?? lucideName(pluginDocType(type)?.icon ?? "puzzle");
 
 /** Project layout: sidebar with documents by category + nested routes. */
+/** Key of the list of pages without a folder in the sidebar order. */
+const ROOT_DOCS = "\u0000pages";
+
+/** A page or a folder in the sidebar's mixed order. */
+type SideItem = { kind: "doc" | "folder"; path: string; pos: number; doc?: Doc; node?: any };
+
 export class PhxProject extends Watched(LitElement) {
-  static properties = { slug: {}, root: {}, docs: { state: true }, drafts: { state: true }, collapsed: { state: true }, newOpen: { state: true }, toolsOpen: { state: true }, counts: { state: true }, error: { state: true }, menuOpen: { state: true }, dropTarget: { state: true }, ctx: { state: true }, sideWidth: { state: true }, sideHidden: { type: Boolean, reflect: true, attribute: "sidehidden" },
+  static properties = { slug: {}, root: {}, docs: { state: true }, sideDrop: { state: true }, drafts: { state: true }, collapsed: { state: true }, newOpen: { state: true }, toolsOpen: { state: true }, counts: { state: true }, error: { state: true }, menuOpen: { state: true }, dropTarget: { state: true }, ctx: { state: true }, sideWidth: { state: true }, sideHidden: { type: Boolean, reflect: true, attribute: "sidehidden" },
     aiChat: { state: true }, chatOpen: { type: Boolean, reflect: true, attribute: "chatopen" } };
   static styles = [base, css`
     :host { display: grid; grid-template-columns: var(--side-w, 260px) minmax(0, 1fr); min-height: calc(100vh - var(--header-h)); }
@@ -129,6 +135,9 @@ export class PhxProject extends Watched(LitElement) {
     aside a .mark { margin-left: auto; opacity: .6; }
     aside a[draggable="true"] { cursor: grab; }
     aside a.drop { box-shadow: inset 0 2px 0 var(--accent); }
+    aside .drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+    aside .drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+    aside .drop-into { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 6px; }
     /* One tool row (ADR-0076): New, then icon buttons and the ⋯ menu. */
     .tools { display: flex; align-items: center; gap: 4px; padding: 8px 10px 10px; border-top: 1px solid var(--line); background: var(--surface); }
     .tools .new { position: relative; flex: 1; min-width: 0; }
@@ -240,6 +249,11 @@ export class PhxProject extends Watched(LitElement) {
   /** Open context menu of a page or folder in the sidebar. */
   ctx: { x: number; y: number; doc?: Doc; folder?: string; opener?: HTMLElement } | null = null;
   dropTarget = "";
+  /** Sidebar tree: the item being dragged and where it would land. */
+  private sideDrag?: SideItem;
+  sideDrop = "";
+  /** Mixed order of each folder as last rendered (path -> items). */
+  private sideOrder = new Map<string, SideItem[]>();
   private loadedFor = "";
   private loadedVersion = -1;
   private loadedLang = "";
@@ -777,10 +791,104 @@ export class PhxProject extends Watched(LitElement) {
       style="left:${c.x}px;top:${c.y}px" @keydown=${this.onCtxKey} @contextmenu=${(e: Event) => e.preventDefault()}>${items}</div>`;
   }
 
-  private docLink(d: Doc, here: string) {
+  /** Pages without a folder: their own list below the top-level folders. */
+  private rootDocs(docs: Doc[]): SideItem[] {
+    const items = docs.map((d) => ({ kind: "doc" as const, path: "", pos: d.position ?? 0, doc: d }));
+    this.sideOrder.set(ROOT_DOCS, items);
+    return items;
+  }
+
+  private sideKey(it: SideItem) {
+    return it.kind === "doc" ? `d:${it.doc!.id}` : `f:${it.path}`;
+  }
+
+  private dropClass(it: SideItem) {
+    const [key, where] = this.sideDrop.split("|");
+    return key === this.sideKey(it) ? `drop-${where}` : "";
+  }
+
+  private sideDragStart(e: DragEvent, it: SideItem, canEdit: boolean) {
+    if (!canEdit) return;
+    e.stopPropagation();
+    this.sideDrag = it;
+    e.dataTransfer?.setData("text/plain", it.kind === "doc" ? it.doc!.title : it.path);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+  }
+
+  /** Before, after, or (on a folder's middle) into it. */
+  private sideWhere(e: DragEvent, it: SideItem): "before" | "after" | "into" {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const y = (e.clientY - r.top) / Math.max(1, r.height);
+    if (it.kind === "folder") return y < 0.25 ? "before" : y > 0.75 ? "after" : "into";
+    return y < 0.5 ? "before" : "after";
+  }
+
+  private sideDragOver(e: DragEvent, it: SideItem) {
+    const d = this.sideDrag;
+    if (!d || this.sideKey(d) === this.sideKey(it)) return;
+    // A folder never goes into itself or one of its sub-folders.
+    if (d.kind === "folder" && (it.path === d.path || it.path.startsWith(`${d.path}/`))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    let where = this.sideWhere(e, it);
+    // Top-level folders and pages without a folder are separate lists.
+    if (where !== "into" && it.kind === "folder" && !it.path.includes("/") && d.kind === "doc") where = "into";
+    if (d.kind === "folder" && it.kind === "doc" && it.path === "") return;
+    this.sideDrop = `${this.sideKey(it)}|${where}`;
+  }
+
+  private async sideDropOn(e: DragEvent, it: SideItem) {
+    e.preventDefault();
+    e.stopPropagation();
+    const d = this.sideDrag, where = this.sideDrop.split("|")[1] as "before" | "after" | "into" | undefined;
+    this.sideDrag = undefined;
+    this.sideDrop = "";
+    if (!d || !where) return;
+    const parentOf = (x: SideItem) => (x.kind === "doc" ? x.path : x.path.includes("/") ? x.path.slice(0, x.path.lastIndexOf("/")) : "");
+    const target = where === "into" ? it.path : parentOf(it);
+    await this.ctxRun(async () => {
+      // 1. Move into the target folder when it is another one.
+      let moved: SideItem = d;
+      if (parentOf(d) !== target) moved = await this.moveInto(d, target);
+      // 2. Place it before or after the item it was dropped on; dropped on a
+      //    folder, it goes to the end of that folder (when its list is known).
+      const known = this.sideOrder.get(target === "" && moved.kind === "doc" ? ROOT_DOCS : target);
+      if (!known) return;
+      const list = known.filter((x) => this.sideKey(x) !== this.sideKey(d) && this.sideKey(x) !== this.sideKey(moved));
+      const at = where === "into" ? -1 : list.findIndex((x) => this.sideKey(x) === this.sideKey(it));
+      list.splice(at < 0 ? list.length : where === "after" ? at + 1 : at, 0, moved);
+      const r = await api<Project>("PUT", `/projects/${this.slug}/order`, {
+        folder: target, items: list.map((x) => (x.kind === "doc" ? { doc: x.doc!.id } : { folder: x.path })),
+      });
+      const p = currentProject.get();
+      if (p) currentProject.set({ ...p, folderOrder: r.folderOrder ?? {} });
+    });
+  }
+
+  /** Moves a page or a folder (with everything in it) into another folder. */
+  private async moveInto(it: SideItem, folder: string): Promise<SideItem> {
+    if (it.kind === "doc") {
+      await api("PATCH", `/projects/${this.slug}/documents/${it.doc!.slug}`, { category: folder });
+      return { ...it, path: folder, doc: { ...it.doc!, category: folder } };
+    }
+    const name = it.path.slice(it.path.lastIndexOf("/") + 1);
+    const to = folder ? `${folder}/${name}` : name;
+    if (this.sideOrder.has(to) || (currentProject.get()?.folders ?? []).includes(to)) throw new ApiError(409, "conflict", "sidebar.folder_exists", { name });
+    const affected = this.docs.filter((x) => x.type !== "adr" && x.category && (x.category === it.path || x.category.startsWith(`${it.path}/`)));
+    for (const x of affected) await api("PATCH", `/projects/${this.slug}/documents/${x.slug}`, { category: to + x.category!.slice(it.path.length) });
+    // Names in other languages, empty folders, positions and permissions move along.
+    await api("POST", `/projects/${this.slug}/category-names/rename`, { from: it.path, to });
+    const p = currentProject.get();
+    if (p) currentProject.set({ ...p, ...(await api<Project>("GET", `/projects/${this.slug}`)), role: p.role });
+    return { ...it, path: to };
+  }
+
+  private docLink(d: Doc, here: string, it?: SideItem, canEdit = false) {
+    const dc = it ? this.dropClass(it) : "";
+    const x = it ?? { kind: "doc" as const, path: d.category ?? "", pos: 0, doc: d };
     return d.type === "link" && d.content?.url
-      ? html`<a href=${d.content.url} target="_blank" rel="noopener external" title=${t("nav.external")} @contextmenu=${(e: MouseEvent) => this.openCtx(e, { doc: d })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { doc: d })}>${icon("Link", 15)} ${d.title}<span class="ext">${icon("ExternalLink", 13)}</span></a>`
-      : html`<a href="/p/${this.slug}/d/${d.id}" class=${this.isOpen(d, here) ? "on" : ""} @contextmenu=${(e: MouseEvent) => this.openCtx(e, { doc: d })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { doc: d })}>${icon(docIcon(d.type), 15)} ${d.title}${this.drafts.has(d.id) ? html`<span class="ext" title=${t("draft.sidebar")} aria-label=${t("draft.sidebar")}>${icon("FilePen", 11)}</span>` : ""}${d.restricted ? html`<span class="ext" title=${t("share.restricted")}>${icon("Lock", 11)}</span>` : ""}</a>`;
+      ? html`<a href=${d.content.url} class=${dc} draggable=${it && canEdit ? "true" : "false"} @dragstart=${(e: DragEvent) => this.sideDragStart(e, x, !!it && canEdit)} @dragover=${(e: DragEvent) => this.sideDragOver(e, x)} @dragleave=${() => (this.sideDrop = "")} @drop=${(e: DragEvent) => this.sideDropOn(e, x)} @dragend=${() => { this.sideDrag = undefined; this.sideDrop = ""; }} target="_blank" rel="noopener external" title=${t("nav.external")} @contextmenu=${(e: MouseEvent) => this.openCtx(e, { doc: d })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { doc: d })}>${icon("Link", 15)} ${d.title}<span class="ext">${icon("ExternalLink", 13)}</span></a>`
+      : html`<a href="/p/${this.slug}/d/${d.id}" class="${this.isOpen(d, here) ? "on" : ""} ${dc}" draggable=${it && canEdit ? "true" : "false"} @dragstart=${(e: DragEvent) => this.sideDragStart(e, x, !!it && canEdit)} @dragover=${(e: DragEvent) => this.sideDragOver(e, x)} @dragleave=${() => (this.sideDrop = "")} @drop=${(e: DragEvent) => this.sideDropOn(e, x)} @dragend=${() => { this.sideDrag = undefined; this.sideDrop = ""; }} @contextmenu=${(e: MouseEvent) => this.openCtx(e, { doc: d })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { doc: d })}>${icon(docIcon(d.type), 15)} ${d.title}${this.drafts.has(d.id) ? html`<span class="ext" title=${t("draft.sidebar")} aria-label=${t("draft.sidebar")}>${icon("FilePen", 11)}</span>` : ""}${d.restricted ? html`<span class="ext" title=${t("share.restricted")}>${icon("Lock", 11)}</span>` : ""}</a>`;
   }
 
   /**
@@ -818,6 +926,19 @@ export class PhxProject extends Watched(LitElement) {
       n.children.forEach(sortTree);
     };
     sortTree(root);
+    // One order per folder for its pages and sub-folders (Jan, 2026-12-02):
+    // folders without a position come first, as in a file explorer.
+    const fo = currentProject.get()?.folderOrder ?? {};
+    const mixed = (n: Node): SideItem[] => {
+      const items: SideItem[] = [
+        ...n.children.map((c) => ({ kind: "folder" as const, path: c.path, pos: fo[c.path] ?? 0, node: c })),
+        ...n.docs.map((d) => ({ kind: "doc" as const, path: n.path, pos: d.position ?? 0, doc: d })),
+      ];
+      // Stable: equal positions keep folders (alphabetical) before pages.
+      items.sort((a, b) => a.pos - b.pos);
+      this.sideOrder.set(n.path, items);
+      return items;
+    };
     // Folder pickers (new page, editor) offer every folder of the project.
     const paths = [...nodes.keys()].filter(Boolean);
     // Only the view on the page writes them: a removed view of another
@@ -827,26 +948,25 @@ export class PhxProject extends Watched(LitElement) {
         if (this.isConnected && currentProject.get()?.slug === this.slug) projectFolders.set(paths);
       });
     }
-    // Sub-folders come before the pages of a folder (as in a file explorer),
-    // so a sub-folder never looks like it belongs to the page above it.
     const group = (n: Node, depth: number): unknown => {
       const open = !this.collapsed.has(n.path);
       const id = `cat-${n.path.replace(/[^a-z0-9]+/gi, "-")}`;
+      const me: SideItem = { kind: "folder", path: n.path, pos: 0, node: n };
       return html`<div class=${depth ? "grp sub" : "grp"}>
-        <div class="lbl">
+        <div class="lbl ${this.dropClass(me)}" draggable=${canEdit ? "true" : "false"} @dragstart=${(e: DragEvent) => this.sideDragStart(e, me, canEdit)} @dragover=${(e: DragEvent) => this.sideDragOver(e, me)} @dragleave=${() => (this.sideDrop = "")} @drop=${(e: DragEvent) => this.sideDropOn(e, me)} @dragend=${() => { this.sideDrag = undefined; this.sideDrop = ""; }}>
           <button class="fold" aria-expanded=${open ? "true" : "false"} aria-controls=${id} @click=${() => this.toggleCategory(n.path)}
             @contextmenu=${(e: MouseEvent) => this.openCtx(e, { folder: n.path })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { folder: n.path })}>${icon("ChevronDown", 12)}<span>${n.name}</span></button>
           ${canEdit ? html`<button class="add" title=${t("create.here", { category: n.name })} aria-label=${t("create.here", { category: n.name })} @click=${() => this.create(n.path)}>${icon("Plus", 13)}</button>` : ""}
         </div>
-        ${open ? html`<div id=${id} class="grp">${n.children.map((c) => group(c, depth + 1))}${n.docs.map((d) => this.docLink(d, here))}
+        ${open ? html`<div id=${id} class="grp">${mixed(n).map((it) => (it.kind === "folder" ? group(it.node!, depth + 1) : this.docLink(it.doc!, here, it, canEdit)))}
           ${!n.docs.length && !n.children.length ? html`<span class="empty-folder">${t("folder.empty")}</span>` : ""}</div>` : ""}
       </div>`;
     };
-    return html`${root.children.map((c) => group(c, 0))}
+    return html`${mixed({ ...root, docs: [] }).map((it) => group(it.node!, 0))}
       ${uncategorized.length ? html`<div class="grp">
         <div class="lbl" @contextmenu=${(e: MouseEvent) => this.openCtx(e, { folder: "" })}><span style="flex:1">${t("nav.uncategorized")}</span>
           ${canEdit ? html`<button class="add" title=${t("create.here", { category: t("nav.uncategorized") })} aria-label=${t("create.here", { category: t("nav.uncategorized") })} @click=${() => this.create("")}>${icon("Plus", 13)}</button>` : ""}</div>
-        ${uncategorized.map((d) => this.docLink(d, here))}</div>` : ""}`;
+        ${this.rootDocs(uncategorized).map((it) => this.docLink(it.doc!, here, it, canEdit))}</div>` : ""}`;
   }
 
   aiChat = false;

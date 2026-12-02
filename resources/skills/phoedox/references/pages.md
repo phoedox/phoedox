@@ -26,7 +26,9 @@ request blocks, live blocks, diagrams) is in `page-syntax.md`, each block kind i
 - `create_document` with title, Markdown and `category` (a `/` makes a folder).
   `after` (slug or id of a page) puts it right after that page in its folder; without
   a category it goes into that page's folder. `translations` saves translations in
-  the same call (see `languages.md`).
+  the same call (see `languages.md`). In the sidebar a folder's pages and sub-folders
+  share one order that people arrange by drag and drop (`get_project` → `folderOrder`
+  holds the folders' places); `after` places pages, folders keep where people put them.
 - `update_document` changes only the fields you send:
   - `markdown` replaces the whole text – read the page first.
   - `edits` changes passages: a list of `{old, new}` applied in order; each `old`
