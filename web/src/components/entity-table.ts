@@ -6,6 +6,7 @@ import { hasKey, t } from "../i18n";
 import { icon } from "../icon";
 import { attrLabel, findKind, formatValue, groupColor, groupName, kindName, loadModel, relLabel, type Kind, type Model } from "../model";
 import { currentProject } from "../state";
+import { saveSortPref, sortPref } from "../sortpref";
 import { base } from "./shared";
 import { toast } from "./toasts";
 
@@ -93,7 +94,7 @@ export class PhxEntityTable extends LitElement {
     const params = new URLSearchParams(location.search);
     const fromSaved = this.saved.find((s) => s.slug === params.get("query"));
     const used = this.model.kinds.filter((k) => k.count > 0);
-    this.query = fromSaved?.def ?? { kind: params.get("kind") ?? used[0]?.id ?? this.model.kinds[0]?.id ?? "" };
+    this.query = fromSaved?.def ?? this.withSort({ kind: params.get("kind") ?? used[0]?.id ?? this.model.kinds[0]?.id ?? "" });
     await this.run();
   }
 
@@ -115,7 +116,14 @@ export class PhxEntityTable extends LitElement {
     }
   }
 
+  /** The sort chosen earlier for this kind of entries (saved queries bring their own). */
+  private withSort(q: GraphQuery): GraphQuery {
+    const sort = q.sort ?? sortPref(`entities:${this.project}:${q.kind}`);
+    return sort ? { ...q, sort } : q;
+  }
+
   private setQuery(q: GraphQuery) {
+    if (q.kind !== this.query.kind) q = this.withSort(q);
     if (this.embedded && q.kind !== this.query.kind) {
       const u = new URLSearchParams(location.search);
       u.set("kind", q.kind);
@@ -286,7 +294,11 @@ export class PhxEntityTable extends LitElement {
     const label = (f: string) => fields.find((x) => x.name === f)?.label ?? attrLabel({ name: f, type: "text" });
     const rels = [...new Set([...(k?.relations ?? []).map((x) => x.rel), "located_in", "depends_on"])];
     const edit = this.canEdit;
-    const sortBy = (c: string) => this.setQuery({ ...this.query, sort: this.query.sort === c ? `-${c}` : c });
+    const sortBy = (c: string) => {
+      const sort = this.query.sort === c ? `-${c}` : c;
+      saveSortPref(`entities:${this.project}:${this.query.kind}`, sort);
+      this.setQuery({ ...this.query, sort });
+    };
     if (this.embedded && !m.kinds.some((x) => x.count > 0)) {
       return html`<div class="empty"><p class="muted">${t("graph.empty")}</p>
         ${edit ? html`<a class="btn" href="/p/${this.project}/new-entity">${icon("Plus", 14)} ${t("entity.new")}</a>` : ""}</div>`;

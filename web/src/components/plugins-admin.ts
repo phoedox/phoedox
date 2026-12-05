@@ -9,6 +9,7 @@ import "./admin-settings";
 import { base } from "./shared";
 import { toast } from "./toasts";
 import { currentUser } from "../state";
+import { saveSortPref, sortPref } from "../sortpref";
 
 interface List { plugins: PluginInfo[]; store: boolean; enabled: boolean; unsigned: boolean }
 
@@ -114,7 +115,7 @@ export class PhxPluginsAdmin extends LitElement {
   /** Store list: search, category, sort, hide installed, group by category, page, expanded row. */
   q = "";
   cat = "";
-  sort: "name" | "rating" | "new" = "name";
+  sort: "name" | "rating" | "new" = sortPref("plugins", ["name", "rating", "new"] as const) ?? "name";
   hideInstalled = false;
   grouped = false;
   page = 0;
@@ -550,7 +551,7 @@ export class PhxPluginsAdmin extends LitElement {
         <option value="" ?selected=${!this.cat}>${t("plugins.all_categories", { n: total })}</option>
         ${cats.map((k) => html`<option value=${k} ?selected=${this.cat === k}>${categoryLabel(k)} (${counts.get(k)})</option>`)}
       </select>
-      <select aria-label=${t("plugins.sort")} @change=${(e: Event) => set({ sort: (e.target as HTMLSelectElement).value as "name" } as Partial<this>)}>
+      <select aria-label=${t("plugins.sort")} @change=${(e: Event) => { const sort = (e.target as HTMLSelectElement).value as "name"; saveSortPref("plugins", sort); set({ sort } as Partial<this>); }}>
         <option value="name" ?selected=${this.sort === "name"}>${t("plugins.sort_name")}</option>
         <option value="rating" ?selected=${this.sort === "rating"}>${t("plugins.sort_rating")}</option>
         <option value="new" ?selected=${this.sort === "new"}>${t("plugins.sort_new")}</option>

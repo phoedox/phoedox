@@ -8,6 +8,7 @@ import "./shot-editor";
 import type { PhxBotcheck } from "./botcheck";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { saveSortPref, sortPref } from "../sortpref";
 
 export interface PortalField { id: string; label: Record<string, string>; type: string; options?: string[]; required: boolean; reportTypes?: string[] }
 /** Messages between the widget frame and the loader on the host page
@@ -128,7 +129,7 @@ export class PhxFeedbackPortal extends LitElement {
   tab: "report" | "topics" = "report";
   topics: PublicTopic[] = [];
   topic?: PublicTopic;
-  sort: "votes" | "new" = "votes";
+  sort: "votes" | "new" = sortPref("feedback", ["votes", "new"] as const) ?? "votes";
   query = "";
   private voter = voterKey();
   /** Shown inside a website or game (the feedback widget). */
@@ -387,7 +388,7 @@ export class PhxFeedbackPortal extends LitElement {
     return html`<div class="row" style="margin-bottom:10px">
         <input type="search" placeholder=${t("fbpub.search")} aria-label=${t("fbpub.search")} .value=${this.query} style="flex:1;min-width:180px"
           @input=${(e: Event) => { this.query = (e.target as HTMLInputElement).value; void this.loadTopics(); }}>
-        <select aria-label=${t("fbpub.sort")} style="width:auto" @change=${(e: Event) => { this.sort = (e.target as HTMLSelectElement).value as "votes" | "new"; void this.loadTopics(); }}>
+        <select aria-label=${t("fbpub.sort")} style="width:auto" @change=${(e: Event) => { this.sort = (e.target as HTMLSelectElement).value as "votes" | "new"; saveSortPref("feedback", this.sort); void this.loadTopics(); }}>
           <option value="votes" ?selected=${this.sort === "votes"}>${t("fbpub.sort_votes")}</option><option value="new" ?selected=${this.sort === "new"}>${t("fbpub.sort_new")}</option></select>
       </div>
       <div class="topics">${this.topics.length ? this.topics.map((tp) => html`<div class="topic">${this.voteButton(tp)}<div>

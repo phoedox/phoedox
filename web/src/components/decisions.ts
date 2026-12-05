@@ -6,6 +6,7 @@ import { currentProject, docsVersion } from "../state";
 import { base } from "./shared";
 import { decideQueue, queueHref } from "../decide-queue";
 import { Watched } from "../watched";
+import { saveSortPref, sortPref } from "../sortpref";
 
 /** Decision log of a project: numbered, filterable by status (?status=…). */
 export class PhxDecisions extends Watched(LitElement) {
@@ -64,6 +65,13 @@ export class PhxDecisions extends Watched(LitElement) {
 
   connectedCallback() {
     super.connectedCallback();
+    // The sort chosen earlier stays when people come back (number, -date, …).
+    const pref = sortPref("decisions") ?? "";
+    const col = pref.replace(/^-/, "") as PhxDecisions["sort"];
+    if (["number", "title", "status", "date"].includes(col)) {
+      this.sort = col;
+      this.desc = pref.startsWith("-");
+    }
     const q = new URLSearchParams(location.search);
     const s = q.get("status") as DecisionStatus | null;
     this.status = s && decisionStatuses.includes(s) ? s : "";
@@ -120,6 +128,7 @@ export class PhxDecisions extends Watched(LitElement) {
       this.desc = col === "date";
     }
     this.page = 0;
+    saveSortPref("decisions", (this.desc ? "-" : "") + this.sort);
   }
 
   private th(col: PhxDecisions["sort"], label: string, cls = "") {
