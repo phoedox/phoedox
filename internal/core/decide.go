@@ -27,7 +27,8 @@ type DecideInput struct {
 
 const maxDecideComment = 4000
 
-// Decide answers a proposed decision.
+// Decide answers a proposed decision, or changes the choice of one that was
+// accepted through its options.
 func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in DecideInput) (DocResult, error) {
 	if a.Via == "mcp" || a.Plugin != "" || a.Restricted() || a.User.ID == "" {
 		return DocResult{}, ErrForbidden
@@ -44,61 +45,60 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 	}
 	var adr ADR
 	_ = json.Unmarshal(cur.Content, &adr)
-	if adr.Status != "proposed" || len(adr.Options) == 0 {
+	// Open decisions are answered; decisions accepted through their options
+	// can be changed (another option, or "nothing fits" to reopen them).
+	if len(adr.Options) == 0 || (adr.Status != "proposed" && (adr.Status != "accepted" || adr.Chosen == "")) {
 		return DocResult{}, invalid("validation.decide_not_open", nil, "this decision has no open options")
 	}
 	comment := strings.TrimSpace(in.Comment)
 	if len([]rune(comment)) > maxDecideComment {
 		return DocResult{}, invalid("validation.decide_comment_long", map[string]any{"max": maxDecideComment}, "the comment is too long")
 	}
-	resp := ADRResponse{Choice: strings.TrimSpace(in.Choice), Comment: comment, By: a.User.Name, ByID: a.User.ID, At: store.Now()}
+	resp := ADRResponse{Choice: strings.TrimSpace(in.Choice), Comment: comment, By: a.User.Name, ByID: a.User.ID, At: store.Now(), Changed: adr.Chosen != ""}
 	next := adr
+	if adr.Chosen != "" {
+		// An earlier choice is replaced, not stacked: its text leaves the
+		// decision and the alternatives first.
+		next.Decision, next.Alternatives = withoutChoice(adr)
+		next.Chosen, next.ChosenOptions = "", nil
+	}
 	if resp.Choice == ChoiceNone && len(in.Choices) == 0 {
-		// Stays open: new options are expected.
+		// Open (again): new options are expected.
+		next.Status = "proposed"
 	} else {
 		picked, err := pickOptions(adr, resp.Choice, in.Choices)
 		if err != nil {
 			return DocResult{}, err
 		}
 		var titles, ids []string
-		var chosen []string
 		for _, o := range picked {
 			ids = append(ids, o.ID)
 			titles = append(titles, o.Title)
-			part := "**" + o.Title + "**"
-			if o.Description != "" {
-				part += "\n\n" + o.Description
-			}
-			chosen = append(chosen, part)
 		}
 		resp.Choice, resp.Option = ids[0], strings.Join(titles, " + ")
-		next.Status, next.Chosen, next.ChosenOptions = "accepted", ids[0], nil
+		next.Status, next.Chosen = "accepted", ids[0]
 		if adr.Select == SelectMany {
 			resp.Choices, next.ChosenOptions = ids, ids
 		}
 		if next.Date == "" || next.Date < time.Now().UTC().Format(time.DateOnly) {
 			next.Date = time.Now().UTC().Format(time.DateOnly)
 		}
-		text := strings.Join(chosen, "\n\n")
-		if strings.TrimSpace(adr.Decision) == "" {
+		text := chosenText(picked)
+		if strings.TrimSpace(next.Decision) == "" {
 			next.Decision = text
 		} else {
-			next.Decision = text + "\n\n" + adr.Decision
+			next.Decision = text + "\n\n" + strings.TrimSpace(next.Decision)
 		}
 		// The other options become the considered alternatives.
 		var alt []string
 		for _, x := range adr.Options {
-			if slices.Contains(ids, x.ID) || strings.Contains(adr.Alternatives, x.Title) {
+			if slices.Contains(ids, x.ID) || strings.Contains(next.Alternatives, x.Title) {
 				continue
 			}
-			line := "- **" + x.Title + "**"
-			if x.Description != "" {
-				line += ": " + strings.ReplaceAll(x.Description, "\n", " ")
-			}
-			alt = append(alt, line)
+			alt = append(alt, altLine(x))
 		}
 		if len(alt) > 0 {
-			next.Alternatives = strings.TrimSpace(strings.TrimSpace(adr.Alternatives) + "\n\n" + strings.Join(alt, "\n"))
+			next.Alternatives = strings.TrimSpace(strings.TrimSpace(next.Alternatives) + "\n\n" + strings.Join(alt, "\n"))
 		}
 		if a.User.Name != "" && !slices.Contains(next.Deciders, a.User.Name) {
 			next.Deciders = append(slices.Clone(next.Deciders), a.User.Name)
@@ -115,7 +115,7 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 		return DocResult{}, err
 	}
 	s.contentChanged(ctx, a, doc.ID)
-	s.event(ctx, a, "decision.decide", doc.ID, map[string]any{"choice": resp.Choice, "choices": resp.Choices, "option": resp.Option, "version": doc.Version})
+	s.event(ctx, a, "decision.decide", doc.ID, map[string]any{"choice": resp.Choice, "choices": resp.Choices, "changed": resp.Changed, "option": resp.Option, "version": doc.Version})
 	s.indexDocument(ctx, doc)
 	if id := store.ActorUserID(cur.CreatedBy); id != "" && id != a.User.ID {
 		if u, err := s.DB.UserByID(ctx, id); err == nil {
@@ -131,6 +131,60 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 		}
 	}
 	return DocResult{Applied: true, Document: &doc}, nil
+}
+
+// chosenText is what a choice puts in front of the decision text.
+func chosenText(opts []ADROption) string {
+	parts := make([]string, 0, len(opts))
+	for _, o := range opts {
+		part := "**" + o.Title + "**"
+		if o.Description != "" {
+			part += "\n\n" + o.Description
+		}
+		parts = append(parts, part)
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+// altLine is how an option that was not chosen is listed as an alternative.
+func altLine(o ADROption) string {
+	line := "- **" + o.Title + "**"
+	if o.Description != "" {
+		line += ": " + strings.ReplaceAll(o.Description, "\n", " ")
+	}
+	return line
+}
+
+// withoutChoice returns decision text and alternatives without what the
+// last choice added, so a changed choice replaces it. Text people wrote
+// themselves stays.
+func withoutChoice(adr ADR) (decision, alternatives string) {
+	ids := adr.ChosenOptions
+	if len(ids) == 0 && adr.Chosen != "" {
+		ids = []string{adr.Chosen}
+	}
+	var prev []ADROption
+	for _, o := range adr.Options {
+		if slices.Contains(ids, o.ID) {
+			prev = append(prev, o)
+		}
+	}
+	decision = strings.TrimSpace(adr.Decision)
+	if text := chosenText(prev); len(prev) > 0 && strings.HasPrefix(decision, text) {
+		decision = strings.TrimSpace(strings.TrimPrefix(decision, text))
+	}
+	generated := map[string]bool{}
+	for _, o := range adr.Options {
+		generated[altLine(o)] = true
+	}
+	var keep []string
+	for _, l := range strings.Split(adr.Alternatives, "\n") {
+		if !generated[strings.TrimSpace(l)] {
+			keep = append(keep, l)
+		}
+	}
+	alternatives = strings.TrimSpace(strings.Join(keep, "\n"))
+	return decision, alternatives
 }
 
 // pickOptions resolves the answer to options in their order: exactly one
@@ -189,8 +243,13 @@ func ResponsesMarkdown(content []byte) string {
 	var b strings.Builder
 	for _, r := range adr.Responses {
 		choice := "nothing fits"
-		if r.Choice != ChoiceNone {
+		switch {
+		case r.Choice != ChoiceNone && r.Changed:
+			choice = "changed the choice to " + r.Option
+		case r.Choice != ChoiceNone:
 			choice = "chose " + r.Option
+		case r.Changed:
+			choice = "reopened it: nothing fits"
 		}
 		fmt.Fprintf(&b, "- %s, %s: %s", r.At.UTC().Format(time.DateOnly), r.By, choice)
 		if r.Comment != "" {

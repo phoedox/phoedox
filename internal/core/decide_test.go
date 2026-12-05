@@ -93,11 +93,41 @@ func TestDecideOptions(t *testing.T) {
 		len(a.Deciders) != 1 || a.Date == "" {
 		t.Fatalf("chosen: %+v", a)
 	}
-	if _, err := s.Decide(ctx, owner, p.Slug, doc.Slug, DecideInput{Choice: ChoiceNone}); invalidKey(err) != "validation.decide_not_open" {
-		t.Fatalf("decided twice: %v", err)
-	}
 	if OpenOptions(r.Document.Content) != "" || ResponsesMarkdown(r.Document.Content) == "" {
 		t.Fatal("markdown helpers")
+	}
+
+	// The choice can be changed: the new option replaces the old one in the
+	// decision text and the alternatives.
+	r, err = s.Decide(ctx, owner, p.Slug, doc.Slug, DecideInput{Choice: a.Options[0].ID, Comment: "Doch verteilt."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a = adrOf(r.Document)
+	if a.Status != "accepted" || a.Chosen != a.Options[0].ID || !strings.HasPrefix(a.Decision, "**CockroachDB**") || strings.Contains(a.Decision, "Patroni") ||
+		!strings.Contains(a.Alternatives, "PostgreSQL mit Patroni") || strings.Contains(a.Alternatives, "CockroachDB") ||
+		len(a.Responses) != 3 || !a.Responses[2].Changed || a.Responses[1].Changed {
+		t.Fatalf("changed: %+v", a)
+	}
+	if !strings.Contains(ResponsesMarkdown(r.Document.Content), "changed the choice to CockroachDB") {
+		t.Fatal(ResponsesMarkdown(r.Document.Content))
+	}
+	// "Nothing fits" reopens it without the generated text.
+	r, err = s.Decide(ctx, owner, p.Slug, doc.Slug, DecideInput{Choice: ChoiceNone})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a = adrOf(r.Document); a.Status != "proposed" || a.Chosen != "" || a.Decision != "" || strings.Contains(a.Alternatives, "Patroni") {
+		t.Fatalf("reopened: %+v", a)
+	}
+	// Decisions accepted by hand (without a choice) are not changed here.
+	next = a
+	next.Status, next.Decision = "accepted", "Von Hand."
+	if _, err := s.UpdateDocument(ctx, owner, p.Slug, doc.Slug, DocumentPatch{ADR: &next}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Decide(ctx, owner, p.Slug, doc.Slug, DecideInput{Choice: "o1"}); invalidKey(err) != "validation.decide_not_open" {
+		t.Fatalf("accepted by hand: %v", err)
 	}
 }
 
@@ -148,6 +178,22 @@ func TestDecideMany(t *testing.T) {
 	if rs := a.Responses; len(rs) != 1 || rs[0].Option != "Eigene plus Projekte + Teilen per Link" || strings.Join(rs[0].Choices, ",") != "o2,o3" {
 		t.Fatalf("response: %+v", rs)
 	}
+	// Changing it to one option of the two keeps a single block of text.
+	r2, err := s.Decide(ctx, owner, p.Slug, slug, DecideInput{Choices: []string{"o1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b ADR
+	_ = json.Unmarshal(r2.Document.Content, &b)
+	if b.Decision != "**Alle sehen alles**" || strings.Join(b.ChosenOptions, ",") != "o1" || strings.Count(b.Alternatives, "Eigene plus Projekte") != 1 ||
+		strings.Count(b.Alternatives, "Alle sehen alles") != 0 {
+		t.Fatalf("changed many: %+v", b)
+	}
+	r, err = s.Decide(ctx, owner, p.Slug, slug, DecideInput{Choices: []string{"o2", "o3"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = json.Unmarshal(r.Document.Content, &a)
 	// Editing the accepted decision keeps the server-maintained choice.
 	next := a
 	next.Context = "Neu"

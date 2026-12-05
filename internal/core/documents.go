@@ -70,6 +70,7 @@ type ADRResponse struct {
 	Choices []string   `json:"choices,omitempty"` // with select many: all chosen option ids
 	Option  string     `json:"option,omitempty"`  // title of the chosen option(s) at that time, joined with " + "
 	Comment string     `json:"comment,omitempty"`
+	Changed bool       `json:"changed,omitempty"` // replaced an earlier choice
 	By      string     `json:"by"`
 	ByID    string     `json:"byId,omitempty"`
 	At      store.Time `json:"at"`

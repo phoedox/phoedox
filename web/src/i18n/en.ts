@@ -6088,4 +6088,9 @@ export const en: Record<keyof typeof de, string> = {
   "decide.lead_read_many": "These options are up for decision; several can be chosen together:",
   "decide.comment_ph_many": "Why these options? How do they fit together?",
   "validation.adr_select": "The choice is either \"one option\" or \"several options\".",
+  "decide.change": "Change decision",
+  "decide.change_title": "Change the decision",
+  "decide.change_hint": "Pick other options or say that nothing fits. The decision text and the alternatives follow the new choice; \"Nothing fits\" opens the decision again.",
+  "decide.answer_changed": "Changed to: {option}",
+  "decide.answer_reopened": "Reopened: nothing fits",
 };

@@ -33,6 +33,9 @@ allowed to decide), do not pick one yourself:
    `accepted`, the chosen option(s) its decision text, the others its alternatives;
    with `select: "many"` the response lists all chosen ids in `choices`) or answer
    "nothing fits", each with an optional comment. You never decide.
+   People can change the choice later ("Change decision"): the new option(s)
+   replace the old ones in the decision text and alternatives, and "nothing
+   fits" opens the decision again. Such responses carry `changed: true`.
    With several open decisions, point them to "Decide one after another" on the
    decisions page: it walks through every proposed decision with options, one after
    another (skipping is possible).

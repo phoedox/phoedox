@@ -6086,4 +6086,9 @@ export const de = {
   "decide.lead_read_many": "Diese Optionen stehen zur Wahl, mehrere zusammen sind möglich:",
   "decide.comment_ph_many": "Warum diese Optionen? Wie passen sie zusammen?",
   "validation.adr_select": "Die Auswahl ist entweder „eine Option“ oder „mehrere Optionen“.",
+  "decide.change": "Entscheidung ändern",
+  "decide.change_title": "Entscheidung ändern",
+  "decide.change_hint": "Wähle andere Optionen oder sag, dass nichts passt. Der Entscheidungstext und die Alternativen folgen der neuen Wahl; „Nichts passt“ öffnet die Entscheidung wieder.",
+  "decide.answer_changed": "Geändert auf: {option}",
+  "decide.answer_reopened": "Wieder geöffnet: nichts passt",
 } as const;
