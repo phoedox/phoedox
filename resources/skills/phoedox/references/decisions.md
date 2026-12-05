@@ -26,8 +26,12 @@ allowed to decide), do not pick one yourself:
 1. `create_decision` with `status: proposed`, the context, and `options`: each
    option has a `title` and a Markdown `description` with pros, cons and cost. The
    `decision` field stays empty; Phoedox assigns option ids (`o1`, `o2`, …).
+   When options can be combined (e.g. "own chats" and "sharing by link"), add
+   `select: "many"`: people may then tick several options together. The default
+   (`one`) lets them pick exactly one.
 2. Tell the user to decide on the page: they pick an option (the decision becomes
-   `accepted`, the option its decision text, the others its alternatives) or answer
+   `accepted`, the chosen option(s) its decision text, the others its alternatives;
+   with `select: "many"` the response lists all chosen ids in `choices`) or answer
    "nothing fits", each with an optional comment. You never decide.
    With several open decisions, point them to "Decide one after another" on the
    decisions page: it walks through every proposed decision with options, one after

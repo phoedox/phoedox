@@ -61,7 +61,7 @@ function fullWidth(d: Doc): boolean {
 }
 
 export class PhxDocView extends Watched(LitElement) {
-  static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, deciding: { state: true }, queue: { state: true } };
+  static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, picks: { state: true }, deciding: { state: true }, queue: { state: true } };
   static styles = [base, unsafeCSS(prose), css`
     .decide { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 18px 0; background: var(--surface); }
     .decide h2 { margin-top: 0; display: flex; gap: 8px; align-items: center; }
@@ -219,6 +219,7 @@ export class PhxDocView extends Watched(LitElement) {
       this.error = ""; // from a page loaded before (e.g. with the previous project)
       this.confirming = false;
       this.choice = ""; // a choice made on the page before (queue: skipped)
+      this.picks = [];
       try {
         const proj = currentProject.get();
         this.lang = proj?.mainLocale ? contentLocale.get() || proj.mainLocale : "";
@@ -623,18 +624,24 @@ export class PhxDocView extends Watched(LitElement) {
 
   /** Chosen option id (or "none") in the decide form. */
   choice = "";
+  /** Chosen option ids when several can be picked (select many). */
+  picks: string[] = [];
   deciding = false;
 
   private async decide(e: SubmitEvent, d: Doc) {
     e.preventDefault();
-    if (!this.choice) return;
+    const many = d.content?.select === "many" && this.choice !== "none";
+    if (many ? !this.picks.length : !this.choice) return;
     const form = e.target as HTMLFormElement;
     const comment = String(new FormData(form).get("comment") ?? "").trim();
     this.deciding = true;
     try {
-      await api("POST", `/projects/${this.project}/documents/${d.slug}/decide`, { choice: this.choice, comment, expectVersion: d.version });
+      await api("POST", `/projects/${this.project}/documents/${d.slug}/decide`, many
+        ? { choices: this.picks, comment, expectVersion: d.version }
+        : { choice: this.choice, comment, expectVersion: d.version });
       toast(t(this.choice === "none" ? "decide.done_none" : "decide.done"));
       this.choice = "";
+      this.picks = [];
       form.reset();
       docsVersion.set(docsVersion.get() + 1);
       if (this.queue) {
@@ -649,29 +656,45 @@ export class PhxDocView extends Watched(LitElement) {
     }
   }
 
-  /** Open decision with options: choose one, or answer that nothing fits (ADR-0062). */
+  /** Picks or unpicks an option of a decision with select many; "none" stands alone. */
+  private togglePick(id: string, on: boolean) {
+    if (id === "none") {
+      this.choice = on ? "none" : "";
+      if (on) this.picks = [];
+      return;
+    }
+    this.choice = "";
+    this.picks = on ? [...this.picks.filter((x) => x !== id), id] : this.picks.filter((x) => x !== id);
+  }
+
+  /** Open decision with options: choose one (or several with select many), or answer that nothing fits (ADR-0062). */
   private decidePanel(d: Doc) {
     const c = d.content ?? {};
     const opts: DecisionOption[] = c.options ?? [];
     if (c.status !== "proposed" || !opts.length) return "";
     const canDecide = ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "");
+    const many = c.select === "many";
+    const on = (id: string) => (many && id !== "none" ? this.picks.includes(id) : this.choice === id);
+    const ready = many ? this.picks.length > 0 || this.choice === "none" : !!this.choice;
     const opt = (id: string, title: string, desc: string, cls = "") => canDecide
-      ? html`<label class=${`opt ${cls} ${this.choice === id ? "on" : ""}`}>
-          <input type="radio" name="choice" .value=${id} .checked=${this.choice === id} @change=${() => (this.choice = id)}>
+      ? html`<label class=${`opt ${cls} ${on(id) ? "on" : ""}`}>
+          ${many
+            ? html`<input type="checkbox" name="choice" .value=${id} .checked=${on(id)} @change=${(e: Event) => this.togglePick(id, (e.target as HTMLInputElement).checked)}>`
+            : html`<input type="radio" name="choice" .value=${id} .checked=${this.choice === id} @change=${() => (this.choice = id)}>`}
           <b>${title}</b>${desc ? html`<div class="prose">${unsafeHTML(renderMarkdown(desc, this.project))}</div>` : ""}</label>`
       : html`<div class=${`opt ${cls}`}><span aria-hidden="true">•</span><b>${title}</b>${desc ? html`<div class="prose">${unsafeHTML(renderMarkdown(desc, this.project))}</div>` : ""}</div>`;
     return html`<section class="decide" aria-labelledby="decide-h">
       <h2 id="decide-h">${icon("Scale", 18)} ${t("decide.title")}</h2>
       <form @submit=${(e: SubmitEvent) => this.decide(e, d)}>
         <fieldset>
-          <legend>${t(canDecide ? "decide.lead" : "decide.lead_read")}</legend>
+          <legend>${t(canDecide ? (many ? "decide.lead_many" : "decide.lead") : (many ? "decide.lead_read_many" : "decide.lead_read"))}</legend>
           ${opts.map((o) => opt(o.id ?? "", o.title, o.description ?? ""))}
           ${canDecide ? opt("none", t("decide.none"), t("decide.none_hint"), "none") : ""}
         </fieldset>
         ${canDecide ? html`
           <label class="field">${t("decide.comment")}<textarea name="comment" maxlength="4000"
-            placeholder=${t(this.choice === "none" ? "decide.comment_ph_none" : "decide.comment_ph")}></textarea></label>
-          <div class="row"><button type="submit" ?disabled=${!this.choice || this.deciding}>${icon("Check", 15)} ${t(this.choice === "none" ? "decide.submit_none" : "decide.submit")}</button></div>` : ""}
+            placeholder=${t(this.choice === "none" ? "decide.comment_ph_none" : many ? "decide.comment_ph_many" : "decide.comment_ph")}></textarea></label>
+          <div class="row"><button type="submit" ?disabled=${!ready || this.deciding}>${icon("Check", 15)} ${t(this.choice === "none" ? "decide.submit_none" : "decide.submit")}</button></div>` : ""}
       </form>
     </section>`;
   }

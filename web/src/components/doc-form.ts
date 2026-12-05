@@ -16,7 +16,7 @@ type DocResult = { applied: boolean; document?: Doc };
 /** Built-in app kinds (resources/apps on the server). */
 const APP_KINDS = ["slides", "dashboard", "sheet", "design"];
 export class PhxDocForm extends LitElement {
-  static properties = { project: {}, docSlug: {}, type: {}, kind: {}, category: {}, modal: { type: Boolean }, plugPage: { state: true }, plugEntities: { state: true }, doc: { state: true }, decisions: { state: true }, options: { state: true }, error: { state: true }, busy: { state: true }, live: { state: true } };
+  static properties = { project: {}, docSlug: {}, type: {}, kind: {}, category: {}, modal: { type: Boolean }, plugPage: { state: true }, plugEntities: { state: true }, doc: { state: true }, decisions: { state: true }, options: { state: true }, select: { state: true }, error: { state: true }, busy: { state: true }, live: { state: true } };
   static styles = [base, css`
     form { display: grid; gap: 12px; max-width: 820px; }
     h1.modal { font-size: 18px; margin: 0; }
@@ -49,6 +49,8 @@ export class PhxDocForm extends LitElement {
   decisions: Decision[] = [];
   /** Options of a proposed decision (ADR-0062). */
   options: DecisionOption[] = [];
+  /** How many options can be picked: "" (one) or "many". */
+  select = "";
   /** Markdown pages are edited live; the editor module is loaded on demand. */
   live = false;
   error = "";
@@ -68,6 +70,7 @@ export class PhxDocForm extends LitElement {
         this.doc = await api<Doc>("GET", `/projects/${this.project}/documents/${this.docSlug}`);
         this.type = this.doc.type;
         this.options = (this.doc.content?.options ?? []).map((o: DecisionOption) => ({ ...o }));
+        this.select = this.doc.content?.select ?? "";
         this.loaded = `${this.project}/${this.docSlug}/${this.type}/${this.pageKind}`;
       } catch (e) {
         this.error = e instanceof ApiError ? e.text : t("error.unknown");
@@ -126,7 +129,7 @@ export class PhxDocForm extends LitElement {
     if (this.type === "adr") body.extRef = s("extRef").trim();
     if (this.type === "adr") body.adr = { status: s("status"), date: s("date"), context: s("context"), decision: s("decision"), consequences: s("consequences"), alternatives: s("alternatives"), supersedes: s("supersedes"),
       supersedesPartly: !!s("supersedes") && s("partly") === "1", supersedesScope: s("partly") === "1" ? s("scope") : "",
-      options: this.options.filter((o) => o.title.trim() || (o.description ?? "").trim()) };
+      options: this.options.filter((o) => o.title.trim() || (o.description ?? "").trim()), select: this.select };
     this.busy = true;
     this.error = "";
     try {
@@ -192,6 +195,10 @@ export class PhxDocForm extends LitElement {
     return html`<fieldset class="opts">
       <legend>${t("adr.options")}</legend>
       <p class="muted hint">${t("adr.options_hint")}</p>
+      ${this.options.length ? html`<label class="field">${t("adr.select")}<select .value=${this.select} @change=${(e: Event) => (this.select = (e.target as HTMLSelectElement).value)}>
+        <option value="" ?selected=${this.select !== "many"}>${t("adr.select_one")}</option>
+        <option value="many" ?selected=${this.select === "many"}>${t("adr.select_many")}</option>
+      </select></label>` : ""}
       ${this.options.map((o, i) => html`<div class="opt">
         <div class="head">
           <input aria-label=${t("adr.option_title", { n: i + 1 })} placeholder=${t("adr.option_title", { n: i + 1 })} .value=${o.title} maxlength="200"

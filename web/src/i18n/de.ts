@@ -6079,4 +6079,11 @@ export const de = {
   "validation.order_folder": "{folder} ist kein Unterordner dieses Ordners.",
   "validation.order_twice": "Ein Eintrag kommt doppelt vor.",
   "validation.order_item": "Jeder Eintrag nennt entweder eine Seite oder einen Ordner.",
+  "adr.select": "Auswahl",
+  "adr.select_one": "Eine Option wählen",
+  "adr.select_many": "Mehrere Optionen wählen (z. B. B und C zusammen)",
+  "decide.lead_many": "Wähle eine oder mehrere Optionen oder sag, dass nichts passt.",
+  "decide.lead_read_many": "Diese Optionen stehen zur Wahl, mehrere zusammen sind möglich:",
+  "decide.comment_ph_many": "Warum diese Optionen? Wie passen sie zusammen?",
+  "validation.adr_select": "Die Auswahl ist entweder „eine Option“ oder „mehrere Optionen“.",
 } as const;

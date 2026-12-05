@@ -445,12 +445,13 @@ type decisionFields struct {
 	SupersedesScope  string `json:"supersedes_scope,omitempty" jsonschema:"with supersedes_partly: which part is replaced, e.g. only the choice of database"`
 	// Options of a proposed decision; nil means "not given" for update_decision.
 	Options []core.ADROption `json:"options,omitempty" jsonschema:"for status proposed: the options people choose from in Phoedox (title, description in Markdown with pros and cons; id is assigned). decision may stay empty then. Replaces all options; responses stay."`
+	Select  string           `json:"select,omitempty" jsonschema:"with options: one (default, people pick exactly one option) or many (people may pick several options together, e.g. B and C)"`
 }
 
 func (f decisionFields) adr() core.ADR {
 	return core.ADR{Status: f.Status, Date: f.Date, Deciders: f.Deciders, Context: f.Context, Decision: f.Decision,
 		Consequences: f.Consequences, Alternatives: f.Alternatives, Supersedes: f.Supersedes,
-		SupersedesPartly: f.SupersedesPartly != nil && *f.SupersedesPartly, SupersedesScope: f.SupersedesScope, Options: f.Options}
+		SupersedesPartly: f.SupersedesPartly != nil && *f.SupersedesPartly, SupersedesScope: f.SupersedesScope, Options: f.Options, Select: f.Select}
 }
 
 type listDecisionsIn struct {
@@ -1387,6 +1388,7 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		setIf(&adr.Alternatives, &f.Alternatives)
 		setIf(&adr.Supersedes, &f.Supersedes)
 		setIf(&adr.SupersedesScope, &f.SupersedesScope)
+		setIf(&adr.Select, &f.Select)
 		if f.SupersedesPartly != nil {
 			adr.SupersedesPartly = *f.SupersedesPartly
 		}

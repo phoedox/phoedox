@@ -100,3 +100,64 @@ func TestDecideOptions(t *testing.T) {
 		t.Fatal("markdown helpers")
 	}
 }
+
+func TestDecideMany(t *testing.T) {
+	ctx := context.Background()
+	s, owner, _, _ := setup(t)
+	p, err := s.CreateProject(ctx, owner, ProjectInput{Name: "Mehrfach"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateDocument(ctx, owner, p.Slug, DocumentInput{Type: "adr", Title: "X", ADR: &ADR{Status: "proposed", Select: "several", Options: []ADROption{{Title: "A"}}}}); invalidKey(err) != "validation.adr_select" {
+		t.Fatalf("bad select: %v", err)
+	}
+	one, err := s.CreateDocument(ctx, owner, p.Slug, DocumentInput{Type: "adr", Title: "Eins", ADR: &ADR{Status: "proposed", Select: "one", Options: []ADROption{{Title: "A"}, {Title: "B"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var a ADR
+	_ = json.Unmarshal(one.Document.Content, &a)
+	if a.Select != "" {
+		t.Fatalf("one is the default: %q", a.Select)
+	}
+	if _, err := s.Decide(ctx, owner, p.Slug, one.Document.Slug, DecideInput{Choices: []string{"o1", "o2"}}); invalidKey(err) != "validation.decide_choice" {
+		t.Fatalf("two options on a single choice: %v", err)
+	}
+
+	res, err := s.CreateDocument(ctx, owner, p.Slug, DocumentInput{Type: "adr", Title: "Chats", ADR: &ADR{Status: "proposed", Select: SelectMany,
+		Options: []ADROption{{Title: "Alle sehen alles"}, {Title: "Eigene plus Projekte", Description: "saubere Trennung"}, {Title: "Teilen per Link"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	slug := res.Document.Slug
+	for _, bad := range [][]string{{"o2", "o9"}, {"none", "o1"}, {}} {
+		if _, err := s.Decide(ctx, owner, p.Slug, slug, DecideInput{Choices: bad}); invalidKey(err) != "validation.decide_choice" {
+			t.Fatalf("choices %v: %v", bad, err)
+		}
+	}
+	r, err := s.Decide(ctx, owner, p.Slug, slug, DecideInput{Choices: []string{"o3", "o2", "o3"}, Comment: "B + C"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = json.Unmarshal(r.Document.Content, &a)
+	if a.Status != "accepted" || a.Chosen != "o2" || strings.Join(a.ChosenOptions, ",") != "o2,o3" ||
+		!strings.Contains(a.Decision, "**Eigene plus Projekte**") || !strings.Contains(a.Decision, "**Teilen per Link**") ||
+		!strings.Contains(a.Alternatives, "Alle sehen alles") || strings.Contains(a.Alternatives, "Teilen") {
+		t.Fatalf("many: %+v", a)
+	}
+	if rs := a.Responses; len(rs) != 1 || rs[0].Option != "Eigene plus Projekte + Teilen per Link" || strings.Join(rs[0].Choices, ",") != "o2,o3" {
+		t.Fatalf("response: %+v", rs)
+	}
+	// Editing the accepted decision keeps the server-maintained choice.
+	next := a
+	next.Context = "Neu"
+	next.ChosenOptions = nil
+	u, err := s.UpdateDocument(ctx, owner, p.Slug, slug, DocumentPatch{ADR: &next})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = json.Unmarshal(u.Document.Content, &a)
+	if strings.Join(a.ChosenOptions, ",") != "o2,o3" {
+		t.Fatalf("kept: %+v", a.ChosenOptions)
+	}
+}

@@ -40,12 +40,22 @@ type ADR struct {
 	// Options a proposed decision offers to choose from (ADR-0062). While
 	// there are options, Decision may stay empty until someone decides.
 	Options []ADROption `json:"options,omitempty"`
+	// Select says how many options can be chosen: "" (one) or "many"
+	// (several options together, e.g. B and C).
+	Select string `json:"select,omitempty"`
 	// Responses are maintained by the server: every "decide" with the
 	// chosen option or "none" (nothing fits) and a comment, oldest first.
 	Responses []ADRResponse `json:"responses,omitempty"`
-	// Chosen is maintained by the server: the id of the chosen option.
+	// Chosen is maintained by the server: the id of the chosen option
+	// (with select many: the first of them).
 	Chosen string `json:"chosen,omitempty"`
+	// ChosenOptions is maintained by the server for select many: the ids of
+	// all chosen options in the order of the options.
+	ChosenOptions []string `json:"chosenOptions,omitempty"`
 }
+
+// SelectMany lets people choose several options of a proposed decision.
+const SelectMany = "many"
 
 // ADROption is one option of a proposed decision.
 type ADROption struct {
@@ -56,8 +66,9 @@ type ADROption struct {
 
 // ADRResponse is one answer to a proposed decision.
 type ADRResponse struct {
-	Choice  string     `json:"choice"`           // option id or "none"
-	Option  string     `json:"option,omitempty"` // title of the chosen option at that time
+	Choice  string     `json:"choice"`            // option id or "none"; with several options the first
+	Choices []string   `json:"choices,omitempty"` // with select many: all chosen option ids
+	Option  string     `json:"option,omitempty"`  // title of the chosen option(s) at that time, joined with " + "
 	Comment string     `json:"comment,omitempty"`
 	By      string     `json:"by"`
 	ByID    string     `json:"byId,omitempty"`
@@ -383,6 +394,13 @@ func content(typ, markdown string, adr *ADR, link *Link, board *Board, extra ...
 			return nil, "", err
 		}
 		adr.Options = opts
+		switch adr.Select {
+		case "", "one":
+			adr.Select = ""
+		case SelectMany:
+		default:
+			return nil, "", invalid("validation.adr_select", nil, "adr.select must be one or many")
+		}
 		if strings.TrimSpace(adr.Decision) == "" && (adr.Status != "proposed" || len(adr.Options) == 0) {
 			return nil, "", invalid("validation.adr_decision_required", nil, "adr.decision is required (a proposed decision may offer options instead)")
 		}
@@ -516,7 +534,7 @@ func (s *Service) CreateDocument(ctx context.Context, a Actor, ref string, in Do
 		adr := *in.ADR
 		in.ADR = &adr
 		in.ADR.SupersededBy, in.ADR.PartlySupersededBy = "", nil
-		in.ADR.Responses, in.ADR.Chosen = nil, ""
+		in.ADR.Responses, in.ADR.Chosen, in.ADR.ChosenOptions = nil, "", nil
 		if _, err := s.decisionLinks(ctx, p, in.ADR, "", in.Slug, ""); err != nil {
 			return DocResult{}, err
 		}
@@ -532,7 +550,7 @@ func (s *Service) createDocument(ctx context.Context, a Actor, p store.Project, 
 	if in.Type == store.DocADR && in.ADR != nil {
 		adr := *in.ADR
 		adr.SupersededBy, adr.PartlySupersededBy = "", nil
-		adr.Responses, adr.Chosen = nil, ""
+		adr.Responses, adr.Chosen, adr.ChosenOptions = nil, "", nil
 		in.ADR = &adr
 		var err error
 		if related, err = s.decisionLinks(ctx, p, in.ADR, "", in.Slug, ""); err != nil {
@@ -743,7 +761,7 @@ func (s *Service) patched(ctx context.Context, p store.Project, cur store.Docume
 		if patch.ADR != nil {
 			next := *patch.ADR
 			next.SupersededBy, next.PartlySupersededBy = adr.SupersededBy, adr.PartlySupersededBy // server-maintained
-			next.Responses, next.Chosen = adr.Responses, adr.Chosen
+			next.Responses, next.Chosen, next.ChosenOptions = adr.Responses, adr.Chosen, adr.ChosenOptions
 			adr = &next
 		}
 	case store.DocLink:

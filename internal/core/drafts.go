@@ -314,6 +314,7 @@ func applyDraftPatch(d *store.Draft, typ string, patch DraftPatch) error {
 			var cur ADR
 			_ = json.Unmarshal([]byte(d.Markdown), &cur)
 			next.SupersededBy, next.PartlySupersededBy, next.Responses, next.Chosen = cur.SupersededBy, cur.PartlySupersededBy, cur.Responses, cur.Chosen
+			next.ChosenOptions = cur.ChosenOptions
 			c, _, err := content(store.DocADR, "", &next, nil, nil)
 			if err != nil {
 				return err

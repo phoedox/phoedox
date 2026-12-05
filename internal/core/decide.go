@@ -13,15 +13,16 @@ import (
 
 // Deciding proposed decisions (ADR-0062): a proposed decision can offer
 // options. People with edit rights pick one of them, or answer "nothing
-// fits", each time with an optional comment. Picking an option accepts the
-// decision; "nothing fits" keeps it proposed so whoever prepared it (often
+// fits", each time with an optional comment. Decisions with select "many"
+// take several options at once (choices). Picking accepts the decision; "nothing fits" keeps it proposed so whoever prepared it (often
 // an AI client) can offer new options. AI clients never decide.
 
 // DecideInput is an answer to a proposed decision.
 type DecideInput struct {
-	Choice        string `json:"choice"` // option id or "none"
-	Comment       string `json:"comment,omitempty"`
-	ExpectVersion int    `json:"expectVersion,omitempty"`
+	Choice        string   `json:"choice,omitempty"`  // option id or "none"
+	Choices       []string `json:"choices,omitempty"` // several option ids (decisions with select many)
+	Comment       string   `json:"comment,omitempty"`
+	ExpectVersion int      `json:"expectVersion,omitempty"`
 }
 
 const maxDecideComment = 4000
@@ -52,32 +53,42 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 	}
 	resp := ADRResponse{Choice: strings.TrimSpace(in.Choice), Comment: comment, By: a.User.Name, ByID: a.User.ID, At: store.Now()}
 	next := adr
-	if resp.Choice == ChoiceNone {
+	if resp.Choice == ChoiceNone && len(in.Choices) == 0 {
 		// Stays open: new options are expected.
 	} else {
-		i := slices.IndexFunc(adr.Options, func(o ADROption) bool { return o.ID == resp.Choice })
-		if i < 0 {
-			return DocResult{}, invalid("validation.decide_choice", nil, "choose one of the options or none")
+		picked, err := pickOptions(adr, resp.Choice, in.Choices)
+		if err != nil {
+			return DocResult{}, err
 		}
-		o := adr.Options[i]
-		resp.Option = o.Title
-		next.Status, next.Chosen = "accepted", o.ID
+		var titles, ids []string
+		var chosen []string
+		for _, o := range picked {
+			ids = append(ids, o.ID)
+			titles = append(titles, o.Title)
+			part := "**" + o.Title + "**"
+			if o.Description != "" {
+				part += "\n\n" + o.Description
+			}
+			chosen = append(chosen, part)
+		}
+		resp.Choice, resp.Option = ids[0], strings.Join(titles, " + ")
+		next.Status, next.Chosen, next.ChosenOptions = "accepted", ids[0], nil
+		if adr.Select == SelectMany {
+			resp.Choices, next.ChosenOptions = ids, ids
+		}
 		if next.Date == "" || next.Date < time.Now().UTC().Format(time.DateOnly) {
 			next.Date = time.Now().UTC().Format(time.DateOnly)
 		}
-		chosen := "**" + o.Title + "**"
-		if o.Description != "" {
-			chosen += "\n\n" + o.Description
-		}
+		text := strings.Join(chosen, "\n\n")
 		if strings.TrimSpace(adr.Decision) == "" {
-			next.Decision = chosen
+			next.Decision = text
 		} else {
-			next.Decision = chosen + "\n\n" + adr.Decision
+			next.Decision = text + "\n\n" + adr.Decision
 		}
 		// The other options become the considered alternatives.
 		var alt []string
 		for _, x := range adr.Options {
-			if x.ID == o.ID || strings.Contains(adr.Alternatives, x.Title) {
+			if slices.Contains(ids, x.ID) || strings.Contains(adr.Alternatives, x.Title) {
 				continue
 			}
 			line := "- **" + x.Title + "**"
@@ -104,7 +115,7 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 		return DocResult{}, err
 	}
 	s.contentChanged(ctx, a, doc.ID)
-	s.event(ctx, a, "decision.decide", doc.ID, map[string]any{"choice": resp.Choice, "option": resp.Option, "version": doc.Version})
+	s.event(ctx, a, "decision.decide", doc.ID, map[string]any{"choice": resp.Choice, "choices": resp.Choices, "option": resp.Option, "version": doc.Version})
 	s.indexDocument(ctx, doc)
 	if id := store.ActorUserID(cur.CreatedBy); id != "" && id != a.User.ID {
 		if u, err := s.DB.UserByID(ctx, id); err == nil {
@@ -122,6 +133,33 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 	return DocResult{Applied: true, Document: &doc}, nil
 }
 
+// pickOptions resolves the answer to options in their order: exactly one
+// for ordinary decisions, one or more for decisions with select many.
+func pickOptions(adr ADR, choice string, choices []string) ([]ADROption, error) {
+	want := map[string]bool{}
+	for _, c := range choices {
+		if c = strings.TrimSpace(c); c != "" {
+			want[c] = true
+		}
+	}
+	if len(want) == 0 && choice != "" && choice != ChoiceNone {
+		want[choice] = true
+	}
+	if len(want) == 0 || want[ChoiceNone] || (len(want) > 1 && adr.Select != SelectMany) {
+		return nil, invalid("validation.decide_choice", nil, "choose one of the options or none")
+	}
+	var out []ADROption
+	for _, o := range adr.Options {
+		if want[o.ID] {
+			out = append(out, o)
+		}
+	}
+	if len(out) != len(want) {
+		return nil, invalid("validation.decide_choice", nil, "choose one of the options or none")
+	}
+	return out, nil
+}
+
 // OpenOptions renders the options of a proposed decision as Markdown
 // ("" when the decision is not open or has none).
 func OpenOptions(content []byte) string {
@@ -130,6 +168,9 @@ func OpenOptions(content []byte) string {
 		return ""
 	}
 	var b strings.Builder
+	if adr.Select == SelectMany {
+		b.WriteString("(Several options can be chosen together.)\n\n")
+	}
 	for _, o := range adr.Options {
 		fmt.Fprintf(&b, "### %s\n\n", o.Title)
 		if o.Description != "" {

@@ -6081,4 +6081,11 @@ export const en: Record<keyof typeof de, string> = {
   "validation.order_folder": "{folder} is not a sub-folder of this folder.",
   "validation.order_twice": "An item is listed twice.",
   "validation.order_item": "Each item names either a page or a folder.",
+  "adr.select": "Choice",
+  "adr.select_one": "Pick one option",
+  "adr.select_many": "Pick several options (e.g. B and C together)",
+  "decide.lead_many": "Pick one or more options or say that nothing fits.",
+  "decide.lead_read_many": "These options are up for decision; several can be chosen together:",
+  "decide.comment_ph_many": "Why these options? How do they fit together?",
+  "validation.adr_select": "The choice is either \"one option\" or \"several options\".",
 };
