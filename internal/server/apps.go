@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -19,13 +20,22 @@ import (
 // the bridge the page around an app calls for it.
 
 // requestOrigin is scheme://host of a request (frames live on the host the
-// page came from).
+// page came from). The server-side browser reaches Phoedox over plain http
+// at PHOEDOX_RENDERER_TARGET; its requests keep http even when the public
+// address is https, or the frame would refuse its own page.
 func requestOrigin(cfg config.Config, r *http.Request) string {
 	scheme := "http"
-	if r.TLS != nil || (cfg.BehindProxy && r.Header.Get("X-Forwarded-Proto") == "https") || strings.HasPrefix(cfg.PublicURL, "https://") {
+	if r.TLS != nil || (cfg.BehindProxy && r.Header.Get("X-Forwarded-Proto") == "https") ||
+		(strings.HasPrefix(cfg.PublicURL, "https://") && !plainRendererHost(cfg, r.Host)) {
 		scheme = "https"
 	}
 	return scheme + "://" + r.Host
+}
+
+// plainRendererHost: host is the http address the server-side browser uses.
+func plainRendererHost(cfg config.Config, host string) bool {
+	t, err := url.Parse(cfg.RendererTarget)
+	return err == nil && t.Scheme == "http" && t.Host != "" && strings.EqualFold(t.Host, host)
 }
 
 // appFrame serves an app's files by its sealed address. The response is
