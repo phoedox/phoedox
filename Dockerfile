@@ -1,20 +1,27 @@
 # syntax=docker/dockerfile:1
-FROM oven/bun:1.4 AS web
+# The web build and the Go build run on the build machine's own platform
+# ($BUILDPLATFORM) and cross-compile for the target: under QEMU emulation the
+# arm64 Go build took about 26 minutes instead of 4. Only the small final
+# stages run per target platform.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4 AS web
 WORKDIR /src/web
 COPY web/package.json web/bun.lock* ./
 RUN bun install --frozen-lockfile
 COPY web/ ./
 RUN bun run build
 
-FROM golang:1.27 AS server
+FROM --platform=$BUILDPLATFORM golang:1.27 AS server
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=web /src/web/dist ./web/dist
 ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/phoedox/phoedox/internal/server.Version=${VERSION}" -o /out/phoedox ./cmd/phoedox \
- && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/phx ./cmd/phx \
+ARG TARGETOS TARGETARCH
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    export CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+ && go build -trimpath -ldflags "-s -w -X github.com/phoedox/phoedox/internal/server.Version=${VERSION}" -o /out/phoedox ./cmd/phoedox \
+ && go build -trimpath -ldflags "-s -w" -o /out/phx ./cmd/phx \
  && mkdir -p /data
 
 # Variant with the optional file tools: PDF previews and text (poppler),
