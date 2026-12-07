@@ -107,7 +107,7 @@ func normalizeOptions(opts []ADROption) ([]ADROption, error) {
 		if len([]rune(o.Title)) > 200 {
 			return nil, invalid("validation.adr_option_title", nil, "option titles are at most 200 characters")
 		}
-		if o.ID == "" || o.ID == ChoiceNone || seen[o.ID] || len(o.ID) > 40 {
+		if o.ID == "" || o.ID == ChoiceNone || o.ID == ChoiceAccept || o.ID == ChoiceReject || seen[o.ID] || len(o.ID) > 40 {
 			for {
 				n++
 				if id := fmt.Sprintf("o%d", n); !used[id] && !seen[id] {

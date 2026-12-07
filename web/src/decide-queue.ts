@@ -4,10 +4,11 @@ import type { Decision } from "./api";
 export const decideQueueParam = "queue";
 export const decideQueueValue = "decide";
 
-/** Decisions that wait for a person's choice, oldest first: proposed, with
- * options, and not answered with "nothing fits" (those wait for new options). */
+/** Decisions that wait for a person's choice, oldest first: proposed (with
+ * options to pick from, or a proposal to accept or reject, ADR-0108), and not
+ * answered with "nothing fits" / "needs changes" (those wait for a new version). */
 export function decideQueue(all: Decision[]): Decision[] {
-  return all.filter((d) => d.status === "proposed" && (d.options ?? 0) > 0 && !d.needsOptions).sort((a, b) => a.number - b.number);
+  return all.filter((d) => d.status === "proposed" && !d.needsOptions).sort((a, b) => a.number - b.number);
 }
 
 /** Where the current decision (number n) stands in the queue: its position (0 when it

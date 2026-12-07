@@ -44,6 +44,19 @@ allowed to decide), do not pick one yourself:
    missing) and offer new options with `update_decision` (`options` replaces the
    list; the responses stay).
 
+## Proposals and the status
+
+`status` defaults to `proposed`. Set `accepted` when the decision was already
+made (the user said so, or it is built); otherwise people find a long list of
+open proposals.
+
+A proposed decision **without options** is a proposal: people answer it on the
+page with **Accept** (status `accepted`), **Reject** (`rejected`) or **Needs
+changes** (stays `proposed`, `needsOptions: true` in `list_decisions`; the
+response comment says what to change – revise it with `update_decision`). They
+can change that answer later. Responses carry `choice`: `accept`, `reject` or
+`none`.
+
 ## Import many decisions
 
 - `create_decisions` takes up to 50 at once; each item reports its own result, and an

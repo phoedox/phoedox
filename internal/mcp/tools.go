@@ -432,7 +432,7 @@ type updateBoardIn struct {
 }
 
 type decisionFields struct {
-	Status       string   `json:"status,omitempty" jsonschema:"proposed, accepted, rejected, deprecated, partially_superseded or superseded (the last two are set automatically by supersedes)"`
+	Status       string   `json:"status,omitempty" jsonschema:"proposed (default: people still decide – pick an option, or accept/reject the proposal), accepted (already decided or built), rejected, deprecated, partially_superseded or superseded (the last two are set automatically by supersedes)"`
 	Date         string   `json:"date,omitempty" jsonschema:"YYYY-MM-DD"`
 	Deciders     []string `json:"deciders,omitempty"`
 	Context      string   `json:"context,omitempty" jsonschema:"situation and forces, Markdown"`

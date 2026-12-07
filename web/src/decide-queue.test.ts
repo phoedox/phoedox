@@ -15,19 +15,19 @@ describe("decide queue", () => {
     dec(7),
   ];
 
-  test("only proposed decisions with options that wait for a choice, oldest first", () => {
-    expect(decideQueue(all).map((d) => d.number)).toEqual([3, 5, 7]);
+  test("proposed decisions that wait for a choice or an answer, oldest first", () => {
+    expect(decideQueue(all).map((d) => d.number)).toEqual([2, 3, 5, 7]);
   });
 
   test("steps: position, previous, next", () => {
     const q = decideQueue(all);
-    expect(queueStep(q, q[0].number)).toMatchObject({ pos: 1, total: 3, prev: undefined, next: q[1] });
+    expect(queueStep(q, q[0].number)).toMatchObject({ pos: 1, total: 4, prev: undefined, next: q[1] });
     expect(queueStep(q, q[1].number)).toMatchObject({ pos: 2, prev: q[0], next: q[2] });
   });
 
   test("after the last one the next wraps around to skipped ones", () => {
     const q = decideQueue(all);
-    expect(queueStep(q, q[2].number).next).toBe(q[0]);
+    expect(queueStep(q, q[q.length - 1].number).next).toBe(q[0]);
   });
 
   test("a decided page is out of the queue and continues with the next one", () => {

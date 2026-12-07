@@ -573,7 +573,7 @@ export class PhxDocView extends Watched(LitElement) {
       md ? html`<section><h2>${t(key)}</h2><div class="prose">${unsafeHTML(renderMarkdown(md, this.project))}</div></section>` : "";
     return html`
       ${part("adr.context", c.context)}${this.decidePanel(d)}${part("adr.decision", c.decision)}${part("adr.consequences", c.consequences)}${part("adr.alternatives", c.alternatives)}
-      ${this.answers(d)}
+      ${this.proposalPanel(d)}${this.answers(d)}
       ${c.supersedes ? html`<p class="muted">${t(c.supersedesPartly ? "adr.supersedes_partly_label" : "adr.supersedes")}: ${this.decisionLink(c.supersedes)}${c.supersedesPartly && c.supersedesScope ? html` – ${c.supersedesScope}` : ""}</p>` : ""}`;
   }
 
@@ -642,7 +642,8 @@ export class PhxDocView extends Watched(LitElement) {
       await api("POST", `/projects/${this.project}/documents/${d.slug}/decide`, many
         ? { choices: this.picks, comment, expectVersion: d.version }
         : { choice: this.choice, comment, expectVersion: d.version });
-      toast(t(this.choice === "none" ? "decide.done_none" : "decide.done"));
+      const proposal = !(d.content?.options ?? []).length;
+      toast(t(this.choice === "none" ? (proposal ? "decide.done_changes" : "decide.done_none") : "decide.done"));
       this.choice = "";
       this.picks = [];
       this.changing = false;
@@ -706,16 +707,53 @@ export class PhxDocView extends Watched(LitElement) {
     </section>`;
   }
 
-  /** A decision accepted through its options can be decided again. */
+  /** A decision accepted through its options, or a proposal accepted or rejected
+   * on the page, can be decided again. */
   private changeable(d: Doc) {
     const c = d.content ?? {};
-    return d.type === "adr" && c.status === "accepted" && !!c.chosen && (c.options ?? []).length > 0;
+    if (d.type !== "adr") return false;
+    if ((c.options ?? []).length) return c.status === "accepted" && !!c.chosen;
+    const last = (c.responses ?? []).at(-1)?.choice;
+    return (c.status === "accepted" && last === "accept") || (c.status === "rejected" && last === "reject");
+  }
+
+  /** Proposal without options (ADR-0108): accept it, reject it or ask for changes. */
+  private proposalPanel(d: Doc) {
+    const c = d.content ?? {};
+    const canDecide = ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "");
+    if (d.type !== "adr" || (c.options ?? []).length || !canDecide || !(c.decision ?? "").trim()) return "";
+    const changing = c.status !== "proposed";
+    if (changing && !(this.changing && this.changeable(d))) return "";
+    const opt = (id: string, title: string, hint: string, cls = "") => html`<label class=${`opt ${cls} ${this.choice === id ? "on" : ""}`}>
+      <input type="radio" name="choice" .value=${id} .checked=${this.choice === id} @change=${() => (this.choice = id)}>
+      <b>${title}</b><div class="prose">${hint}</div></label>`;
+    const ph = { accept: "decide.comment_ph_accept", reject: "decide.comment_ph_reject", none: "decide.comment_ph_changes" }[this.choice as "accept"] ?? "decide.comment_ph";
+    const submit = { accept: "decide.accept", reject: "decide.reject", none: "decide.submit_none" }[this.choice as "accept"] ?? "decide.submit";
+    return html`<section class="decide" aria-labelledby="decide-h">
+      <h2 id="decide-h">${icon("Scale", 18)} ${t(changing ? "decide.change_title" : "decide.proposal_title")}</h2>
+      <form @submit=${(e: SubmitEvent) => this.decide(e, d)}>
+        <fieldset>
+          <legend>${t("decide.proposal_lead")}</legend>
+          ${opt("accept", t("decide.accept"), t("decide.accept_hint"))}
+          ${opt("reject", t("decide.reject"), t("decide.reject_hint"))}
+          ${opt("none", t("decide.changes"), t("decide.changes_hint"), "none")}
+        </fieldset>
+        <label class="field">${t("decide.comment")}<textarea name="comment" maxlength="4000" placeholder=${t(ph as "decide.comment_ph")}></textarea></label>
+        <div class="row"><button type="submit" ?disabled=${!this.choice || this.deciding}>${icon("Check", 15)} ${t(submit as "decide.submit")}</button>
+          ${changing ? html`<button type="button" class="ghost" @click=${() => { this.changing = false; this.choice = ""; }}>${t("doc.cancel")}</button>` : ""}</div>
+      </form>
+    </section>`;
   }
 
   /** Opens the decide form again with the current choice ticked. */
   private startChange(d: Doc) {
     const c = d.content ?? {};
     this.changing = true;
+    if (!(c.options ?? []).length) {
+      this.choice = c.status === "accepted" ? "accept" : "reject";
+      void this.updateComplete.then(() => this.renderRoot.querySelector("section.decide")?.scrollIntoView({ block: "start", behavior: "smooth" }));
+      return;
+    }
     this.choice = c.select === "many" ? "" : c.chosen;
     this.picks = c.chosenOptions?.length ? [...c.chosenOptions] : [c.chosen];
     void this.updateComplete.then(() => this.renderRoot.querySelector("section.decide")?.scrollIntoView({ block: "start", behavior: "smooth" }));
@@ -727,12 +765,15 @@ export class PhxDocView extends Watched(LitElement) {
     const canDecide = ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "");
     const change = canDecide && this.changeable(d) && !this.changing;
     if (!rs.length && !change) return "";
-    const said = (r: DecisionResponse) => r.choice === "none"
-      ? t(r.changed ? "decide.answer_reopened" : "decide.answer_none")
-      : t(r.changed ? "decide.answer_changed" : "decide.answer_chose", { option: r.option ?? r.choice });
+    const proposal = !(d.content?.options ?? []).length;
+    const said = (r: DecisionResponse) => r.choice === "accept" || r.choice === "reject"
+      ? (r.changed ? t("decide.answer_changed", { option: t(r.choice === "accept" ? "decide.accepted" : "decide.rejected") }) : t(r.choice === "accept" ? "decide.accepted" : "decide.rejected"))
+      : r.choice === "none"
+        ? t(proposal ? "decide.answer_changes" : r.changed ? "decide.answer_reopened" : "decide.answer_none")
+        : t(r.changed ? "decide.answer_changed" : "decide.answer_chose", { option: r.option ?? r.choice });
     return html`<section><h2 class="row" style="justify-content:space-between">${t("decide.answers")}
         ${change ? html`<button class="ghost" @click=${() => this.startChange(d)}>${icon("Pencil", 14)} ${t("decide.change")}</button>` : ""}</h2><ul class="answers">
-      ${rs.map((r) => html`<li class=${r.choice === "none" ? "none" : "chosen"}>
+      ${rs.map((r) => html`<li class=${r.choice === "none" || r.choice === "reject" ? "none" : "chosen"}>
         <span>${said(r)}</span>
         ${r.comment ? html`<span>${r.comment}</span>` : ""}
         <span class="who">${r.by} · ${formatDate(r.at)}</span></li>`)}

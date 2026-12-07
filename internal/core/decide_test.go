@@ -207,3 +207,61 @@ func TestDecideMany(t *testing.T) {
 		t.Fatalf("kept: %+v", a.ChosenOptions)
 	}
 }
+
+func TestDecideProposal(t *testing.T) {
+	ctx := context.Background()
+	s, owner, _, _ := setup(t)
+	p, err := s.CreateProject(ctx, owner, ProjectInput{Name: "Vorschlag"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := s.CreateDocument(ctx, owner, p.Slug, DocumentInput{Type: "adr", Title: "CIMD", ADR: &ADR{Context: "OAuth", Decision: "CIMD unterstützen."}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	slug := res.Document.Slug
+	adrOf := func(d *store.Document) ADR {
+		var a ADR
+		_ = json.Unmarshal(d.Content, &a)
+		return a
+	}
+	if a := adrOf(res.Document); a.Status != "proposed" {
+		t.Fatalf("default: %q", a.Status)
+	}
+	if _, err := s.Decide(ctx, owner, p.Slug, slug, DecideInput{Choice: "o1"}); invalidKey(err) != "validation.decide_choice" {
+		t.Fatalf("option on a proposal: %v", err)
+	}
+	// Asking for changes keeps it proposed and marks it in the list.
+	if _, err := s.Decide(ctx, owner, p.Slug, slug, DecideInput{Choice: ChoiceNone, Comment: "Erst DCR."}); err != nil {
+		t.Fatal(err)
+	}
+	if ds, _ := s.Decisions(ctx, owner, p.Slug, "", ""); len(ds) != 1 || ds[0].Status != "proposed" || !ds[0].NeedsOptions {
+		t.Fatalf("changes: %+v", ds)
+	}
+	r, err := s.Decide(ctx, owner, p.Slug, slug, DecideInput{Choice: ChoiceAccept})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := adrOf(r.Document)
+	if a.Status != "accepted" || a.Decision != "CIMD unterstützen." || len(a.Deciders) != 1 || a.Date == "" || len(a.Responses) != 2 || a.Responses[1].Changed {
+		t.Fatalf("accepted: %+v", a)
+	}
+	// The answer can be changed.
+	if r, err = s.Decide(ctx, owner, p.Slug, slug, DecideInput{Choice: ChoiceReject}); err != nil {
+		t.Fatal(err)
+	}
+	if a = adrOf(r.Document); a.Status != "rejected" || !a.Responses[2].Changed {
+		t.Fatalf("rejected: %+v", a)
+	}
+	if !strings.Contains(ResponsesMarkdown(r.Document.Content), "rejected it") {
+		t.Fatal(ResponsesMarkdown(r.Document.Content))
+	}
+	// Decisions accepted by hand are not answered here.
+	h, err := s.CreateDocument(ctx, owner, p.Slug, DocumentInput{Type: "adr", Title: "Hand", ADR: &ADR{Status: "accepted", Decision: "x"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Decide(ctx, owner, p.Slug, h.Document.Slug, DecideInput{Choice: ChoiceReject}); invalidKey(err) != "validation.decide_not_open" {
+		t.Fatalf("by hand: %v", err)
+	}
+}

@@ -45,16 +45,64 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 	}
 	var adr ADR
 	_ = json.Unmarshal(cur.Content, &adr)
-	// Open decisions are answered; decisions accepted through their options
-	// can be changed (another option, or "nothing fits" to reopen them).
-	if len(adr.Options) == 0 || (adr.Status != "proposed" && (adr.Status != "accepted" || adr.Chosen == "")) {
-		return DocResult{}, invalid("validation.decide_not_open", nil, "this decision has no open options")
-	}
 	comment := strings.TrimSpace(in.Comment)
 	if len([]rune(comment)) > maxDecideComment {
 		return DocResult{}, invalid("validation.decide_comment_long", map[string]any{"max": maxDecideComment}, "the comment is too long")
 	}
-	resp := ADRResponse{Choice: strings.TrimSpace(in.Choice), Comment: comment, By: a.User.Name, ByID: a.User.ID, At: store.Now(), Changed: adr.Chosen != ""}
+	resp := ADRResponse{Choice: strings.TrimSpace(in.Choice), Comment: comment, By: a.User.Name, ByID: a.User.ID, At: store.Now()}
+	var next ADR
+	if len(adr.Options) == 0 {
+		if next, err = answerProposal(adr, &resp); err != nil {
+			return DocResult{}, err
+		}
+	} else if next, err = answerOptions(adr, &resp, in.Choices); err != nil {
+		return DocResult{}, err
+	}
+	if next.Status != "proposed" && a.User.Name != "" && !slices.Contains(next.Deciders, a.User.Name) {
+		next.Deciders = append(slices.Clone(next.Deciders), a.User.Name)
+	}
+	// Responses and the choice are server-maintained, so they are written here
+	// after the patch keeps the old ones.
+	next.Responses = append(slices.Clone(adr.Responses), resp)
+	b, _ := json.Marshal(next)
+	doc := cur
+	doc.Content = b
+	doc, err = s.DB.UpdateDocument(ctx, doc, in.ExpectVersion, a.String())
+	if err != nil {
+		return DocResult{}, err
+	}
+	s.contentChanged(ctx, a, doc.ID)
+	s.event(ctx, a, "decision.decide", doc.ID, map[string]any{"choice": resp.Choice, "choices": resp.Choices, "changed": resp.Changed, "option": resp.Option, "version": doc.Version})
+	s.indexDocument(ctx, doc)
+	if id := store.ActorUserID(cur.CreatedBy); id != "" && id != a.User.ID {
+		if u, err := s.DB.UserByID(ctx, id); err == nil {
+			body := resp.Option
+			switch resp.Choice {
+			case ChoiceNone:
+				body = "–"
+			case ChoiceAccept:
+				body = "✓"
+			case ChoiceReject:
+				body = "✗"
+			}
+			if comment != "" {
+				body = fmt.Sprintf("%s · %s", body, comment)
+			}
+			s.notify(ctx, u, Note{Kind: "decision.answered", ProjectID: p.ID, Project: p.Name, Subject: doc.ID, Title: doc.Title, Body: body,
+				Link: "/p/" + p.Slug + "/d/" + doc.Slug, Actor: a.User.Name})
+		}
+	}
+	return DocResult{Applied: true, Document: &doc}, nil
+}
+
+// answerOptions applies an answer to a decision with options: one or more
+// options accept it, "nothing fits" keeps (or makes) it open. Decisions
+// accepted through their options can be answered again (ADR-0107).
+func answerOptions(adr ADR, resp *ADRResponse, choices []string) (ADR, error) {
+	if adr.Status != "proposed" && (adr.Status != "accepted" || adr.Chosen == "") {
+		return ADR{}, invalid("validation.decide_not_open", nil, "this decision has no open options")
+	}
+	resp.Changed = adr.Chosen != ""
 	next := adr
 	if adr.Chosen != "" {
 		// An earlier choice is replaced, not stacked: its text leaves the
@@ -62,13 +110,13 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 		next.Decision, next.Alternatives = withoutChoice(adr)
 		next.Chosen, next.ChosenOptions = "", nil
 	}
-	if resp.Choice == ChoiceNone && len(in.Choices) == 0 {
+	if resp.Choice == ChoiceNone && len(choices) == 0 {
 		// Open (again): new options are expected.
 		next.Status = "proposed"
 	} else {
-		picked, err := pickOptions(adr, resp.Choice, in.Choices)
+		picked, err := pickOptions(adr, resp.Choice, choices)
 		if err != nil {
-			return DocResult{}, err
+			return ADR{}, err
 		}
 		var titles, ids []string
 		for _, o := range picked {
@@ -100,37 +148,45 @@ func (s *Service) Decide(ctx context.Context, a Actor, ref, docRef string, in De
 		if len(alt) > 0 {
 			next.Alternatives = strings.TrimSpace(strings.TrimSpace(next.Alternatives) + "\n\n" + strings.Join(alt, "\n"))
 		}
-		if a.User.Name != "" && !slices.Contains(next.Deciders, a.User.Name) {
-			next.Deciders = append(slices.Clone(next.Deciders), a.User.Name)
-		}
 	}
-	// Responses and the choice are server-maintained, so they are written here
-	// after the patch keeps the old ones.
-	next.Responses = append(slices.Clone(adr.Responses), resp)
-	b, _ := json.Marshal(next)
-	doc := cur
-	doc.Content = b
-	doc, err = s.DB.UpdateDocument(ctx, doc, in.ExpectVersion, a.String())
-	if err != nil {
-		return DocResult{}, err
+	return next, nil
+}
+
+// Answers to a proposal without options (ADR-0108).
+const (
+	ChoiceAccept = "accept"
+	ChoiceReject = "reject"
+)
+
+// answerProposal applies an answer to a proposed decision without options:
+// accept it, reject it, or ask for changes ("none", it stays proposed). An
+// answer given this way can be changed later.
+func answerProposal(adr ADR, resp *ADRResponse) (ADR, error) {
+	last := ""
+	if n := len(adr.Responses); n > 0 {
+		last = adr.Responses[n-1].Choice
 	}
-	s.contentChanged(ctx, a, doc.ID)
-	s.event(ctx, a, "decision.decide", doc.ID, map[string]any{"choice": resp.Choice, "choices": resp.Choices, "changed": resp.Changed, "option": resp.Option, "version": doc.Version})
-	s.indexDocument(ctx, doc)
-	if id := store.ActorUserID(cur.CreatedBy); id != "" && id != a.User.ID {
-		if u, err := s.DB.UserByID(ctx, id); err == nil {
-			body := resp.Option
-			if resp.Choice == ChoiceNone {
-				body = "–"
-			}
-			if comment != "" {
-				body = fmt.Sprintf("%s · %s", body, comment)
-			}
-			s.notify(ctx, u, Note{Kind: "decision.answered", ProjectID: p.ID, Project: p.Name, Subject: doc.ID, Title: doc.Title, Body: body,
-				Link: "/p/" + p.Slug + "/d/" + doc.Slug, Actor: a.User.Name})
-		}
+	answered := (adr.Status == "accepted" && last == ChoiceAccept) || (adr.Status == "rejected" && last == ChoiceReject)
+	if (adr.Status != "proposed" && !answered) || strings.TrimSpace(adr.Decision) == "" {
+		return ADR{}, invalid("validation.decide_not_open", nil, "this decision has no open options")
 	}
-	return DocResult{Applied: true, Document: &doc}, nil
+	resp.Changed = answered
+	next := adr
+	switch resp.Choice {
+	case ChoiceAccept:
+		next.Status = "accepted"
+	case ChoiceReject:
+		next.Status = "rejected"
+	case ChoiceNone:
+		next.Status = "proposed"
+		return next, nil
+	default:
+		return ADR{}, invalid("validation.decide_choice", nil, "accept, reject or ask for changes")
+	}
+	if today := time.Now().UTC().Format(time.DateOnly); next.Date == "" || next.Date < today {
+		next.Date = today
+	}
+	return next, nil
 }
 
 // chosenText is what a choice puts in front of the decision text.
@@ -244,6 +300,12 @@ func ResponsesMarkdown(content []byte) string {
 	for _, r := range adr.Responses {
 		choice := "nothing fits"
 		switch {
+		case r.Choice == ChoiceAccept:
+			choice = "accepted it"
+		case r.Choice == ChoiceReject:
+			choice = "rejected it"
+		case r.Choice == ChoiceNone && len(adr.Options) == 0:
+			choice = "asked for changes"
 		case r.Choice != ChoiceNone && r.Changed:
 			choice = "changed the choice to " + r.Option
 		case r.Choice != ChoiceNone:
