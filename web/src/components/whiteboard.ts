@@ -6,6 +6,7 @@
 // with text or handwriting, a laser pointer and export.
 
 import { LitElement, css, html, nothing } from "lit";
+import { ZOOM_STEP, wheelZoomFactor } from "../wb-zoom";
 import rough from "roughjs";
 import { ApiError, api, type Doc, type Entity } from "../api";
 import { userColor } from "../collab";
@@ -1927,7 +1928,7 @@ export class PhxWhiteboard extends LitElement {
   private onWheel = (ev: WheelEvent) => {
     ev.preventDefault();
     this.menu = null;
-    if (ev.ctrlKey || ev.metaKey) this.zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * 0.01));
+    if (ev.ctrlKey || ev.metaKey) this.zoomAt(ev.clientX, ev.clientY, wheelZoomFactor(ev.deltaY, ev.deltaMode));
     else {
       this.view.x -= ev.deltaX;
       this.view.y -= ev.deltaY;
@@ -3259,8 +3260,8 @@ export class PhxWhiteboard extends LitElement {
         ${this.peers.length ? html`<span class="avatars" title=${this.peers.map((p) => p.name).join(", ")}>${this.peers.map((p) => html`<span style="background:${p.color}">${p.name.slice(0, 2).toUpperCase()}</span>`)}</span>` : nothing}
       </div>
       <div class="bar zoom">
-        <button aria-label=${t("wb.zoom_out")} title=${t("wb.zoom_out")} @click=${() => this.zoomBy(1 / 1.2)}>${icon("ZoomOut", 16)}</button><span>${this.zoom} %</span>
-        <button aria-label=${t("wb.zoom_in")} title=${t("wb.zoom_in")} @click=${() => this.zoomBy(1.2)}>${icon("ZoomIn", 16)}</button>
+        <button aria-label=${t("wb.zoom_out")} title=${t("wb.zoom_out")} @click=${() => this.zoomBy(1 / ZOOM_STEP)}>${icon("ZoomOut", 16)}</button><span>${this.zoom} %</span>
+        <button aria-label=${t("wb.zoom_in")} title=${t("wb.zoom_in")} @click=${() => this.zoomBy(ZOOM_STEP)}>${icon("ZoomIn", 16)}</button>
         <button aria-label=${t("wb.fit")} title=${t("wb.fit")} @click=${() => this.fit()}>${icon("Maximize", 16)}</button>
         ${this.standalone || !this.doc ? nothing : html`<button aria-label=${t(this.maximized ? "wb.restore" : "wb.maximize")} title=${t(this.maximized ? "wb.restore" : "wb.maximize")} aria-pressed=${this.maximized ? "true" : "false"}
           @click=${() => this.setMaximized(!this.maximized)}>${icon(this.maximized ? "Minimize2" : "Maximize2", 16)}</button>
