@@ -6110,4 +6110,5 @@ export const en: Record<keyof typeof de, string> = {
   "decide.list_proposal": "Waiting to be accepted or rejected",
   "decide.list_changes": "Changes requested",
   "decide.comment_ph_accept": "Anything to keep in mind?",
+  "app.updated": "Phoedox was updated. Reload the page to load the new version.",
 };

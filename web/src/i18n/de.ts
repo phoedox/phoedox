@@ -6108,4 +6108,5 @@ export const de = {
   "decide.list_proposal": "Wartet auf Annehmen oder Ablehnen",
   "decide.list_changes": "Änderungen angefordert",
   "decide.comment_ph_accept": "Etwas zu beachten?",
+  "app.updated": "Phoedox wurde aktualisiert. Lade die Seite neu, um die neue Version zu laden.",
 } as const;

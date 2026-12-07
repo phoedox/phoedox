@@ -185,6 +185,14 @@ func spa(web fs.FS) http.Handler {
 		}
 		if p != "/" {
 			if _, err := fs.Stat(web, p[1:]); err != nil {
+				// Build files that no longer exist (an open tab from before an
+				// update asks for an old chunk) are a 404, not the app page:
+				// HTML in place of a script only hides the cause.
+				if strings.HasPrefix(p, "/assets/") {
+					w.Header().Set("Cache-Control", "no-store")
+					http.NotFound(w, r)
+					return
+				}
 				r.URL.Path = "/"
 			}
 		}

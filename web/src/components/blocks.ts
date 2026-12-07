@@ -2,6 +2,7 @@
 // pages (doc view, shared view, editor) and only load what they need.
 
 import { LitElement, css, html, type PropertyValues } from "lit";
+import { isStaleBuild } from "../stale-build";
 import { ApiError, api, type Doc } from "../api";
 import { locale, t } from "../i18n";
 import { icon, iconSVG } from "../icon";
@@ -97,6 +98,14 @@ export class PhxMermaid extends HTMLElement {
         el.style.removeProperty("stroke");
       });
     } catch (e) {
+      if (isStaleBuild(e)) {
+        // Not an error in the diagram: the tab is older than the last update.
+        root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:8px;padding:8px 12px;background:var(--surface);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+          button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}</style>
+          <div class="err" role="status"><span>${t("app.updated").replace(/</g, "&lt;")}</span><button type="button">${t("app.reload").replace(/</g, "&lt;")}</button></div>`;
+        root.querySelector("button")?.addEventListener("click", () => location.reload());
+        return;
+      }
       const msg = (e instanceof Error ? e.message : String(e)).replace(/</g, "&lt;");
       root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:8px;padding:8px 12px;background:var(--surface)}
         b{display:block;font-size:13px;color:var(--bad);margin-bottom:4px}pre{margin:0;white-space:pre-wrap;font:12px/1.45 var(--font-mono);color:var(--muted)}</style>
