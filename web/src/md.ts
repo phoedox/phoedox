@@ -3,6 +3,7 @@ import DOMPurify from "dompurify";
 import { blockDef } from "./blocks";
 import { Marked, type Tokens } from "marked";
 import { iconSVG } from "./icon";
+import { colorAt, colorChipHTML, colorCode, colorStart } from "./color-code";
 import { CALLOUT_START, COLOR_SPAN, INLINE_MATH, TIME, UNDERLINE, parseCallout, parseColorAttrs } from "./syntax";
 
 // Same rule as the server (internal/graph): a mention starts the text or
@@ -162,6 +163,18 @@ const marked = new Marked({
       return `<a href="${escape(wikiHref(tok.ref, context.project))}" class="pagelink">${escape(tok.label || tok.ref)}</a>`;
     },
   }, {
+    // A colour code in running text (#bdbdbd, rgb(…), oklch(…)): a swatch on a chip.
+    name: "colorcode",
+    level: "inline",
+    start: (src: string) => colorStart(src),
+    tokenizer(src: string) {
+      const c = colorAt(src);
+      return c ? { type: "colorcode", raw: c, color: c } : undefined;
+    },
+    renderer(tok: any) {
+      return colorChipHTML(tok.color, false);
+    },
+  }, {
     name: "mention",
     level: "inline",
     start(src: string) {
@@ -180,6 +193,10 @@ const marked = new Marked({
     },
   }],
   renderer: {
+    codespan({ text }: Tokens.Codespan) {
+      const c = colorCode(text);
+      return c ? colorChipHTML(c, true) : false;
+    },
     code({ text, lang }: Tokens.Code) {
       const kind = (lang ?? "").split(/\s/)[0];
       const value = text.trim();

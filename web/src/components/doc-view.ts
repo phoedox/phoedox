@@ -42,6 +42,11 @@ export const prose = `
   .prose h1, .prose h2, .prose h3 { margin: 1.4em 0 .5em; }
   .prose pre { background: var(--surface2); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
   .prose code { font-family: var(--font-mono); font-size: .9em; }
+  /* Colour codes (ADR-0110): a swatch of the colour on a chip. */
+  .prose .color-code { display: inline-flex; align-items: center; gap: .35em; padding: 0 .4em; border-radius: 6px;
+    background: var(--surface2); white-space: nowrap; line-height: 1.5; vertical-align: baseline; }
+  .prose .color-swatch { width: .8em; height: .8em; border-radius: 50%; flex: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 22%, transparent); }
   .prose a[title="mention"] { background: var(--accent-soft); padding: 0 5px; border-radius: 4px; text-decoration: none; }
   .prose table { border-collapse: collapse; } .prose td, .prose th { border: 1px solid var(--line); padding: 6px 10px; }
   .prose img, .prose .ed-img img { max-width: 100%; height: auto; border-radius: 8px; vertical-align: middle; }
