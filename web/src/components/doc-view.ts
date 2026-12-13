@@ -3,6 +3,7 @@ import { pluginDocActions, uiLabel } from "../plugin-host";
 import "./plugin-doc";
 import { applyAutoLinks, projectAutoLinks } from "../autolinks";
 import { onProjectChange } from "../project-live";
+import { cachedGet, docPath, showsDraft } from "../prefetch";
 import { LitElement, css, html, unsafeCSS } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { ApiError, adrRef, api, type Decision, type DecisionOption, type DecisionResponse, type Doc, type DraftInfo } from "../api";
@@ -225,15 +226,15 @@ export class PhxDocView extends Watched(LitElement) {
         const proj = currentProject.get();
         this.lang = proj?.mainLocale ? contentLocale.get() || proj.mainLocale : "";
         this.mainDiff = undefined;
-        const doc = await api<Doc>("GET", `/projects/${this.project}/documents/${this.docSlug}${this.lang ? `?lang=${this.lang}` : ""}`);
+        const doc = await cachedGet<Doc>(docPath(this.project, this.docSlug, this.lang));
         if (doc.type === "adr" && (doc.content?.supersedes || doc.content?.supersededBy || doc.content?.partlySupersededBy?.length)) {
           const all = await api<Decision[]>("GET", `/projects/${this.project}/decisions`).catch(() => []);
           this.related = new Map(all.map((d) => [d.slug, d]));
         }
         this.draft = undefined;
         this.showDiff = false;
-        if (!this.kiosk && (doc.type === "markdown" || !!pluginDocType(doc.type)?.drafts) && ["editor", "owner"].includes(doc.role ?? currentProject.get()?.role ?? "")) {
-          this.draft = await api<DraftInfo>("GET", `/projects/${this.project}/documents/${doc.id}/draft`).catch(() => undefined);
+        if (!this.kiosk && showsDraft(doc)) {
+          this.draft = await cachedGet<DraftInfo>(`/projects/${this.project}/documents/${doc.id}/draft`).catch(() => undefined);
         }
         const queue = doc.type === "adr" && !this.kiosk && this.queueMode() ? await this.loadQueue() : undefined;
         if (this.loaded !== key) return; // a newer load started meanwhile
