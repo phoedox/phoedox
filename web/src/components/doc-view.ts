@@ -4,6 +4,7 @@ import "./plugin-doc";
 import { applyAutoLinks, projectAutoLinks } from "../autolinks";
 import { onProjectChange } from "../project-live";
 import { cachedGet, docPath, showsDraft } from "../prefetch";
+import { withoutColorChip } from "../color-remove";
 import { LitElement, css, html, unsafeCSS } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { ApiError, adrRef, api, type Decision, type DecisionOption, type DecisionResponse, type Doc, type DraftInfo } from "../api";
@@ -67,8 +68,15 @@ function fullWidth(d: Doc): boolean {
 }
 
 export class PhxDocView extends Watched(LitElement) {
-  static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, picks: { state: true }, changing: { state: true }, deciding: { state: true }, queue: { state: true } };
+  static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, picks: { state: true }, changing: { state: true }, deciding: { state: true }, queue: { state: true }, colorMenu: { state: true } };
   static styles = [base, unsafeCSS(prose), css`
+    .color-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; padding: 4px; min-width: 200px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+      transform-origin: top left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+      @starting-style { opacity: 0; transform: scale(.97); } }
+    .color-menu button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: 6px; text-align: left; }
+    .color-menu button:hover, .color-menu button:focus-visible { background: var(--surface2); outline: none; }
+    @media (prefers-reduced-motion: reduce) { .color-menu { transition: opacity var(--dur-fast) ease; @starting-style { transform: none; } } }
     .decide { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 18px 0; background: var(--surface); }
     .decide h2 { margin-top: 0; display: flex; gap: 8px; align-items: center; }
     .decide fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
@@ -178,6 +186,8 @@ export class PhxDocView extends Watched(LitElement) {
   private gutterTimer?: ReturnType<typeof setTimeout>;
   /** Wall display: only title and content, never the live editor. */
   kiosk = false;
+  /** Right-click menu on a colour chip (ADR-0110): where, and which chip of the page. */
+  colorMenu?: { x: number; y: number; n: number; opener: HTMLElement };
 
   /** Loads the page again in place (after its access changed); open dialogs stay. */
   async reload() {
@@ -565,7 +575,7 @@ export class PhxDocView extends Watched(LitElement) {
       return html`<phx-app-view .project=${this.project} .doc=${d}></phx-app-view>`;
     }
     // Reading the plugin blocks re-renders once a project's plugins are known (ADR-0086).
-    if (d.type === "markdown") return html`<div class="prose" data-plugin-blocks=${pluginBlocks.get().size}>${unsafeHTML(renderMarkdown(withoutTitle(c.markdown ?? "", d.title), this.project, d.id))}</div>`;
+    if (d.type === "markdown") return html`<div class="prose page-md" data-plugin-blocks=${pluginBlocks.get().size}>${unsafeHTML(renderMarkdown(withoutTitle(c.markdown ?? "", d.title), this.project, d.id))}</div>`;
     if (d.type === "link") return html`<p><a class="btn" href=${c.url} target="_blank" rel="noopener external">${icon("ExternalLink", 15)} ${t("doc.open_link")}</a></p>
       <p class="mono muted">${c.url}</p>
       <p class="row">${c.archive ? html`<a class="btn ghost" href=${fileURL({ id: c.archive.file, name: d.title })} target="_blank">${icon("Archive", 15)} ${t("link.archived_copy", { date: formatDate(c.archive.at) })}</a>` : ""}
@@ -798,6 +808,64 @@ export class PhxDocView extends Watched(LitElement) {
         @click=${() => this.toggleFavorite(false, !pinned)}>${icon("Pin", 15)}</button>` : ""}`;
   }
 
+  /** The page's own text (a markdown page in its main language, no open draft) can be changed here. */
+  private colorChips(): HTMLElement[] | undefined {
+    const d = this.doc;
+    if (!d || d.type !== "markdown" || this.kiosk || this.draft || d.translation) return undefined;
+    if (!["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")) return undefined;
+    return [...this.renderRoot.querySelectorAll<HTMLElement>(".prose.page-md .color-code")];
+  }
+
+  private onColorMenu = (e: MouseEvent) => {
+    const chip = e.composedPath().find((n): n is HTMLElement => n instanceof HTMLElement && n.classList.contains("color-code"));
+    const n = chip ? this.colorChips()?.indexOf(chip) ?? -1 : -1;
+    if (!chip || n < 0) return; // the browser's own menu
+    e.preventDefault();
+    this.colorMenu = { x: e.clientX, y: e.clientY, n, opener: chip };
+    void this.updateComplete.then(() => {
+      this.renderRoot.querySelector<HTMLElement>(".color-menu button")?.focus();
+      setTimeout(() => window.addEventListener("pointerdown", this.closeColorMenu, { once: true }));
+    });
+  };
+
+  private closeColorMenu = (e?: Event) => {
+    if (e && e.composedPath().some((n) => n instanceof HTMLElement && n.classList.contains("color-menu"))) {
+      window.addEventListener("pointerdown", this.closeColorMenu, { once: true });
+      return;
+    }
+    this.colorMenu = undefined;
+  };
+
+  /** "Not a colour": the page's Markdown keeps the text but no longer shows this chip. */
+  private async notAColor() {
+    const m = this.colorMenu;
+    const d = this.doc;
+    this.colorMenu = undefined;
+    if (!m || !d) return;
+    const md = withoutColorChip(String(d.content?.markdown ?? ""), d.title, m.n);
+    if (md === undefined) {
+      toast(t("color.not_found"), "error");
+      return;
+    }
+    try {
+      await api("PATCH", `/projects/${this.project}/documents/${d.id}`, { markdown: md, expectVersion: d.version });
+      toast(t("color.removed"), "ok");
+      await this.reload();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+    }
+  }
+
+  private colorMenuView() {
+    const m = this.colorMenu;
+    if (!m) return "";
+    const x = Math.min(m.x, innerWidth - 220), y = Math.min(m.y, innerHeight - 60);
+    return html`<div class="color-menu" role="menu" style=${`left:${x}px;top:${y}px`}
+      @keydown=${(e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); this.colorMenu = undefined; m.opener.focus?.(); } }}>
+      <button role="menuitem" @click=${() => this.notAColor()}>${icon("Eraser", 15)} ${t("color.not_color")}</button>
+    </div>`;
+  }
+
   render() {
     if (this.error) return html`<p class="error">${this.error}</p>`;
     const d = this.doc;
@@ -811,7 +879,8 @@ export class PhxDocView extends Watched(LitElement) {
     if (this.kiosk) return html`<article class="enter wide kiosk"><header><div><h1>${d.title}</h1></div></header>${this.body(d)}${this.zoomDialog()}</article>`;
     // Boards need the room of the whole page.
     return html`<article class=${wide || fullWidth(d) ? "enter wide" : "enter"} @click=${this.onClick}
-      @mouseover=${this.onHover} @mouseout=${this.hideGutter} @comments-changed=${this.onComments} @show-block=${this.showBlock}>
+      @mouseover=${this.onHover} @mouseout=${this.hideGutter} @comments-changed=${this.onComments} @show-block=${this.showBlock}
+      @contextmenu=${this.onColorMenu}>
       ${d.type === "link" || d.type === "whiteboard" || d.type === "app" ? "" : html`<div class="cbtns" role="group" aria-label=${t("comment.block")}>
         <button class="ghost" title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${this.commentBlock}>${icon("MessageSquarePlus", 15)}</button>
         <button class="ghost count" style="display:none" title=${t("comment.show_threads")} @click=${this.showThread}>${icon("MessageSquare", 13)}<span></span></button>
@@ -862,7 +931,7 @@ export class PhxDocView extends Watched(LitElement) {
       ${d.type !== "board" ? html`<phx-doc-tasks .project=${this.project} .document=${d.id}></phx-doc-tasks>` : ""}
       ${d.type !== "link" && !visitor ? html`<phx-comments .project=${this.project} .document=${d.id}></phx-comments>` : ""}
       ${d.type !== "link" ? html`<phx-attachments style="margin-top:28px" .project=${this.project} .document=${d.id} .editable=${canEdit}></phx-attachments>` : ""}
-      ${this.zoomDialog()}
+      ${this.zoomDialog()}${this.colorMenuView()}
       <phx-image-export></phx-image-export>
     </article>`;
   }

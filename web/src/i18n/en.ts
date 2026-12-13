@@ -6111,4 +6111,7 @@ export const en: Record<keyof typeof de, string> = {
   "decide.list_changes": "Changes requested",
   "decide.comment_ph_accept": "Anything to keep in mind?",
   "app.updated": "Phoedox was updated. Reload the page to load the new version.",
+  "color.not_color": "Not a colour – remove preview",
+  "color.removed": "Colour preview removed.",
+  "color.not_found": "This place was not found in the text. Edit the page directly.",
 };

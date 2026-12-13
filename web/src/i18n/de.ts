@@ -6109,4 +6109,7 @@ export const de = {
   "decide.list_changes": "Änderungen angefordert",
   "decide.comment_ph_accept": "Etwas zu beachten?",
   "app.updated": "Phoedox wurde aktualisiert. Lade die Seite neu, um die neue Version zu laden.",
+  "color.not_color": "Kein Farbcode – Vorschau entfernen",
+  "color.removed": "Farbvorschau entfernt.",
+  "color.not_found": "Diese Stelle wurde im Text nicht gefunden. Bearbeite die Seite direkt.",
 } as const;

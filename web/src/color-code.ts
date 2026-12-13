@@ -9,14 +9,14 @@ const FUNC = "(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\([-+0-9a-zA-Z.,%/ ]{1,80}
 /** A colour code at the start of text, not followed by a word character. */
 const AT_START = new RegExp(`^(?:${HEX}|${FUNC})(?![\\w-])`);
 /** Where a colour code may start in running text: not inside a word, a URL or an entity. */
-const IN_TEXT = new RegExp(`(^|[^\\w&#/=-])(?:#[0-9a-fA-F]{3}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\()`, "g");
+const IN_TEXT = new RegExp(`(^|[^\\w&#/=\\\\-])(?:#[0-9a-fA-F]{3}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\()`, "g");
 const WHOLE = new RegExp(`^(?:${HEX}|${FUNC})$`);
 
-/** The colour if s (trimmed) is exactly one colour code, else "". */
+/** The colour if s is exactly one colour code (no spaces around it: `#fff `
+ * is how a page marks a code that is no colour), else "". */
 export function colorCode(s: string): string {
-  const v = s.trim();
-  if (!WHOLE.test(v)) return "";
-  return parsable(v) ? v : "";
+  if (!WHOLE.test(s)) return "";
+  return parsable(s) ? s : "";
 }
 
 /** In running text, short hex codes need a letter: #123 is a number (ticket, issue), #fff a colour. */

@@ -117,7 +117,9 @@ swatch of the colour on a chip: `#bdbdbd`, `#fff`, `#F26A1B80`, `rgb(242, 106, 2
 `rgba(0 0 0 / 40%)`, `hsl(30 20% 92%)`, `hwb(…)`, `lab(…)`, `lch(…)`, `oklab(…)`,
 `oklch(70% 0.12 240)`. Just write the code; there is no extra syntax. In running text a
 short code needs a letter (`#123` stays a number, e.g. a ticket); in inline code every
-valid code counts. Codes in code blocks stay plain.
+valid code counts. Codes in code blocks stay plain. To keep a code plain on purpose, escape
+it in text (`\#cafe`, `rgb\(1, 2, 3)`) or end inline code with a space (`` `#fff ` ``) –
+that is what people get when they right-click a chip and choose "Not a colour".
 
 ## Images and files
 

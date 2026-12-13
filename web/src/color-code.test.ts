@@ -3,8 +3,8 @@ import { colorAt, colorCode, colorStart } from "./color-code";
 import { markdownHTML } from "./md";
 
 test("whole colour codes", () => {
-  for (const c of ["#bdbdbd", "#FFF", "#ffff", "#11223344", "rgb(12, 34, 56)", "rgba(0 0 0 / 50%)", "hsl(210deg 40% 50%)", "oklch(70% 0.1 250)", " #abc "]) expect(colorCode(c)).toBe(c.trim());
-  for (const c of ["#bdbdb", "#ggg", "bdbdbd", "rgb(1,2,3);color:red", "url(x)", "rgb(1,2,3)x", "#fff;"]) expect(colorCode(c)).toBe("");
+  for (const c of ["#bdbdbd", "#FFF", "#ffff", "#11223344", "rgb(12, 34, 56)", "rgba(0 0 0 / 50%)", "hsl(210deg 40% 50%)", "oklch(70% 0.1 250)"]) expect(colorCode(c)).toBe(c);
+  for (const c of [" #abc", "#abc ", "#bdbdb", "#ggg", "bdbdbd", "rgb(1,2,3);color:red", "url(x)", "rgb(1,2,3)x", "#fff;"]) expect(colorCode(c)).toBe("");
 });
 
 test("colour codes in running text", () => {
