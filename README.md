@@ -35,7 +35,7 @@ release (`:X.Y.Z`, `:latest`). As long as the repo is private, first run `docker
 with a token that has `read:packages`. Every tag also exists with `-full` (e.g. `:main-full`): it
 contains poppler and tesseract for PDF previews, searchable PDFs and text recognition in scans. For
 virus scanning, run a ClamAV container (`clamav/clamav`) next to it and set `PHOEDOX_CLAMAV=clamav:3310`.
-For pictures and PDFs made on the server, run the server-side browser (`chromedp/headless-shell`,
+For pictures and PDFs made on the server, run the server-side browser (`ghcr.io/phoedox/phoedox-renderer`, headless Chrome with fonts,
 `docker compose --profile renderer up -d`) and switch it on in Administration → Server browser.
 
 ### Single container (SQLite)

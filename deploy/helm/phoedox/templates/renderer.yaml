@@ -23,6 +23,10 @@ spec:
         app.kubernetes.io/component: renderer
     spec:
       automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: renderer
           image: {{ .Values.renderer.image }}

@@ -31,7 +31,8 @@ services:
     depends_on:
       db: { condition: service_healthy }
   renderer:
-    image: chromedp/headless-shell:159.0.8154.13
+    # chromedp/headless-shell with fallback fonts (deploy/renderer/Dockerfile).
+    image: ghcr.io/phoedox/phoedox-renderer:159.0.8154.13
     profiles: [renderer]
     restart: unless-stopped
     shm_size: 256m

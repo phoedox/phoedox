@@ -13,12 +13,14 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
@@ -245,17 +247,13 @@ type PageOptions struct {
 }
 
 func (o PageOptions) steps(u string) []chromedp.Action[chromedp.Void] {
-	hdr := network.Headers{}
-	for k, v := range o.Headers {
-		hdr[k] = v
-	}
 	scheme := "light"
 	if o.Dark {
 		scheme = "dark"
 	}
 	steps := []chromedp.Action[chromedp.Void]{
 		call(network.Enable, network.EnableParams{}),
-		call(network.SetExtraHTTPHeaders, network.SetExtraHTTPHeadersParams{Headers: hdr}),
+		authorize(u, o.Headers),
 		viewport(o.W, o.H, o.Scale),
 		call(emulation.SetEmulatedMedia, emulation.SetEmulatedMediaParams{Features: []*emulation.MediaFeature{{Name: "prefers-color-scheme", Value: scheme}}}),
 		chromedp.Navigate(u),
@@ -267,6 +265,98 @@ func (o PageOptions) steps(u string) []chromedp.Action[chromedp.Void] {
 		}))
 	}
 	return append(steps, settle(), pageError())
+}
+
+// authorize adds the headers (the render pass) to the requests of the page
+// that go to Phoedox itself. Sent with every request, the pass would reach
+// other hosts too, and the requests of an app's sandboxed frame (opaque
+// origin, CORS for module scripts and fonts) would need a preflight the frame
+// does not answer: module scripts of apps stayed empty.
+func authorize(u string, hdr map[string]string) chromedp.Action[chromedp.Void] {
+	return chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+		if len(hdr) == 0 {
+			return nil
+		}
+		base, err := url.Parse(u)
+		if err != nil || base.Host == "" {
+			return fmt.Errorf("render: address %q: %v", u, err)
+		}
+		origin := base.Scheme + "://" + base.Host
+		paused := make(chan *fetch.EventRequestPaused, 256)
+		// The listener must not block the tab: a full queue hands over in the
+		// background.
+		if err := chromedp.Listen(ctx, func(ev any) {
+			e, ok := ev.(*fetch.EventRequestPaused)
+			if !ok {
+				return
+			}
+			select {
+			case paused <- e:
+			default:
+				go func() {
+					select {
+					case paused <- e:
+					case <-ctx.Done():
+					}
+				}()
+			}
+		}); err != nil {
+			return err
+		}
+		go func() {
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case e := <-paused:
+					var h network.Headers
+					if e.Request != nil {
+						h = e.Request.Headers
+					}
+					p := fetch.ContinueRequestParams{RequestID: e.RequestID}
+					if e.Request != nil {
+						p.Headers = passHeaders(e.Request.URL, h, origin, hdr)
+					}
+					_, _ = cdp.Call(ctx, t, fetch.ContinueRequest, p)
+				}
+			}
+		}()
+		_, err = cdp.Call(ctx, t, fetch.Enable, fetch.EnableParams{Patterns: []*fetch.RequestPattern{{URLPattern: origin + "/*"}}})
+		return err
+	})
+}
+
+// passHeaders are the headers of a paused request with hdr added, or nil
+// (the request goes on unchanged) when it does not go to origin, comes from
+// another origin (an app's frame sends Origin: null) or asks for an app's
+// files or libraries, which need no pass.
+func passHeaders(reqURL string, reqHeaders network.Headers, origin string, hdr map[string]string) []*fetch.HeaderEntry {
+	u, err := url.Parse(reqURL)
+	if err != nil || !strings.EqualFold(u.Scheme+"://"+u.Host, origin) {
+		return nil
+	}
+	if strings.HasPrefix(u.Path, "/app-frame/") || strings.HasPrefix(u.Path, "/applib/") {
+		return nil
+	}
+	out := []*fetch.HeaderEntry{}
+	for k, v := range reqHeaders {
+		val := fmt.Sprint(v)
+		if strings.EqualFold(k, "Origin") && !strings.EqualFold(val, origin) {
+			return nil
+		}
+		ours := false
+		for n := range hdr {
+			ours = ours || strings.EqualFold(n, k)
+		}
+		if !ours {
+			out = append(out, &fetch.HeaderEntry{Name: k, Value: val})
+		}
+	}
+	for k, v := range hdr {
+		out = append(out, &fetch.HeaderEntry{Name: k, Value: v})
+	}
+	slices.SortFunc(out, func(a, b *fetch.HeaderEntry) int { return strings.Compare(a.Name, b.Name) })
+	return out
 }
 
 // pageError fails the job when the page reports a problem in

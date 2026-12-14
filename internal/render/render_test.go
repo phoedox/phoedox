@@ -6,6 +6,9 @@ import (
 	"image/png"
 	"os"
 	"testing"
+
+	"github.com/chromedp/cdproto/fetch"
+	"github.com/chromedp/cdproto/network"
 )
 
 // PHOEDOX_TEST_RENDERER points at a running headless Chrome (DevTools), e.g.
@@ -75,5 +78,37 @@ func TestEndpointResolvesNames(t *testing.T) {
 	got, err := endpoint(context.Background(), "http://ip6-localhost:9222")
 	if err == nil && (got == "http://ip6-localhost:9222" || got == "") {
 		t.Errorf("name kept: %s", got)
+	}
+}
+
+func TestPassHeadersOnlyForPhoedox(t *testing.T) {
+	const origin = "http://phoedox"
+	pass := map[string]string{"Authorization": "Bearer p"}
+	names := func(h []*fetch.HeaderEntry) map[string]string {
+		m := map[string]string{}
+		for _, e := range h {
+			m[e.Name] = e.Value
+		}
+		return m
+	}
+	got := names(passHeaders("http://phoedox/api/v1/projects/x", network.Headers{"Accept": "application/json", "authorization": "old"}, origin, pass))
+	if got["Authorization"] != "Bearer p" || got["Accept"] != "application/json" || got["authorization"] != "" || len(got) != 2 {
+		t.Fatalf("api request: %v", got)
+	}
+	for _, c := range []struct {
+		url string
+		hdr network.Headers
+	}{
+		{"https://cdn.example.com/x.js", nil},                               // another host
+		{"http://phoedox/app-frame/tok/main.js", nil},                       // an app's files
+		{"http://phoedox/applib/react.js", nil},                             // libraries of apps
+		{"http://phoedox/fonts/x.woff2", network.Headers{"Origin": "null"}}, // from an app's frame
+	} {
+		if h := passHeaders(c.url, c.hdr, origin, pass); h != nil {
+			t.Errorf("%s got the pass: %v", c.url, names(h))
+		}
+	}
+	if h := passHeaders("http://phoedox/api/v1/x", network.Headers{"Origin": "http://phoedox"}, origin, pass); h == nil {
+		t.Error("same-origin POST lost the pass")
 	}
 }

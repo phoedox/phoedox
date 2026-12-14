@@ -194,10 +194,12 @@ clamav:
 # Server-side browser (ADR-0095): a headless Chrome next to Phoedox for
 # pictures of HTML screens, apps and whiteboards and for PDFs of pages. After
 # the upgrade, a system admin switches it on in Administration → Server
-# browser. Needs about 300 MB RAM while it works.
+# browser. Needs about 300 MB RAM while it works. The image is
+# chromedp/headless-shell with fallback fonts (symbols, emoji, CJK;
+# deploy/renderer/Dockerfile), tagged with its Chrome version.
 renderer:
   enabled: false
-  image: chromedp/headless-shell:159.0.8154.13
+  image: ghcr.io/phoedox/phoedox-renderer:159.0.8154.13
   # Lets the browser talk only to Phoedox (and DNS).
   networkPolicy: true
   resources:
