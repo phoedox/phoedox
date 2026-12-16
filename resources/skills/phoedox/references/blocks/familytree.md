@@ -32,7 +32,7 @@ title: Lena's family
   `offen: @x geschwister`, `zu: @y eltern`, `titel`).
 
 In the web app readers move and zoom the tree, open and close branches with the small
-handles on each person, follow a path back, search with "Find person …" and copy the
+handles on each person or all at once ("Expand all"), follow a path back, search with "Find person …" and copy the
 current view as block text ("Copy block"). `plugin_genealogy_find` finds relatives by name,
 birth name, year or place when you need a slug.
 

@@ -115,6 +115,11 @@ export class PhxDocView extends Watched(LitElement) {
     dialog.zoom.diagram { width: 94vw; height: 90vh; background: var(--surface); border-radius: 12px; padding: 16px; overflow: hidden; --zoom-max: none; --zoom-height: 100%; --zoom-bar-align: start; }
     dialog.zoom.diagram phx-zoom-pane { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
     dialog.zoom.diagram .close { top: 12px; right: 12px; }
+    /* A block with its own pan and zoom fills the dialog below its actions. */
+    dialog.zoom.canvas[open] { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
+    dialog.zoom.canvas .cbar { display: flex; min-height: 32px; align-items: center; padding-right: 44px; }
+    dialog.zoom.canvas .cbar .zacts { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+    dialog.zoom.canvas > phx-plugin-block { flex: 1; min-height: 0; margin: 0; }
     dialog.zoom .zacts { display: inline-flex; }
     dialog.zoom .zacts button { border: 0; background: transparent; color: var(--muted); padding: 4px 7px; min-height: 0; display: inline-flex; align-items: center; }
     @media (hover: hover) and (pointer: fine) { dialog.zoom .zacts button:hover { color: var(--fg); } }
@@ -170,7 +175,7 @@ export class PhxDocView extends Watched(LitElement) {
   showDiff = false;
   /** Image shown large (click on a picture in the page). */
   /** A picture (src) or a Mermaid diagram (mermaid: its source) shown large. */
-  zoom?: { src: string; alt: string; block?: HTMLElement; copy?: HTMLElement };
+  zoom?: { src: string; alt: string; block?: HTMLElement; copy?: HTMLElement; canvas?: boolean };
   /** Requested language in multilingual projects. */
   lang = "";
   /** Changes of the main language since the shown translation was made. */
@@ -503,7 +508,11 @@ export class PhxDocView extends Watched(LitElement) {
   private openBlock(block: HTMLElement) {
     const copy = block.cloneNode(true) as HTMLElement;
     copy.classList.remove("commented", "flash");
-    this.zoom = { src: "", alt: t("picture.zoom"), block, copy };
+    // A plugin element that pans and zooms by itself (attribute "canvas", e.g.
+    // the family tree) gets the whole dialog instead of being scaled.
+    const canvas = !!block.shadowRoot?.querySelector("[canvas]");
+    if (canvas) copy.setAttribute("data-board", "");
+    this.zoom = { src: "", alt: t("picture.zoom"), block, copy, canvas };
     this.updateComplete.then(() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.zoom")?.showModal());
   }
 
@@ -514,13 +523,12 @@ export class PhxDocView extends Watched(LitElement) {
     if (z.block && z.copy) {
       const block = z.block;
       const commentable = this.doc?.type !== "link" && currentProject.get()?.role !== "visitor";
-      return html`<dialog class="zoom diagram" aria-label=${z.alt} @close=${() => (this.zoom = undefined)} @click=${(e: Event) => { if (e.target === e.currentTarget) close(); }}>
-        <phx-zoom-pane>${z.copy}
-          <span slot="actions" class="zacts">
+      const acts = html`<span slot="actions" class="zacts">
             ${commentable ? html`<button title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${() => { close(); this.hovered = block; this.commentBlock(); }}>${icon("MessageSquarePlus", 14)}</button>` : ""}
             ${block.matches(EXPORTABLE) ? html`<button title=${t("imgexp.button")} aria-label=${t("imgexp.button")} @click=${() => void this.exportBlock(undefined, block)}>${icon("ImageDown", 14)}</button>` : ""}
-          </span>
-        </phx-zoom-pane>
+          </span>`;
+      return html`<dialog class="zoom diagram ${z.canvas ? "canvas" : ""}" aria-label=${z.alt} @close=${() => (this.zoom = undefined)} @click=${(e: Event) => { if (e.target === e.currentTarget) close(); }}>
+        ${z.canvas ? html`<div class="cbar">${commentable || block.matches(EXPORTABLE) ? acts : ""}</div>${z.copy}` : html`<phx-zoom-pane>${z.copy}${acts}</phx-zoom-pane>`}
         <button class="ghost icon close" aria-label=${t("board.close")} @click=${close}>${icon("X", 16)}</button>
       </dialog>`;
     }
