@@ -3719,6 +3719,7 @@ export const en: Record<keyof typeof de, string> = {
   "app.edit": "Edit app",
   "app.full": "Full screen",
   "app.exit_full": "Leave full screen",
+  "app.exit_full_help": "Leave full screen (Esc)",
   "app.level_help": "What the app may do with this project's data",
   "app.level0": "No data",
   "app.level1": "Reads data",

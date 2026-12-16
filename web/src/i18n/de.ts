@@ -3717,6 +3717,7 @@ export const de = {
   "app.edit": "App bearbeiten",
   "app.full": "Vollbild",
   "app.exit_full": "Vollbild verlassen",
+  "app.exit_full_help": "Vollbild verlassen (Esc)",
   "app.level_help": "Was die App mit den Daten dieses Projekts darf",
   "app.level0": "Keine Daten",
   "app.level1": "Liest Daten",

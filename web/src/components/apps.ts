@@ -568,7 +568,10 @@ export class PhxAppView extends LitElement {
     .bar .sp { flex: 1; }
     .chip.lvl { gap: 5px; }
     .box { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); overflow: hidden; height: calc(100dvh - var(--header-h) - 190px); min-height: 360px; background: var(--surface); }
-    :host([full]) .box { position: fixed; inset: var(--header-h) 0 0 0; height: auto; z-index: 40; border-radius: 0; border: 0; }
+    /* Maximized: the whole view (toolbar and frame) fills the window below
+       the header, so "Exit full view" stays reachable. */
+    :host([full]) { position: fixed; inset: var(--header-h) 0 0 0; z-index: 40; display: flex; flex-direction: column; padding: 10px 14px 0; background: var(--bg); }
+    :host([full]) .box { flex: 1; height: auto; min-height: 0; margin: 0 -14px; border-radius: 0; border: 0; border-top: 1px solid var(--line); }
     phx-app-frame { height: 100%; }
     .errs { color: var(--bad); font: 12.5px/1.5 var(--font-mono); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 10px; white-space: pre-wrap; }
   `];
@@ -619,6 +622,18 @@ export class PhxAppView extends LitElement {
   private setFull(on: boolean) {
     this.full = on;
     this.toggleAttribute("full", on);
+    if (on) addEventListener("keydown", this.onKey);
+    else removeEventListener("keydown", this.onKey);
+  }
+
+  /** Escape leaves the maximized view (while the focus is outside the app). */
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && !e.defaultPrevented) this.setFull(false);
+  };
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    removeEventListener("keydown", this.onKey);
   }
 
   render() {
@@ -637,7 +652,7 @@ export class PhxAppView extends LitElement {
         <a class="btn ghost" href="/p/${this.project}/apps" title=${t("appgal.title")}>${icon("LayoutGrid", 14)}</a>
         ${i.canEdit ? html`<button class="ghost" aria-pressed=${this.isTemplate ? "true" : "false"} title=${t("app.template_help")} @click=${() => this.toggleTemplate()}>${icon("Copy", 14)} ${t(this.isTemplate ? "app.is_template" : "app.make_template")}</button>
           <a class="btn ghost" href="/p/${this.project}/d/${this.doc.slug}/app-edit">${icon("Code", 14)} ${t("app.edit")}</a>` : nothing}
-        <button class="ghost" @click=${() => this.setFull(!this.full)}>${icon(this.full ? "Minimize2" : "Maximize2", 14)} ${t(this.full ? "app.exit_full" : "app.full")}</button>
+        <button class="ghost" aria-pressed=${this.full ? "true" : "false"} title=${this.full ? t("app.exit_full_help") : ""} @click=${() => this.setFull(!this.full)}>${icon(this.full ? "Minimize2" : "Maximize2", 14)} ${t(this.full ? "app.exit_full" : "app.full")}</button>
       </div>
       ${appOrigin(this.doc) ? html`<phx-app-origin style="margin-bottom:10px" .project=${this.project} .doc=${this.doc.id} .origin=${appOrigin(this.doc)} ?canEdit=${i.canEdit}
         @reload=${() => location.reload()}></phx-app-origin>` : nothing}
