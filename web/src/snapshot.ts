@@ -116,7 +116,16 @@ function dataURL(url: string): Promise<string> {
   return p;
 }
 
-interface Ctx { pending: Promise<void>[]; fonts: Set<string>; box?: DOMRect; skipped?: number }
+interface Ctx { pending: Promise<void>[]; fonts: Set<string>; box?: DOMRect; skipped?: number; wrap?: number }
+
+/** Scrolled content wider than this (CSS pixels) wraps in a picture instead of
+ *  growing: a one-line SVG or minified JSON would need a canvas far beyond what
+ *  browsers draw. */
+export const MAX_SCROLL_WIDTH = 2400;
+/** Largest canvas a picture is drawn on: side and area that every current
+ *  browser (Safari is the strictest) still draws. */
+const MAX_CANVAS_SIDE = 16384;
+const MAX_CANVAS_AREA = 16_777_216;
 
 /**
  * Controls are left out of pictures: action buttons (class "ghost", as in
@@ -220,10 +229,16 @@ function copy(src: Element, ctx: Ctx): Element | null {
     // and code keep their look, it is their content.
     if (tag !== "table" && tag !== "pre") style += ";background:none;border-color:transparent;box-shadow:none";
   }
-  // Scrolled content is shown in full.
+  // Scrolled content is shown in full; very long lines wrap at the width the
+  // block has on the page instead.
   const h = src as HTMLElement;
+  let wraps = false;
+  if (ctx.wrap && /^(pre|nowrap)$/.test(cs.whiteSpace)) style += ";white-space:pre-wrap;overflow-wrap:anywhere";
   if (/(auto|scroll|hidden)/.test(cs.overflowX + cs.overflowY) && (h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1)) {
-    style += `;overflow:visible;width:${h.scrollWidth}px;max-width:none;height:auto;max-height:none`;
+    wraps = h.scrollWidth > Math.max(MAX_SCROLL_WIDTH, h.clientWidth);
+    style += wraps
+      ? `;overflow:visible;width:${r.width}px;box-sizing:border-box;max-width:none;height:auto;max-height:none;white-space:pre-wrap;overflow-wrap:anywhere`
+      : `;overflow:visible;width:${h.scrollWidth}px;max-width:none;height:auto;max-height:none`;
   }
   el.setAttribute("style", style);
   if (src instanceof HTMLTextAreaElement) {
@@ -248,7 +263,9 @@ function copy(src: Element, ctx: Ctx): Element | null {
   const before = pseudo("::before");
   if (before) el.append(before);
   const skipped = ctx.skipped ?? 0;
+  if (wraps) ctx.wrap = (ctx.wrap ?? 0) + 1;
   copyChildren(shown(src), el, ctx);
+  if (wraps) ctx.wrap!--;
   // A row that held only controls (a block's footer) leaves no empty gap.
   if ((ctx.skipped ?? 0) > skipped && !el.textContent?.trim() && !el.querySelector("img,svg,canvas,input,textarea")) return null;
   const after = pseudo("::after");
@@ -392,9 +409,16 @@ export async function snapshot(el: Element, opt: SnapshotOptions): Promise<Snaps
   return rasterize(text, W, H, opt.format, opt.scale);
 }
 
+/** Pixel ratio for a W × H picture: the asked one (1–4), lowered so the canvas
+ *  stays within what browsers draw. */
+export function canvasScale(W: number, H: number, ratio: number): number {
+  const asked = Math.min(4, Math.max(1, ratio));
+  return Math.min(asked, MAX_CANVAS_SIDE / W, MAX_CANVAS_SIDE / H, Math.sqrt(MAX_CANVAS_AREA / (W * H)));
+}
+
 /** Draws an SVG picture (W × H CSS pixels) as PNG, JPEG or WebP at the given pixel ratio. */
 export async function rasterize(text: string, W: number, H: number, format: Exclude<ImageFormat, "svg">, ratio: number): Promise<Snapshot> {
-  const scale = Math.min(4, Math.max(1, ratio));
+  const scale = canvasScale(W, H, ratio);
   const img = new Image();
   img.decoding = "sync";
   await new Promise<void>((ok, bad) => {

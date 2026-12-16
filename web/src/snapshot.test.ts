@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isControl, pictureName } from "./snapshot";
+import { canvasScale, isControl, pictureName } from "./snapshot";
 
 const el = (localName: string, kind?: string) => ({ localName, dataset: kind ? { kind } : {} }) as unknown as Element;
 
@@ -27,5 +27,19 @@ describe("isControl", () => {
   test("content stays, also buttons that are the content", () => {
     expect(isControl(node("button", ["opt"]))).toBe(false);
     expect(isControl(node("div", ["foot"]))).toBe(false);
+  });
+});
+
+describe("canvasScale", () => {
+  test("keeps the asked ratio for normal blocks", () => {
+    expect(canvasScale(800, 400, 2)).toBe(2);
+    expect(canvasScale(800, 400, 9)).toBe(4);
+    expect(canvasScale(800, 400, 0.5)).toBe(1);
+  });
+  test("lowers it so the canvas stays drawable", () => {
+    const s = canvasScale(1700, 9000, 3);
+    expect(1700 * s * 9000 * s).toBeLessThanOrEqual(16_777_216 + 1);
+    expect(9000 * s).toBeLessThanOrEqual(16384);
+    expect(canvasScale(40000, 100, 2) * 40000).toBeLessThanOrEqual(16384);
   });
 });
