@@ -116,7 +116,8 @@
     device: Object.freeze({
       /** { camera, microphone, location, screen, motion }: true, false or undefined (not asked). */
       status: () => call("device.status", {}),
-      /** Asks for one feature. For camera, microphone and screen the page reloads once allowed; call it again and use the browser API. */
+      /** Asks for one feature. For camera, microphone and screen the page reloads once allowed; call it again and use the browser API.
+       *  Those three need the instance's user content domain; without it the promise rejects with "needs_user_content_domain". */
       request: (feature) => call("device.request", { feature }),
       /** The position once: { lat, lng, accuracy } (feature location). */
       location: () => call("device.location", {}),

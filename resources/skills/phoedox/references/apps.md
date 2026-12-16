@@ -68,7 +68,12 @@ feature separately** (and can change it under Permissions on the app's
 page); admins can switch device features off. `device.status()` tells what
 is allowed, `device.request(feature)` asks. For camera, microphone and
 screen the frame reloads once allowed – call `request` again on start and
-then use the browser API (`getUserMedia`, `getDisplayMedia`).
+then use the browser API (`getUserMedia`, `getDisplayMedia`). Camera,
+microphone and screen need the instance's user content domain (apps on their
+own subdomain; Administration → User content). Without it the app runs in a
+sandboxed frame where the browser refuses them: `request` then rejects with
+`needs_user_content_domain` and the person sees a hint – build a fallback
+(e.g. a file upload instead of the camera) or tell people to ask their admin.
 `device.location()` returns `{lat, lng, accuracy}`, `device.onMotion(f)`
 reports motion about ten times a second. Ask only for the features the app
 really needs and say why in the app.

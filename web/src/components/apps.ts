@@ -351,9 +351,19 @@ export class PhxAppFrame extends LitElement {
     });
   }
 
+  /** The person was told that camera, microphone and screen need a user content domain. */
+  private ucWarned = false;
+
   /** Asks the person for one device feature (each one separately, once; they change it later in the app's permissions). */
   private async requestDevice(f: AppDevice): Promise<boolean> {
     if (this.shared || !this.info?.devices?.includes(f)) throw new Error("not_allowed");
+    // Camera, microphone and screen need an own origin: in the sandboxed frame
+    // on this address (opaque origin) the browser refuses them whatever we allow.
+    if (FRAME_DEVICES[f] && !this.info.isolated) {
+      if (!this.ucWarned) toast(t("app.device_needs_uc"), "error");
+      this.ucWarned = true;
+      throw new Error("needs_user_content_domain");
+    }
     const g = this.info.deviceGrants ?? {};
     if (g[f] !== undefined) return !!g[f];
     this.consent = f;
@@ -876,6 +886,7 @@ export class PhxAppEditor extends LitElement {
         @change=${(e: Event) => this.setManifest({ storageMb: Number((e.target as HTMLInputElement).value) || 10 })}></label>` : nothing}
       <h3>${t("app.devices_manifest")}</h3>
       <p class="muted" style="margin:0;font-size:13px">${t("app.devices_manifest_help")}</p>
+      ${this.preview && !this.preview.isolated && a.devices?.some((d) => FRAME_DEVICES[d]) ? html`<p role="note" style="margin:0;font-size:13px;color:var(--bad)">${icon("TriangleAlert", 13)} ${t("app.device_needs_uc_editor")}</p>` : nothing}
       <div class="levels">${APP_DEVICES.map((d) => html`<label><input type="checkbox" .checked=${!!a.devices?.includes(d)}
         @change=${(e: Event) => this.setManifest({ devices: (e.target as HTMLInputElement).checked ? [...(a.devices ?? []), d] : (a.devices ?? []).filter((x) => x !== d) })}>
         <b>${t(`app.device_${d}` as Key)}</b><span>${t(`app.device_help_${d}` as Key)}</span></label>`)}</div>
