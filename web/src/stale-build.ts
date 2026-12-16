@@ -27,3 +27,19 @@ export function watchStaleBuild() {
     if (isStaleBuild((e as Event & { payload?: unknown }).payload)) offerReload();
   });
 }
+
+/**
+ * Reloads the page once for a key (per tab); false when it already did, so a
+ * broken build cannot loop.
+ */
+export function reloadOnce(key: string): boolean {
+  try {
+    const k = `phx-reload:${key}`;
+    if (sessionStorage.getItem(k)) return false;
+    sessionStorage.setItem(k, "1");
+  } catch {
+    return false;
+  }
+  location.reload();
+  return true;
+}

@@ -8,6 +8,7 @@ import { kindName, loadModel } from "../model";
 import { docsVersion, navigate } from "../state";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { isStaleBuild, reloadOnce } from "../stale-build";
 
 type DocResult = { applied: boolean; document?: Doc };
 
@@ -96,8 +97,15 @@ export class PhxDocForm extends LitElement {
       this.decisions = await api<Decision[]>("GET", `/projects/${this.project}/decisions`).catch(() => []);
     }
     if (this.type === "markdown" && this.doc) {
-      await import("./live-editor");
-      this.live = true;
+      try {
+        await import("./live-editor");
+        this.live = true;
+      } catch (e) {
+        // After an update the old tab asks for editor files that no longer exist.
+        // The page is saved, so loading the new version loses nothing.
+        if (isStaleBuild(e) && reloadOnce(`editor:${this.doc.id}`)) return;
+        this.error = isStaleBuild(e) ? t("app.updated") : t("error.unknown");
+      }
     }
   }
 
@@ -215,6 +223,11 @@ export class PhxDocForm extends LitElement {
 
   render() {
     if (this.live) return html`<phx-live-editor .project=${this.project} .docSlug=${this.docSlug}></phx-live-editor>`;
+    // Markdown pages have no form of their own: wait for the editor instead of showing title fields alone.
+    if (this.doc?.type === "markdown") {
+      return this.error ? html`<p class="error" role="alert">${this.error}</p><button @click=${() => location.reload()}>${t("app.reload")}</button>`
+        : html`<p class="muted">${t("app.loading")}</p>`;
+    }
     if (this.docSlug && !this.doc && !this.error) return html`<p class="muted">${t("app.loading")}</p>`;
     const d = this.doc;
     const c = d?.content ?? {};
