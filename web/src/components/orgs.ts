@@ -5,13 +5,14 @@ import "./store-items";
 import "./org-providers";
 import "./app-policy";
 import { LitElement, css, html } from "lit";
-import { ApiError, api, type Group, type Org, type OrgDetail } from "../api";
+import { ApiError, api, type Org, type OrgDetail } from "../api";
 import { t } from "../i18n";
 import { icon } from "../icon";
 import { currentProject, currentUser, navigate, singleOrg } from "../state";
 import { base } from "./shared";
 import "./audit-log";
 import "./org-roles";
+import "./org-lists";
 import { toast } from "./toasts";
 import "./org-domain";
 import "./org-instructions";
@@ -33,13 +34,9 @@ const pageStyles = css`
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
   a.org { text-decoration: none; color: var(--fg); display: flex; gap: 12px; align-items: center; }
   @media (hover: hover) and (pointer: fine) { a.org:hover { border-color: var(--muted); } }
-  .group { margin-bottom: 12px; }
-  .group header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
-  .group header b { margin-right: auto; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chips .chip button { all: unset; cursor: pointer; display: inline-flex; margin-left: 2px; }
   label.switch { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 15px; }
   label.switch input { width: auto; }
+  phx-org-member-list, phx-org-group-list { margin-top: 28px; }
 `;
 
 /** Organizations of the user; system admins create them here. */
@@ -154,45 +151,6 @@ export class PhxOrg extends Watched(LitElement) {
     this.run(() => api("PATCH", `/orgs/${this.slug}`, body), t("settings.saved"));
   }
 
-  private addMember(e: SubmitEvent) {
-    e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const f = new FormData(form);
-    this.run(async () => { await api("PUT", `/orgs/${this.slug}/members`, { email: f.get("email"), role: f.get("role") }); form.reset(); });
-  }
-
-  private addGroup(e: SubmitEvent) {
-    e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const f = new FormData(form);
-    this.run(async () => { await api("POST", `/orgs/${this.slug}/groups`, { name: f.get("name"), oidcGroup: f.get("oidc") ?? "" }); form.reset(); });
-  }
-
-  private group(g: Group, admin: boolean) {
-    return html`<div class="group card">
-      <header><b>${g.name}</b>
-        ${g.oidcGroup ? html`<span class="chip" title=${t("orgs.oidc_hint")}>${icon("ShieldCheck", 12)} ${g.oidcGroup}</span>` : ""}
-        ${admin && ssoGroupsOK() ? html`<button class="ghost" style="padding:3px 8px" @click=${() => {
-          const oidc = prompt(t("orgs.oidc_prompt"), g.oidcGroup);
-          if (oidc !== null) this.run(() => api("PATCH", `/orgs/${this.slug}/groups/${g.id}`, { name: g.name, oidcGroup: oidc }));
-        }}>${t("orgs.oidc_set")}</button>` : ""}
-        ${admin ? html`
-        <button class="danger" style="padding:3px 8px" @click=${() => confirm(t("orgs.group_delete_confirm", { name: g.name })) && this.run(() => api("DELETE", `/orgs/${this.slug}/groups/${g.id}`))}>${icon("Trash2", 13)}</button>` : ""}
-      </header>
-      <div class="chips">${g.members.length ? g.members.map((m) => html`<span class="chip">${m.name}${m.role === "oidc" ? html` <span title=${t("orgs.from_oidc")}>${icon("ShieldCheck", 11)}</span>` : ""}
-        ${admin && m.role !== "oidc" ? html`<button aria-label=${t("orgs.remove_from_group", { name: m.name })} @click=${() => this.run(() => api("POST", `/orgs/${this.slug}/groups/${g.id}/members/remove`, { email: m.email }))}>${icon("X", 11)}</button>` : ""}</span>`)
-        : html`<span class="muted" style="font-size:13px">${t("orgs.group_empty")}</span>`}</div>
-      ${admin ? html`<form class="inline" @submit=${(e: SubmitEvent) => {
-        e.preventDefault();
-        const form = e.target as HTMLFormElement;
-        const email = new FormData(form).get("email");
-        this.run(async () => { await api("POST", `/orgs/${this.slug}/groups/${g.id}/members`, { email }); form.reset(); });
-      }}><select name="email" required aria-label=${t("orgs.add_to_group")}><option value="">${t("orgs.add_to_group")}</option>
-        ${this.o!.members.filter((m) => !g.members.some((x) => x.userId === m.userId)).map((m) => html`<option value=${m.email}>${m.name}</option>`)}</select>
-        <button class="ghost">${icon("Plus", 13)}</button></form>` : ""}
-    </div>`;
-  }
-
   render() {
     if (this.error) return html`<p class="error">${this.error}</p>`;
     const o = this.o;
@@ -249,28 +207,16 @@ export class PhxOrg extends Watched(LitElement) {
       ${admin ? html`<h2 id="audit">${icon("ScrollText", 16)} ${t("audit.org_title")}</h2>
         <phx-audit-log .org=${this.slug}></phx-audit-log>` : ""}
 
-      <h2>${t("orgs.members")}</h2>
-      <table>${o.members.map((m) => html`<tr><td>${m.name}</td><td class="muted">${m.email}</td>
-        <td class="r">${admin ? html`<select aria-label=${t("orgs.role")} @change=${(e: Event) => this.run(() => api("PUT", `/orgs/${this.slug}/members`, { email: m.email, role: (e.target as HTMLSelectElement).value }))}>
-            <option value="member" ?selected=${m.role === "member"}>${t("orgs.role.member")}</option><option value="admin" ?selected=${m.role === "admin"}>${t("orgs.role.admin")}</option></select>
-          <button class="danger" aria-label=${t("orgs.remove", { name: m.name })} @click=${() => confirm(t("orgs.remove_confirm", { name: m.name })) && this.run(() => api("DELETE", `/orgs/${this.slug}/members/${m.userId}`))}>${icon(m.userId === me ? "LogOut" : "UserMinus", 13)}</button>`
-          : t(m.role === "admin" ? "orgs.role.admin" : "orgs.role.member")}</td></tr>`)}</table>
-      ${admin ? html`<form class="inline" @submit=${this.addMember}>
-        <input name="email" type="email" required placeholder=${t("login.email")} aria-label=${t("login.email")}>
-        <select name="role"><option value="member">${t("orgs.role.member")}</option><option value="admin">${t("orgs.role.admin")}</option></select>
-        <button>${t("orgs.add_member")}</button></form>` : ""}
+      <phx-org-member-list .org=${this.slug} .members=${o.members} .groups=${o.groups} ?manage=${admin} .me=${me ?? ""}
+        @changed=${() => void this.load()}></phx-org-member-list>
 
       <h2 id="roles">${t("roles.title")}</h2>
       <phx-org-roles .org=${this.slug} ?admin=${admin}></phx-org-roles>
 
-      <h2>${t("orgs.groups")}</h2>
-      <p class="muted" style="margin-top:0">${t("orgs.groups_intro")}</p>
-      ${o.groups.map((g) => this.group(g, admin))}
-      ${admin ? html`<form class="inline" @submit=${this.addGroup}>
-        <input name="name" required maxlength="100" placeholder=${t("orgs.group_name")} aria-label=${t("orgs.group_name")}>
-        ${ssoGroupsOK() ? html`<input name="oidc" maxlength="200" placeholder=${t("orgs.oidc_optional")} aria-label=${t("orgs.oidc_optional")}>` : ""}
-        <button>${icon("Plus", 13)} ${t("orgs.add_group")}</button></form>
-        ${ssoGroupsOK() ? "" : html`<p class="muted" style="font-size:13px">${icon("Lock", 12)} ${t("orgs.sso_license")} <a href="/admin/license">${t("lic.title")}</a></p>`}` : ""}
+      <phx-org-group-list .org=${this.slug} .groups=${o.groups} .members=${o.members} ?manage=${admin} ?sso=${ssoGroupsOK()}
+        @changed=${() => void this.load()}>
+        ${admin && !ssoGroupsOK() ? html`<p class="muted" style="font-size:13px;margin:0 18px 14px">${icon("Lock", 12)} ${t("orgs.sso_license")} <a href="/admin/license">${t("lic.title")}</a></p>` : ""}
+      </phx-org-group-list>
     </div>`;
   }
 }

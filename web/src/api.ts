@@ -90,7 +90,7 @@ export interface Project {
   orgId?: string; orgName?: string;
 }
 export interface Org { id: string; slug: string; name: string; usageType: "commercial" | "noncommercial"; aiEnabled: boolean; quotaMb: number; createdAt: string; role?: "admin" | "member"; discoveryOff?: boolean; appDomainAllowed?: boolean; maxVisibility?: "public" | "org" }
-export interface OrgMember { userId: string; email: string; name: string; role: string }
+export interface OrgMember { userId: string; email: string; name: string; role: string; avatar?: string }
 export interface Group { id: string; orgId: string; name: string; oidcGroup: string; members: OrgMember[] }
 export interface OrgDetail extends Org { members: OrgMember[]; groups: Group[] }
 /** Who can read a project (ADR-0100). */

@@ -141,11 +141,12 @@ type OrgMember struct {
 	Email  string `json:"email"`
 	Name   string `json:"name"`
 	Role   string `json:"role"`
+	Avatar string `json:"avatar,omitempty"`
 }
 
 // OrgMembers lists the members of an organization.
 func (d *DB) OrgMembers(ctx context.Context, orgID string) ([]OrgMember, error) {
-	rows, err := d.Query(ctx, `SELECT u.id, u.email, u.name, m.role FROM org_members m JOIN users u ON u.id = m.user_id WHERE m.org_id = ? ORDER BY u.name`, orgID)
+	rows, err := d.Query(ctx, `SELECT u.id, u.email, u.name, m.role, u.avatar FROM org_members m JOIN users u ON u.id = m.user_id WHERE m.org_id = ? ORDER BY u.name`, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +154,7 @@ func (d *DB) OrgMembers(ctx context.Context, orgID string) ([]OrgMember, error) 
 	out := []OrgMember{}
 	for rows.Next() {
 		var m OrgMember
-		if err := rows.Scan(&m.UserID, &m.Email, &m.Name, &m.Role); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Email, &m.Name, &m.Role, &m.Avatar); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

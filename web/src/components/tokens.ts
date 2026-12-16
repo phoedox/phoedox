@@ -1,27 +1,25 @@
-import { LitElement, css, html } from "lit";
-import { ApiError, api, type Grant, type Project, type Token } from "../api";
+import { css, html, nothing, type TemplateResult } from "lit";
+import { api, type Grant, type Project, type Token } from "../api";
 import "./scope-picker";
 import type { PhxScopePicker } from "./scope-picker";
-import { formatDate, t } from "../i18n";
+import { formatDay, t } from "../i18n";
 import { icon } from "../icon";
-import { base } from "./shared";
 import { toast } from "./toasts";
+import { SettingsList } from "./settings-list";
 
-export class PhxTokens extends LitElement {
-  static properties = { tokens: { state: true }, grants: { state: true }, secret: { state: true }, copied: { state: true }, names: { state: true } };
-  static styles = [base, css`
-    :host { display: block; max-width: 760px; margin: 0 auto; padding: 28px 16px; }
-    form.create { display: grid; gap: 12px; margin: 16px 0; padding: 16px; }
-    form.create .row input { flex: 1; min-width: 200px; }
-    /* Shown once, rarely: a gentle reveal draws the eye to the secret. */
-    .secret { display: flex; flex-direction: column; gap: 8px; border-color: var(--accent);
-      transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
-      @starting-style { opacity: 0; transform: translateY(-4px); } }
-    @media (prefers-reduced-motion: reduce) { .secret { transition: opacity var(--dur) ease; @starting-style { opacity: 0; transform: none; } } }
-    code { font-family: var(--font-mono); font-size: 13px; word-break: break-all; background: var(--surface2); padding: 8px 10px; border-radius: 6px; display: block; user-select: all; }
-    ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-    li { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+/**
+ * API tokens and connected apps (ADR-0111): one row each with what it may
+ * reach and when it was last used; revoking asks in the row (it cannot be
+ * undone). A new token is made in a panel; its secret is shown once.
+ */
+export class PhxTokens extends SettingsList {
+  static properties = { tokens: { state: true }, grants: { state: true }, secret: { state: true }, copied: { state: true }, names: { state: true }, name: { state: true } };
+  static styles = [...SettingsList.styles, css`
+    :host { max-width: 760px; margin: 0 auto; padding: 28px 16px; }
+    .scard { margin-top: 18px; }
+    .mono { font-family: var(--font-mono); font-size: 12.5px; }
     pre { background: var(--surface2); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; }
+    h2.page { font-size: 18px; margin: 28px 0 6px; }
   `];
   tokens: Token[] = [];
   /** Project names by id for the scope chips. */
@@ -29,6 +27,7 @@ export class PhxTokens extends LitElement {
   grants: Grant[] = [];
   secret = "";
   copied = false;
+  name = "";
 
   async connectedCallback() {
     super.connectedCallback();
@@ -42,23 +41,32 @@ export class PhxTokens extends LitElement {
     this.grants = (await api<Grant[]>("GET", "/oauth/grants").catch(() => [])) ?? [];
   }
 
+  protected changed() { void this.load(); }
+
+  protected openAdd() {
+    this.name = "";
+    this.secret = "";
+    return super.openAdd();
+  }
+
   private async create(e: SubmitEvent) {
     e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    try {
-      const scope = this.renderRoot.querySelector<PhxScopePicker>("phx-scope-picker")!.value;
-      if (!scope) {
-        toast(t("scope.none_selected"), "error");
-        return;
-      }
-      const res = await api<{ secret: string }>("POST", "/tokens", { name: new FormData(form).get("name"), ...scope });
-      this.secret = res.secret;
-      this.copied = false;
-      form.reset();
-      await this.load();
-    } catch (err) {
-      toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
+    const scope = this.renderRoot.querySelector<PhxScopePicker>("phx-scope-picker")!.value;
+    if (!scope) {
+      toast(t("scope.none_selected"), "error");
+      return;
     }
+    if (!this.name.trim()) return;
+    this.busy = true;
+    let secret = "";
+    const ok = await this.run(async () => { secret = (await api<{ secret: string }>("POST", "/tokens", { name: this.name.trim(), ...scope })).secret; });
+    this.busy = false;
+    if (!ok) return;
+    this.secret = secret;
+    this.copied = false;
+    this.adding = false;
+    await this.updateComplete;
+    this.renderRoot.querySelector<HTMLButtonElement>(".fresh button.copy")?.focus();
   }
 
   private async copy() {
@@ -70,41 +78,81 @@ export class PhxTokens extends LitElement {
     }
   }
 
-  private async disconnect(id: string) {
-    await api("DELETE", `/oauth/grants/${id}`).catch((err) => toast(err instanceof ApiError ? err.text : t("error.unknown"), "error"));
-    await this.load();
+  private scopeTags(access: string, projects: string[] | null) {
+    return html`${access === "read" ? html`<span class="tag">${icon("Eye", 11)} ${t("scope.chip_read")}</span>` : nothing}
+      ${projects?.length ? html`<span class="tag" title=${projects.map((id) => this.names.get(id) ?? id).join(", ")}>${icon("FolderOpen", 11)} ${projects.length === 1 ? this.names.get(projects[0]) ?? projects[0] : t("scope.chip_projects", { count: projects.length })}</span>` : nothing}`;
   }
 
-  private async revoke(id: string) {
-    await api("DELETE", `/tokens/${id}`).catch((err) => toast(err instanceof ApiError ? err.text : t("error.unknown"), "error"));
-    await this.load();
+  private used(at: string | null) { return at ? t("tokens.last_used", { date: formatDay(at) }) : t("tokens.never_used"); }
+
+  private addPanel(): TemplateResult {
+    return html`<form class="add" @submit=${this.create} aria-label=${t("tk.add_title")}>
+      <div><label class="label" for="tname">${t("tokens.name")}</label>
+        <input id="tname" required maxlength="100" autocomplete="off" .value=${this.name} placeholder=${t("tk.name_placeholder")}
+          @input=${(e: Event) => { this.name = (e.target as HTMLInputElement).value; }}></div>
+      <div><span class="label">${t("tk.reach")}</span><phx-scope-picker></phx-scope-picker></div>
+      <div class="foot">
+        <button type="button" class="ghost" @click=${this.closeAdd}>${t("doc.cancel")}</button>
+        <button type="submit" ?disabled=${!this.name.trim() || this.busy}>${icon("KeyRound", 14)} ${t("tokens.create")}</button>
+      </div>
+    </form>`;
   }
 
-  private scopeChips(access: string, projects: string[] | null) {
-    return html`${access === "read" ? html`<span class="chip">${t("scope.chip_read")}</span>` : ""}
-      ${projects?.length ? html`<span class="chip" title=${projects.map((id) => this.names.get(id) ?? id).join(", ")}>${projects.length === 1 ? this.names.get(projects[0]) ?? projects[0] : t("scope.chip_projects", { count: projects.length })}</span>` : ""}`;
+  private freshPanel(): TemplateResult {
+    return html`<div class="panel fresh" role="status">
+      <div><b>${t("tokens.secret")}</b><p class="hint">${icon("Info", 13)} ${t("tk.once_hint")}</p></div>
+      <div class="url"><code>${this.secret}</code>
+        <button type="button" class="copy" @click=${this.copy}>${icon(this.copied ? "Check" : "Copy", 14)} ${this.copied ? t("tokens.copied") : t("tokens.copy")}</button>
+        <button type="button" class="ghost" @click=${() => { this.secret = ""; }}>${t("files.close")}</button></div>
+    </div>`;
+  }
+
+  private tokenRow(tk: Token): TemplateResult {
+    const id = `tok:${tk.id}`;
+    if (this.confirming === id) {
+      return this.confirmRow(t("tk.revoke_q", { name: tk.name }), t("tk.revoke_text"), t("tokens.revoke"),
+        () => void this.run(() => api("DELETE", `/tokens/${tk.id}`), t("tk.revoked", { name: tk.name })));
+    }
+    return html`<li class="row">
+      <span class="lead" aria-hidden="true">${icon("KeyRound", 18)}</span>
+      <span class="who"><b>${tk.name}${this.scopeTags(tk.access, tk.projects)}</b>
+        <span class="sub"><span class="mono">${tk.prefix}…</span> · ${this.used(tk.lastUsedAt)}</span></span>
+      <span class="wrap r"></span>
+      ${this.moreMenu(`more:${id}`, t("ml.more", { name: tk.name }), this.menuItem("Ban", t("tokens.revoke"), () => void this.askConfirm(id), { bad: true }))}
+    </li>`;
+  }
+
+  private grantRow(g: Grant): TemplateResult {
+    const id = `app:${g.id}`;
+    if (this.confirming === id) {
+      return this.confirmRow(t("tk.disconnect_q", { name: g.clientName }), t("tk.disconnect_text"), t("tk.disconnect"),
+        () => void this.run(() => api("DELETE", `/oauth/grants/${g.id}`), t("tk.disconnected", { name: g.clientName })));
+    }
+    return html`<li class="row">
+      <span class="lead" aria-hidden="true">${icon("Plug", 18)}</span>
+      <span class="who"><b>${g.clientName}${(g.scope ?? "mcp").split(" ").map((s) => html`<span class="tag">${t(s === "api" ? "tokens.app_api" : "tokens.app_mcp")}</span>`)}${this.scopeTags(g.access, g.projects)}</b>
+        <span class="sub">${t("tokens.app_since", { date: formatDay(g.createdAt) })} · ${this.used(g.lastUsedAt)}</span></span>
+      <span class="wrap r"></span>
+      ${this.moreMenu(`more:${id}`, t("ml.more", { name: g.clientName }), this.menuItem("Unplug", t("tk.disconnect"), () => void this.askConfirm(id), { bad: true }))}
+    </li>`;
   }
 
   render() {
     const mcpUrl = `${location.origin}/mcp`;
     return html`<div class="enter">
-      <h1 style="margin-bottom:16px">${t("tokens.title")}</h1>
+      <h1 style="margin-bottom:8px">${t("tokens.title")}</h1>
       <p class="muted">${t("tokens.intro")}</p>
-      <form class="create card" @submit=${this.create}>
-        <div class="row"><input name="name" required placeholder=${t("tokens.name")} /><button type="submit">${icon("KeyRound", 14)} ${t("tokens.create")}</button></div>
-        <phx-scope-picker></phx-scope-picker>
-      </form>
-      ${this.secret ? html`<div class="card secret" role="status"><b>${t("tokens.secret")}</b><code>${this.secret}</code>
-        <div><button class="ghost" @click=${this.copy}>${icon(this.copied ? "Check" : "Copy", 14)} ${this.copied ? t("tokens.copied") : t("tokens.copy")}</button></div></div>` : ""}
-      ${this.tokens.length === 0 ? html`<p class="muted">${t("tokens.empty")}</p>` : html`<ul>${this.tokens.map((tk) => html`<li class="card">
-        <span><b>${tk.name}</b> <span class="mono muted">${tk.prefix}…</span> ${this.scopeChips(tk.access, tk.projects)}<br /><span class="muted" style="font-size:13px">${tk.lastUsedAt ? t("tokens.last_used", { date: formatDate(tk.lastUsedAt) }) : t("tokens.never_used")}</span></span>
-        <button class="danger" @click=${() => this.revoke(tk.id)}>${t("tokens.revoke")}</button></li>`)}</ul>`}
-      <h2 style="font-size:18px;margin:24px 0 6px">${t("tokens.apps_title")}</h2>
-      <p class="muted">${t("tokens.apps_intro")}</p>
-      ${this.grants.length === 0 ? html`<p class="muted">${t("tokens.apps_none")}</p>` : html`<ul>${this.grants.map((g) => html`<li class="card">
-        <span><b>${g.clientName}</b> ${(g.scope ?? "mcp").split(" ").map((s) => html`<span class="chip">${t(s === "api" ? "tokens.app_api" : "tokens.app_mcp")}</span>`)} ${this.scopeChips(g.access, g.projects)}<br /><span class="muted" style="font-size:13px">${t("tokens.app_since", { date: formatDate(g.createdAt) })}${g.lastUsedAt ? html` · ${t("tokens.last_used", { date: formatDate(g.lastUsedAt) })}` : ""}</span></span>
-        <button class="danger" @click=${() => this.disconnect(g.id)}>${t("tokens.revoke")}</button></li>`)}</ul>`}
-      <h2 style="font-size:18px;margin:24px 0 6px">${t("tokens.mcp_title")}</h2>
+      <section class="scard">
+        ${this.head(t("tk.tokens"), this.tokens.length, { add: t("tk.new") })}
+        ${this.adding ? this.addPanel() : nothing}
+        ${this.secret ? this.freshPanel() : nothing}
+        <ul class="list">${this.tokens.length ? this.tokens.map((tk) => this.tokenRow(tk)) : html`<li class="empty">${t("tokens.empty")}</li>`}</ul>
+      </section>
+      <section class="scard">
+        ${this.head(t("tokens.apps_title"), this.grants.length, { intro: t("tokens.apps_intro") })}
+        <ul class="list">${this.grants.length ? this.grants.map((g) => this.grantRow(g)) : html`<li class="empty">${t("tokens.apps_none")}</li>`}</ul>
+      </section>
+      <h2 class="page">${t("tokens.mcp_title")}</h2>
       <p class="muted">${t("tokens.mcp_oauth")}</p>
       <pre>${mcpUrl}</pre>
       <p class="muted">${t("tokens.mcp_token")}</p>

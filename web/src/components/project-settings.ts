@@ -10,6 +10,8 @@ import { confirmIdentity } from "./confirm-identity";
 import { pageHead, scard, settingsUI, srow, sswitch } from "./settings-ui";
 import "./usage";
 import "./member-list";
+import "./project-group-list";
+import "./share-link-list";
 import "./feedback-settings";
 import "./themes";
 import "./autolink-rules";
@@ -204,40 +206,11 @@ export class PhxProjectSettings extends LitElement {
       <phx-member-list .project=${this.project} .members=${this.members} .customRoles=${this.customRoles} ?manage=${owner}
         .me=${currentUser.get()?.id ?? ""} @changed=${() => void this.loadAccess()}></phx-member-list>
 
-      ${p.orgId ? html`<section class="scard"><header><h2>${t("settings.groups")}</h2></header><div class="body">
-        ${this.groups.length ? html`<table>${this.groups.map((g) => html`<tr><td>${icon("Users", 13)} ${g.name}</td>
-          <td>${owner ? html`<select style="width:auto" aria-label=${t("settings.group_role", { name: g.name })} @change=${(e: Event) => this.act(() => api("PUT", `/projects/${this.project}/groups/${g.groupId}`, { role: (e.target as HTMLSelectElement).value }))}>
-            ${this.roleOptions(g.customRole ? `role:${g.customRole}` : g.role)}</select>` : this.roleLabel(g.role, g.customRoleName)}</td>
-          <td style="text-align:right">${owner ? html`<button class="ghost" style="padding:3px 8px" aria-label=${t("settings.remove_group", { name: g.name })} @click=${() => this.act(() => api("DELETE", `/projects/${this.project}/groups/${g.groupId}`))}>${icon("X", 13)}</button>` : ""}</td></tr>`)}</table>`
-          : html`<p class="muted">${t("settings.no_groups")}</p>`}
-        ${owner && this.orgGroups.some((g) => !this.groups.some((x) => x.groupId === g.id)) ? html`<form class="row" style="margin-top:10px" @submit=${(e: SubmitEvent) => {
-          e.preventDefault();
-          const f = new FormData(e.target as HTMLFormElement);
-          this.act(() => api("PUT", `/projects/${this.project}/groups/${f.get("group")}`, { role: f.get("role") }));
-        }}><select name="group" required style="width:auto"><option value="">${t("settings.add_group")}</option>
-          ${this.orgGroups.filter((g) => !this.groups.some((x) => x.groupId === g.id)).map((g) => html`<option value=${g.id}>${g.name}</option>`)}</select>
-          <select name="role" style="width:auto">${this.roleOptions("reader")}</select>
-          <button class="ghost">${icon("Plus", 13)}</button></form>` : ""}</div></section>` : ""}
+      ${p.orgId ? html`<phx-project-group-list .project=${this.project} .groups=${this.groups} .orgGroups=${this.orgGroups} .customRoles=${this.customRoles}
+        ?manage=${owner} @changed=${() => void this.loadAccess()}></phx-project-group-list>` : ""}
 
-      ${canEdit ? html`<section class="scard"><header><h2>${t("share.title")}</h2><p>${t("share.intro")}</p></header><div class="body">
-        ${this.newLink?.token ? html`<div class="card secret" style="margin-bottom:12px"><b>${t("share.created")}</b>
-          <p class="row" style="margin:8px 0 0"><code style="word-break:break-all">${shareURL(this.newLink.token)}</code>
-          <button class="ghost" @click=${() => navigator.clipboard?.writeText(shareURL(this.newLink!.token!)).then(() => toast(t("tokens.copied")))}>${icon("Copy", 13)} ${t("tokens.copy")}</button></p></div>` : ""}
-        ${this.links.length ? html`<table>${this.links.map((l) => html`<tr>
-          <td>${icon(l.documentId ? "FileText" : "FolderOpen", 13)} ${l.label || t(l.documentId ? "share.one_doc" : "share.whole_project")}</td>
-          <td class="muted" style="font-size:13px">${l.expiresAt ? t("share.until", { date: formatDate(l.expiresAt) }) : t("share.no_expiry")} · ${l.lastUsedAt ? t("share.used", { date: formatDate(l.lastUsedAt) }) : t("tokens.never_used")}</td>
-          <td style="text-align:right"><button class="danger" style="padding:3px 8px;font-size:13px" @click=${() => this.act(() => api("DELETE", `/projects/${this.project}/share-links/${l.id}`), t("share.revoked"))}>${t("share.revoke")}</button></td></tr>`)}</table>`
-          : html`<p class="muted">${t("share.none")}</p>`}
-        ${owner ? html`<form class="row" style="margin-top:10px" @submit=${async (e: SubmitEvent) => {
-          e.preventDefault();
-          const f = new FormData(e.target as HTMLFormElement);
-          try {
-            this.newLink = await api<ShareLink>("POST", `/projects/${this.project}/share-links`, { label: f.get("label"), days: Number(f.get("days") || 0) });
-            await this.loadAccess();
-          } catch (err) { toast(err instanceof ApiError ? err.text : t("error.unknown"), "error"); }
-        }}><input name="label" maxlength="100" placeholder=${t("share.label")} aria-label=${t("share.label")} style="flex:1;min-width:180px">
-          <select name="days" style="width:auto" aria-label=${t("share.validity")}><option value="7">${t("share.days", { days: 7 })}</option><option value="30">${t("share.days", { days: 30 })}</option><option value="365">${t("share.days", { days: 365 })}</option><option value="0">${t("share.no_expiry")}</option></select>
-          <button>${icon("Share2", 13)} ${t("share.create_project")}</button></form>` : ""}</div></section>` : ""}`;
+      ${canEdit ? html`<phx-share-link-list .project=${this.project} .links=${this.links} ?manage=${owner} .me=${currentUser.get()?.id ?? ""}
+        @changed=${() => void this.loadAccess()}></phx-share-link-list>` : ""}`;
   }
 
   /** Move the project into another organization (owners). */
