@@ -96,8 +96,8 @@ export interface OrgDetail extends Org { members: OrgMember[]; groups: Group[] }
 /** Who can read a project (ADR-0100). */
 export interface VisibilityView { visibility: string; effective: string; choices: string[]; capped?: boolean; publicOff?: boolean }
 
-export interface Member { userId: string; email: string; name: string; role: string; expiresAt: string | null; customRole?: string; customRoleName?: string }
-export interface ProjectGroup { groupId: string; name: string; role: string; customRole?: string; customRoleName?: string }
+export interface Member { userId: string; email: string; name: string; role: string; expiresAt: string | null; customRole?: string; customRoleName?: string; avatar?: string }
+export interface ProjectGroup { groupId: string; name: string; role: string; customRole?: string; customRoleName?: string; avatar?: string }
 export interface DocGrant { id: string; userId?: string; groupId?: string; name: string; email?: string; role: "reader" | "editor"; createdAt: string }
 export interface DocSharing { restricted: boolean; grants: DocGrant[] }
 export interface ShareLink { id: string; projectId: string; documentId?: string; label: string; createdBy: string; createdAt: string; expiresAt: string | null; lastUsedAt: string | null; token?: string }

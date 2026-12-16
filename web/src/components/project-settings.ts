@@ -9,6 +9,7 @@ import { base } from "./shared";
 import { confirmIdentity } from "./confirm-identity";
 import { pageHead, scard, settingsUI, srow, sswitch } from "./settings-ui";
 import "./usage";
+import "./member-list";
 import "./feedback-settings";
 import "./themes";
 import "./autolink-rules";
@@ -198,26 +199,10 @@ export class PhxProjectSettings extends LitElement {
 
   private accessSection(owner: boolean, canEdit: boolean) {
     const p = this.p!;
-    const now = Date.now();
     return html`
       ${this.visibilitySection(owner)}
-      <section class="scard"><header><h2>${t("settings.members")}</h2></header><div class="body">
-      <table>${this.members.map((m) => {
-        const expired = m.expiresAt && Date.parse(m.expiresAt) < now;
-        return html`<tr><td>${m.name}</td><td class="muted">${m.email}</td>
-          <td>${owner ? html`<select style="width:auto" aria-label=${t("settings.member_role", { name: m.name })}
-              @change=${(e: Event) => this.act(() => api("PUT", `/projects/${this.project}/members`, { email: m.email, role: (e.target as HTMLSelectElement).value, until: m.expiresAt?.slice(0, 10) || undefined }))}>
-              ${this.roleOptions(m.customRole ? `role:${m.customRole}` : m.role)}</select>` : this.roleLabel(m.role, m.customRoleName)}${m.expiresAt ? html` <span class="chip ${expired ? "bad" : ""}" title=${t("settings.guest_hint")}>${icon("Clock", 11)} ${t(expired ? "settings.guest_expired" : "settings.guest_until", { date: formatDate(m.expiresAt) })}</span>` : ""}</td>
-          <td style="text-align:right">${owner ? html`<button class="ghost" style="padding:3px 8px" aria-label=${t("settings.remove_member", { name: m.name })}
-            @click=${() => confirm(t("settings.remove_member_confirm", { name: m.name })) && this.act(() => api("DELETE", `/projects/${this.project}/members/${m.userId}`))}>${icon("UserMinus", 13)}</button>` : ""}</td></tr>`;
-      })}</table>
-      ${owner ? html`<form @submit=${this.addMember} style="margin-top:14px">
-        <div class="row"><input name="email" type="email" required placeholder=${t("login.email")} style="flex:1;min-width:200px" aria-label=${t("login.email")} />
-          <select name="role" style="width:auto">${this.roleOptions("reader")}</select>
-          <label class="row" style="gap:6px;font-size:13px;color:var(--muted)">${t("settings.guest_until_label")}<input name="until" type="date" style="width:auto" min=${new Date().toISOString().slice(0, 10)}></label>
-          <button type="submit">${t("settings.add_member")}</button></div>
-        <p class="muted" style="font-size:13px;margin:0">${t("settings.guest_hint")}</p>
-      </form>` : ""}</div></section>
+      <phx-member-list .project=${this.project} .members=${this.members} .customRoles=${this.customRoles} ?manage=${owner}
+        .me=${currentUser.get()?.id ?? ""} @changed=${() => void this.loadAccess()}></phx-member-list>
 
       ${p.orgId ? html`<section class="scard"><header><h2>${t("settings.groups")}</h2></header><div class="body">
         ${this.groups.length ? html`<table>${this.groups.map((g) => html`<tr><td>${icon("Users", 13)} ${g.name}</td>
@@ -375,19 +360,6 @@ export class PhxProjectSettings extends LitElement {
     const f = new FormData(e.target as HTMLFormElement);
     const main = String(f.get("main") ?? "");
     void this.patch({ mainLocale: main, locales: main ? f.getAll("locales").map(String) : [] });
-  }
-
-  private async addMember(e: SubmitEvent) {
-    e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const f = new FormData(form);
-    try {
-      await api("PUT", `/projects/${this.project}/members`, { email: f.get("email"), role: f.get("role"), until: f.get("until") || undefined });
-      await this.loadAccess();
-      form.reset();
-    } catch (err) {
-      toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
-    }
   }
 
   private general(owner: boolean) {
