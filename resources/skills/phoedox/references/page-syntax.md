@@ -95,7 +95,7 @@ whiteboards and published pages) – read the one you are about to write.
 | ```quiz | a quiz or flashcards (plugin `com.phoedox.quiz`) | `blocks/quiz.md` |
 | ```mindmap | a mind map from an outline (plugin `com.phoedox.mindmap`) | `blocks/mindmap.md` |
 | ```timeline | dated events and ranges, vertical by year or on a time axis (plugin `com.phoedox.timeline`) | `blocks/timeline.md` |
-| ```familytree | ancestors or descendants of a relative (plugin `com.phoedox.genealogy`) | `blocks/familytree.md` |
+| ```familytree | family, ancestors or descendants of a relative, with branches to open (plugin `com.phoedox.genealogy`) | `blocks/familytree.md` |
 | ```beforeafter | two photos with a slider | `blocks/beforeafter.md` |
 | ```annotate | a photo with numbered markers | `blocks/annotate.md` |
 | ```tree | a tree of entries along one relation (plugin `com.phoedox.tree`) | `blocks/tree.md` |

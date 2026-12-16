@@ -6,21 +6,35 @@ kinds `relative`, `place`, `parish` and `source` and its own tools (`plugin_gene
 read `plugin_genealogy_guide` before filling a family tree, `plugin_genealogy_gaps` shows what
 is missing, `plugin_genealogy_add_family` writes people, relations and sources in one call.
 
-The block draws the ancestors or the descendants of one relative:
+The block shows the family of one relative, or only the ancestors or the descendants:
 
 ````markdown
 ```familytree
 @lena-mueller-1985
-view: ancestors
+view: family
 generations: 4
-title: Lena's ancestors
+open: @georg-schmidt-1890 siblings, @karl-mueller-1950 children
+closed: @peter-mueller-1952 parents
+title: Lena's family
 ```
 ````
 
 - The first line names the relative (`@slug`, or `person: @slug`).
-- `view: ancestors` (parents above) or `view: descendants` (children below, partners beside).
-- `generations: 1–8` (default 4), `title:` optional. German keys work too (`ansicht`,
-  `generationen`, `titel`).
+- `view: family` (ancestors above, children and grandchildren below, siblings with their
+  partners and children beside), `view: ancestors` (parents above) or `view: descendants`
+  (children below, partners beside). Without `view` the block shows the ancestors.
+- `generations: 1–8` (default 4) counts rows upwards (family, ancestors) or downwards
+  (descendants); the family view shows at most two rows of children.
+- `open:` and `closed:` list branches as `@person parents`, `@person siblings` or
+  `@person children` (`@person` alone = all three), comma separated. Use them to show a
+  side branch the default leaves out (siblings of an ancestor, children of a sibling) or to
+  hide one. `title:` optional. German keys work too (`ansicht: familie`, `generationen`,
+  `offen: @x geschwister`, `zu: @y eltern`, `titel`).
+
+In the web app readers move and zoom the tree, open and close branches with the small
+handles on each person, follow a path back, search with "Find person …" and copy the
+current view as block text ("Copy block"). `plugin_genealogy_find` finds relatives by name,
+birth name, year or place when you need a slug.
 
 The picture is drawn from the knowledge graph and stays current. Outside the project
 (publications, shared pages, guests) living people appear as "living person" without data,
