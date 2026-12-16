@@ -67,6 +67,9 @@ plugin such a document stays readable but cannot be changed.
    Projects with more than 80 documents return only the number of documents per
    category; list a category with `list_documents` or use `documents: "full"`.
    Owners change settings with `create_project` / `update_project_settings`;
+   optional tabs (`features`: decisions, graph, model, files, calendar, health)
+   only change the web app's sidebar – new projects start without them, data and
+   tools keep working when a tab is off;
    `create_project` with `org` (slug or id) puts the project into an organization,
    without it the project is personal. A project the user mentions but
    `list_projects` does not show: it lists only the user's own memberships; system

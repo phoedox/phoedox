@@ -36,7 +36,7 @@ type ProjectInput struct {
 }
 
 // Features are the optional tabs of a project.
-var Features = []string{"decisions", "graph", "model", "files", "calendar"}
+var Features = []string{"decisions", "graph", "model", "files", "calendar", "health"}
 
 func normalizeFeatures(in []string) ([]string, error) {
 	out := []string{}

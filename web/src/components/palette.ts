@@ -153,7 +153,7 @@ export class PhxPalette extends Watched(LitElement) {
           items.push({ id: "a-phist", label: t("palette.cmd.history"), icon: "History", href: `/p/${p.slug}/history` });
           items.push({ id: "a-trash", label: t("palette.cmd.trash"), icon: "Trash2", href: `/p/${p.slug}/trash` });
         }
-        items.push({ id: "a-health", label: t("palette.cmd.health"), icon: "HeartPulse", href: `/p/${p.slug}/health` });
+        if (p.features?.includes("health")) items.push({ id: "a-health", label: t("palette.cmd.health"), icon: "HeartPulse", href: `/p/${p.slug}/health` });
         items.push({ id: "a-sugs", label: t("palette.cmd.suggestions"), icon: "Bot", href: `/p/${p.slug}/suggestions` });
         items.push({ id: "a-psettings", label: t("palette.cmd.settings"), icon: "Settings", href: `/p/${p.slug}/settings` });
       }

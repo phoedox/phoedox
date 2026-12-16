@@ -33,7 +33,7 @@ type Project struct {
 	// Locales are the further languages with translations (ADR-0028).
 	MainLocale string   `json:"mainLocale"`
 	Locales    []string `json:"locales"`
-	// Features are the optional tabs switched on (ADR-0032): decisions, graph, model, files.
+	// Features are the optional tabs switched on (ADR-0032): decisions, graph, model, files, calendar, health.
 	Features []string `json:"features"`
 	// Image is the version of the project image ("" = none; the short name is shown).
 	Image string `json:"image,omitempty"`

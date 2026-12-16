@@ -6220,4 +6220,6 @@ export const en: Record<keyof typeof de, string> = {
   "tk.tokens": "Tokens",
   "gl.members_one": "1 member",
   "ol.in_groups_one": "in 1 group",
+  "feature.health": "Health",
+  "sx.p.feature.health": "Checks of your services and gaps in the documentation, with a counter in the sidebar. Checks keep running while it is off.",
 };

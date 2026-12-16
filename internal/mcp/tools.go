@@ -364,7 +364,7 @@ type createProjectIn struct {
 	Description  string   `json:"description,omitempty"`
 	PrimaryColor string   `json:"primary_color,omitempty" jsonschema:"hex color like #F26A1B"`
 	AIWriteMode  string   `json:"ai_write_mode,omitempty" jsonschema:"suggest (default) or direct"`
-	Features     []string `json:"features,omitempty" jsonschema:"optional tabs to switch on: decisions, graph, model, files (default none; pages and boards always exist)"`
+	Features     []string `json:"features,omitempty" jsonschema:"optional tabs to switch on: decisions, graph, model, files, calendar, health (default none; pages and boards always exist)"`
 	Template     string   `json:"template,omitempty" jsonschema:"optional starting content: home, homelab, it-client or software"`
 	Language     string   `json:"language,omitempty" jsonschema:"language of the template content: de or en (default en)"`
 }
@@ -377,7 +377,7 @@ type updateProjectIn struct {
 	AIWriteMode  *string              `json:"ai_write_mode,omitempty" jsonschema:"suggest or direct (owner only)"`
 	MainLocale   *string              `json:"main_locale,omitempty" jsonschema:"main language of the content, e.g. en (makes the project multilingual)"`
 	Locales      *[]string            `json:"locales,omitempty" jsonschema:"further languages with translations, e.g. [de]"`
-	Features     *[]string            `json:"features,omitempty" jsonschema:"optional tabs shown in the web app: decisions, graph, model, files (the full list replaces the old one)"`
+	Features     *[]string            `json:"features,omitempty" jsonschema:"optional tabs shown in the web app: decisions, graph, model, files, calendar, health (the full list replaces the old one)"`
 	AutoLinks    *[]core.AutoLinkRule `json:"auto_links,omitempty" jsonschema:"own auto-link rules (the full list replaces the old one): {pattern (regular expression, e.g. JIRA-\\d+), to url|ref, url (https://… or /…, $0 = match, $1… groups; for to=url), note}. to=ref links the match to the document with that ext ref. Built in, without rules: decision numbers (ADR-0012), ext refs and §6.4 section numbers."`
 }
 

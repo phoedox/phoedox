@@ -6218,4 +6218,6 @@ export const de = {
   "tk.tokens": "Tokens",
   "gl.members_one": "1 Mitglied",
   "ol.in_groups_one": "in 1 Gruppe",
+  "feature.health": "Health",
+  "sx.p.feature.health": "Prüfungen eurer Dienste und Lücken in der Dokumentation, mit Zähler in der Seitenleiste. Prüfungen laufen auch ausgeschaltet weiter.",
 } as const;

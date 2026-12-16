@@ -235,7 +235,7 @@ export class PhxProject extends Watched(LitElement) {
   /** Old addresses of the health area's tabs. */
   private healthAt(tab: string) {
     history.replaceState(history.state, "", `/p/${this.slug}/health?tab=${tab}`);
-    return html`<phx-health .project=${this.slug}></phx-health>`;
+    return this.gated("health", html`<phx-health .project=${this.slug}></phx-health>`);
   }
   error = "";
   /** Drawer state on small screens; ignored on wide screens. */
@@ -290,7 +290,7 @@ export class PhxProject extends Watched(LitElement) {
     { path: "e/:entity", render: ({ entity }) => html`<phx-entity-view .project=${this.slug} .entity=${entity!}></phx-entity-view>` },
     { path: "decisions", render: () => this.gated("decisions", html`<phx-decisions .project=${this.slug}></phx-decisions>`) },
     { path: "suggestions", render: () => html`<phx-suggestions .project=${this.slug}></phx-suggestions>` },
-    { path: "health", render: () => html`<phx-health .project=${this.slug}></phx-health>` },
+    { path: "health", render: () => this.gated("health", html`<phx-health .project=${this.slug}></phx-health>`) },
     { path: "feedback", render: () => html`<phx-feedback .project=${this.slug}></phx-feedback>` },
     { path: "insights", render: () => this.healthAt("insights") },
     { path: "monitoring", render: () => this.healthAt("checks") },
@@ -1018,7 +1018,7 @@ export class PhxProject extends Watched(LitElement) {
               ${decisions ? html`<span class="num">${decisions}</span>` : ""}</a>`}
             ${docOnly || !hasFeature(proj, "graph") ? "" : html`<a href="/p/${this.slug}/graph" class=${this.inKnowledge(here) ? "on" : ""}>${icon("Waypoints", 15)} ${t("nav.graph")}</a>`}
             ${docOnly || !hasFeature(proj, "files") ? "" : html`<a href="/p/${this.slug}/files" class=${here === `/p/${this.slug}/files` ? "on" : ""}>${icon("Paperclip", 15)} ${t("nav.files")}</a>`}
-            ${!member ? "" : html`<a href="/p/${this.slug}/health" class=${at("health") || at("monitoring") || at("insights") ? "on" : ""}>${icon("HeartPulse", 15)} ${t("health.title")}
+            ${!member || !hasFeature(proj, "health") ? "" : html`<a href="/p/${this.slug}/health" class=${at("health") || at("monitoring") || at("insights") ? "on" : ""}>${icon("HeartPulse", 15)} ${t("health.title")}
               ${failing ? html`<span class="num bad" title=${t("health.failing", { count: failing })}>${failing}</span>` : gaps ? html`<span class="num" title=${t("health.gaps", { count: gaps })}>${gaps}</span>` : ""}</a>`}
             ${docOnly || !hasFeature(proj, "calendar") ? "" : html`<a href="/p/${this.slug}/calendar" class=${at("calendar") ? "on" : ""}>${icon("CalendarDays", 15)} ${t("cal.title")}</a>`}
             ${!member ? "" : pluginTabs.get().map((tb) => html`<a href="/p/${this.slug}/t/${tb.id}" class=${at(`t/${tb.id}`) ? "on" : ""}>${icon(pascalIcon(tb.icon || "puzzle"), 15)} ${uiLabel(tb)}</a>`)}
