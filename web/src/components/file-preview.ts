@@ -1,12 +1,16 @@
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
 import { fileIcon, fileURL, formatSize, isImage, previewURL, uploadFile, versionURL, type FileInfo, type FileVersion } from "../files";
+import { parseCSV } from "../csv";
 import { formatDate, locale, t } from "../i18n";
 import { icon } from "../icon";
 import { base } from "./shared";
 import { toast } from "./toasts";
 
 const textLike = (m: string) => /^(text\/|application\/(json|xml|yaml))/.test(m);
+const tableLike = (f: FileInfo) => /^text\/(csv|tab-separated-values)\b/.test(f.mime) || /\.(csv|tsv)$/i.test(f.name);
+/** Rows shown in the table preview; the text view and the download have the rest. */
+const MAX_ROWS = 1000;
 
 /**
  * Modal preview of a file with its versions. Opened from attachments, the
@@ -15,7 +19,7 @@ const textLike = (m: string) => /^(text\/|application\/(json|xml|yaml))/.test(m)
 export class PhxFilePreview extends LitElement {
   static properties = {
     project: {}, file: { attribute: false }, editable: { type: Boolean },
-    versions: { state: true }, text: { state: true }, progress: { state: true },
+    versions: { state: true }, text: { state: true }, progress: { state: true }, raw: { state: true },
   };
   static styles = [base, css`
     dialog { width: min(1100px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); padding: 0; border: 1px solid var(--line);
@@ -34,6 +38,20 @@ export class PhxFilePreview extends LitElement {
     .view iframe { width: 100%; height: 100%; border: 0; background: #fff; }
     .view video { max-width: 100%; max-height: 100%; }
     .view pre { align-self: start; justify-self: stretch; margin: 0; padding: 16px; font: 13px/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); min-height: 100%; }
+    .tbl { align-self: stretch; justify-self: stretch; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--surface); }
+    .tbl .tools { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .tbl .tools .muted { margin-right: auto; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg button { border: 0; border-radius: 0; padding: 3px 10px; font-size: 12px; background: none; color: var(--muted); }
+    .seg button[aria-pressed=true] { background: var(--surface2); color: var(--fg); }
+    .scroll { overflow: auto; min-height: 0; }
+    table { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+    th, td { padding: 5px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: left; vertical-align: top; white-space: pre-wrap; max-width: 420px; overflow-wrap: anywhere; }
+    thead th { position: sticky; top: 0; z-index: 1; background: var(--surface2); font-weight: 600; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    th.n, td.n { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; position: sticky; left: 0; background: var(--surface); }
+    thead th.n { z-index: 2; background: var(--surface2); }
+    .tbl pre { min-height: 0; overflow: auto; }
     .none { text-align: center; color: var(--muted); display: grid; gap: 10px; justify-items: center; }
     aside { border-left: 1px solid var(--line); padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
     aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--font-body); }
@@ -56,6 +74,8 @@ export class PhxFilePreview extends LitElement {
   versions?: FileVersion[];
   text?: string;
   progress = -1;
+  /** Shows a table file as plain text instead of a table. */
+  raw = false;
   private shownFor = "";
 
   /** Opens the dialog for a file. */
@@ -63,6 +83,7 @@ export class PhxFilePreview extends LitElement {
     this.file = f;
     this.versions = undefined;
     this.text = undefined;
+    this.raw = false;
     await this.updateComplete;
     const d = this.renderRoot.querySelector("dialog")!;
     if (!d.open) d.showModal();
@@ -125,9 +146,33 @@ export class PhxFilePreview extends LitElement {
     }
     if (f.mime.startsWith("video/")) return html`<video src=${url} controls preload="metadata"></video>`;
     if (f.mime.startsWith("audio/")) return html`<audio src=${url} controls preload="metadata"></audio>`;
+    if (this.text !== undefined && tableLike(f)) return this.table(this.text);
     if (this.text !== undefined) return html`<pre>${this.text}</pre>`;
     return html`<div class="none">${icon(fileIcon(f.mime), 40)}<p>${t("files.no_preview")}</p>
       <a class="btn" href=${fileURL(f, true)}>${icon("Download", 14)} ${t("files.download")}</a></div>`;
+  }
+
+  /** CSV/TSV as a table with a sticky header row, or as text. */
+  private table(text: string) {
+    const rows = parseCSV(text);
+    if (rows.length === 0) return html`<pre>${text}</pre>`;
+    const [head, ...body] = rows;
+    const cols = Math.max(...rows.map((r) => r.length));
+    const shown = body.slice(0, MAX_ROWS);
+    const num = Array.from({ length: cols }, (_, i) => shown.length > 0 && shown.every((r) => !r[i] || /^-?\d[\d.,\s]*%?$/.test(r[i].trim())) && shown.some((r) => r[i]));
+    const cells = (r: string[]) => Array.from({ length: cols }, (_, i) => r[i] ?? "");
+    const view = this.raw ? html`<pre>${text}</pre>` : html`<div class="scroll"><table>
+      <thead><tr><th class="n"></th>${cells(head).map((c) => html`<th scope="col">${c}</th>`)}</tr></thead>
+      <tbody>${shown.map((r, n) => html`<tr><td class="n">${n + 1}</td>${cells(r).map((c, i) => html`<td class=${num[i] ? "num" : ""}>${c}</td>`)}</tr>`)}</tbody>
+    </table></div>`;
+    return html`<div class="tbl">
+      <div class="tools">
+        <span class="muted">${t("files.table_size", { rows: body.length, cols })}${body.length > MAX_ROWS ? ` · ${t("files.table_cut", { count: MAX_ROWS })}` : ""}</span>
+        <span class="seg" role="group">
+          <button aria-pressed=${String(!this.raw)} @click=${() => (this.raw = false)}>${icon("Table", 13)} ${t("files.as_table")}</button>
+          <button aria-pressed=${String(this.raw)} @click=${() => (this.raw = true)}>${icon("FileText", 13)} ${t("files.as_text")}</button>
+        </span>
+      </div>${view}</div>`;
   }
 
   render() {
