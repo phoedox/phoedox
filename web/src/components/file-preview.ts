@@ -110,6 +110,27 @@ export class PhxFilePreview extends LitElement {
     this.dispatchEvent(new CustomEvent("changed", { detail: f, bubbles: true, composed: true }));
   }
 
+  /** Moves the file to the trash, with an undo in the toast. */
+  private async trash(f: FileInfo) {
+    const project = this.project;
+    const changed = () => this.dispatchEvent(new CustomEvent("changed", { detail: f, bubbles: true, composed: true }));
+    try {
+      await api("DELETE", `/projects/${project}/files/${f.id}`);
+    } catch (err) {
+      toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
+      return;
+    }
+    this.close();
+    changed();
+    toast(t("files.trashed", { name: f.name }), "ok", {
+      label: t("doc.undo"),
+      run: async () => {
+        await api("POST", `/projects/${project}/trash/${f.id}/restore`).catch(() => {});
+        changed();
+      },
+    });
+  }
+
   private async newVersion(files: FileList | null) {
     const file = files?.[0];
     if (!file || !this.file) return;
@@ -184,6 +205,7 @@ export class PhxFilePreview extends LitElement {
           <span class="muted">${icon(fileIcon(f.mime), 16)}</span><h2>${f.name}</h2>
           <a class="btn ghost" href=${fileURL(f)} target="_blank" rel="noopener" title=${t("files.open_tab")} aria-label=${t("files.open_tab")}>${icon("ExternalLink", 14)}</a>
           <a class="btn ghost" href=${fileURL(f, true)} title=${t("files.download")} aria-label=${t("files.download")}>${icon("Download", 14)}</a>
+          ${this.editable ? html`<button class="ghost" @click=${() => this.trash(f)} title=${t("files.delete")} aria-label=${t("files.delete")}>${icon("Trash2", 14)}</button>` : ""}
           <button class="ghost" @click=${() => this.close()} aria-label=${t("files.close")}>${icon("X", 16)}</button>
         </header>
         <div class="body">
