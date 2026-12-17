@@ -38,6 +38,8 @@ birth name, year or place when you need a slug.
 
 Adopted, foster and step children (`plugin_genealogy_add_family` parents with `type`
 adopted, foster or step) get a dashed, dotted or dash-dotted line and a marker on their box.
+Record the parents by birth as well when they are known: they stay the main parents above the
+person, and a step or adoptive parent stands beside their partner with a line of their own.
 
 The picture is drawn from the knowledge graph and stays current. Outside the project
 (publications, shared pages, guests) living people appear as "living person" without data,
