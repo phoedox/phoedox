@@ -36,6 +36,9 @@ handles on each person or all at once ("Expand all"), follow a path back, search
 current view as block text ("Copy block"). `plugin_genealogy_find` finds relatives by name,
 birth name, year or place when you need a slug.
 
+Adopted, foster and step children (`plugin_genealogy_add_family` parents with `type`
+adopted, foster or step) get a dashed, dotted or dash-dotted line and a marker on their box.
+
 The picture is drawn from the knowledge graph and stays current. Outside the project
 (publications, shared pages, guests) living people appear as "living person" without data,
 or are left out, as the project owner set it. `validate_blocks` checks the block.
