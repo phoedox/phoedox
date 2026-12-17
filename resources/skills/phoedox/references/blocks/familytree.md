@@ -36,6 +36,8 @@ handles on each person or all at once ("Expand all"), follow a path back, search
 current view as block text ("Copy block"). `plugin_genealogy_find` finds relatives by name,
 birth name, year or place when you need a slug.
 
+Partners get a solid line; set `divorce_date` on the partnership and the line is dashed.
+
 Adopted, foster and step children (`plugin_genealogy_add_family` parents with `type`
 adopted, foster or step) get a dashed, dotted or dash-dotted line and a marker on their box.
 Record the parents by birth as well when they are known: they stay the main parents above the
