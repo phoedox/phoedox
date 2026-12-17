@@ -1,7 +1,17 @@
 /** A force-directed layout (Fruchterman–Reingold), computed once without animation. */
 export interface Pos { x: number; y: number }
 
-export function layout(ids: string[], links: [string, string][], opts: { width?: number; height?: number; iterations?: number; seed?: number; k?: number } = {}): Map<string, Pos> {
+export interface LayoutOptions {
+  width?: number; height?: number; iterations?: number; seed?: number; k?: number;
+  /** Entries that stay where they are (e.g. a ring of neighbours). */
+  fixed?: Map<string, Pos>;
+  /** Start positions instead of the spiral. */
+  init?: Map<string, Pos>;
+  /** Pull towards the middle (default 0.05); 0 lets parts drift outwards. */
+  gravity?: number;
+}
+
+export function layout(ids: string[], links: [string, string][], opts: LayoutOptions = {}): Map<string, Pos> {
   const n = ids.length;
   const W = opts.width ?? 1000, H = opts.height ?? 700;
   const pos = new Map<string, Pos>();
@@ -11,8 +21,11 @@ export function layout(ids: string[], links: [string, string][], opts: { width?:
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   ids.forEach((id, i) => {
     const a = i * 2.399963, r = 18 * Math.sqrt(i + 1);
-    pos.set(id, { x: W / 2 + Math.cos(a) * r + rnd(), y: H / 2 + Math.sin(a) * r + rnd() });
+    const f = opts.fixed?.get(id) ?? opts.init?.get(id);
+    pos.set(id, f ? { ...f } : { x: W / 2 + Math.cos(a) * r + rnd(), y: H / 2 + Math.sin(a) * r + rnd() });
   });
+  const fixed = ids.map((id) => opts.fixed?.has(id) ?? false);
+  const gravity = opts.gravity ?? 0.05;
   if (n === 1) return pos;
   // Ideal edge length in layout units; the view is fitted to the result, so this sets node spacing.
   const k = opts.k ?? 90;
@@ -42,8 +55,9 @@ export function layout(ids: string[], links: [string, string][], opts: { width?:
       dx[a] -= ddx * f; dy[a] -= ddy * f; dx[b] += ddx * f; dy[b] += ddy * f;
     }
     for (let i = 0; i < n; i++) {
+      if (fixed[i]) continue;
       // Gentle pull to the center keeps unconnected parts on screen.
-      dx[i] += (W / 2 - P[i].x) * 0.05; dy[i] += (H / 2 - P[i].y) * 0.05;
+      dx[i] += (W / 2 - P[i].x) * gravity; dy[i] += (H / 2 - P[i].y) * gravity;
       const d = Math.sqrt(dx[i] * dx[i] + dy[i] * dy[i]) || 1;
       const s = Math.min(d, temp) / d;
       P[i].x += dx[i] * s; P[i].y += dy[i] * s;
