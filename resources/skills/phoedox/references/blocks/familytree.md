@@ -48,6 +48,10 @@ The origin map needs coordinates on the places (`lat`/`lon` on the `place` entry
 state, country) and stores the coordinates with their source – one place per call, at most
 one per second; it sends only the place, never people. In the web app readers press
 "Look up in OpenStreetMap" on the map. The map prints like the tree (A4 to A0).
+Its background is a choice of the reader in the web app, not of the block: the plugin's own
+borders (default, offline) or OpenStreetMap / OpenTopoMap tiles, loaded only after the
+reader agrees, because their browser then contacts the tile server. Point people there when
+they want roads, towns or relief under the map.
 
 Partners get a solid line; set `divorce_date` on the partnership and the line is dashed.
 
