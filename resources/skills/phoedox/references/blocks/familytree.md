@@ -22,7 +22,9 @@ title: Lena's family
 - The first line names the relative (`@slug`, or `person: @slug`).
 - `view: family` (ancestors above, children and grandchildren below, siblings with their
   partners and children beside), `view: ancestors` (parents above) or `view: descendants`
-  (children below, partners beside). Without `view` the block shows the ancestors.
+  (children below, partners beside), or `view: map` (the origin map: ancestors at their birth
+  places, else baptism, residence or death place, with lines from the parents' places to the
+  child's, coloured by family line). Without `view` the block shows the ancestors.
 - `generations: 1–8` (default 4) counts rows upwards (family, ancestors) or downwards
   (descendants); the family view shows at most two rows of children.
 - `open:` and `closed:` list branches as `@person parents`, `@person siblings` or
@@ -40,7 +42,20 @@ the names come out, and print, save as PDF for a print shop, or download an SVG.
 branches that should be on the poster first (`open:` in the block, or "Expand all"). `plugin_genealogy_find` finds relatives by name,
 birth name, year or place when you need a slug.
 
+The origin map needs coordinates on the places (`lat`/`lon` on the `place` entry).
+`plugin_genealogy_map` lists the ancestors' places and those still without coordinates;
+`plugin_genealogy_geocode` looks one place up in OpenStreetMap (today's name, district,
+state, country) and stores the coordinates with their source – one place per call, at most
+one per second; it sends only the place, never people. In the web app readers press
+"Look up in OpenStreetMap" on the map. The map prints like the tree (A4 to A0).
+
 Partners get a solid line; set `divorce_date` on the partnership and the line is dashed.
+
+Step and foster siblings: `plugin_genealogy_add_family` with `siblings: [{a, b, type: "step"}]`
+(or `foster`, `half`); for people already linked as siblings the type updates the link. The
+tree marks them "stepbrother", "stepsister" … and joins them with a dashed line. Do not set
+the type on someone's data unless they ask or a source says so; a note such as "step-brother
+according to grandma" is a reason to ask.
 
 Adopted, foster and step children (`plugin_genealogy_add_family` parents with `type`
 adopted, foster or step) get a dashed, dotted or dash-dotted line and a marker on their box.
