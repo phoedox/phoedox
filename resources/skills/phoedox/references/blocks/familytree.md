@@ -34,7 +34,7 @@ title: Lena's family
   `offen: @x geschwister`, `zu: @y eltern`, `titel`).
 
 In the web app readers move and zoom the tree, open and close branches with the small
-handles on each person or all at once ("Expand all"), follow a path back, search with "Find person …" and copy the
+handles on each person or all at once within the chosen generations ("Expand all"), follow a path back, search with "Find person …" and copy the
 current view as block text ("Copy block"). The printer button prints the tree as it is
 open on one sheet (A4 to A0, for example a poster on A1): readers choose whether dates (none,
 years or full dates), places, birth names, occupations and weddings are printed, see how large
