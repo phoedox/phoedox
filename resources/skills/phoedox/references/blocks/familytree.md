@@ -55,6 +55,14 @@ they want roads, towns or relief under the map.
 
 Partners get a solid line; set `divorce_date` on the partnership and the line is dashed.
 
+Further surnames (one per marriage, name changes, adoption) are the attribute `surnames` of
+a relative, oldest first: `Huber (married to @josef-huber, 1921–1934); Weber (name change,
+from 1950)`. With `plugin_genealogy_add_family` pass them as
+`surnames: [{name, kind: married|change|adoption|alias, partner, from, to, note}]` (partner:
+a ref of `people` or `@slug`); they are merged with the names already there. The entry page
+lists them, `plugin_genealogy_find` finds people by every one, GEDCOM keeps them. Ask for
+each married name instead of deriving it from a husband's surname.
+
 Step and foster siblings: `plugin_genealogy_add_family` with `siblings: [{a, b, type: "step"}]`
 (or `foster`, `half`); for people already linked as siblings the type updates the link. The
 tree marks them "stepbrother", "stepsister" … and joins them with a dashed line. Do not set
