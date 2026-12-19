@@ -33,7 +33,11 @@ title: Lena's family
 
 In the web app readers move and zoom the tree, open and close branches with the small
 handles on each person or all at once ("Expand all"), follow a path back, search with "Find person …" and copy the
-current view as block text ("Copy block"). `plugin_genealogy_find` finds relatives by name,
+current view as block text ("Copy block"). The printer button prints the tree as it is
+open on one sheet (A4 to A0, for example a poster on A1): readers choose whether dates (none,
+years or full dates), places, birth names, occupations and weddings are printed, see how large
+the names come out, and print, save as PDF for a print shop, or download an SVG. Open the
+branches that should be on the poster first (`open:` in the block, or "Expand all"). `plugin_genealogy_find` finds relatives by name,
 birth name, year or place when you need a slug.
 
 Partners get a solid line; set `divorce_date` on the partnership and the line is dashed.
