@@ -7,6 +7,7 @@ import { base } from "./shared";
 import { decideQueue, queueHref } from "../decide-queue";
 import { Watched } from "../watched";
 import { saveSortPref, sortPref } from "../sortpref";
+import { rowClick } from "../row-link";
 
 /** Decision log of a project: numbered, filterable by status (?status=…). */
 export class PhxDecisions extends Watched(LitElement) {
@@ -37,15 +38,14 @@ export class PhxDecisions extends Watched(LitElement) {
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); }
     td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-    tr { position: relative; }
+    tbody tr { cursor: pointer; }
     td { transition: background-color var(--dur-fast) ease; }
     @media (hover: hover) and (pointer: fine) { tbody tr:hover td { background: var(--surface2); } }
     .num { font-family: var(--font-mono); font-size: 13px; color: var(--muted); white-space: nowrap; width: 1%; }
     a.title { color: var(--fg); text-decoration: none; font-weight: 500; }
-    a.title::after { content: ""; position: absolute; inset: 0; }
     tr.superseded a.title, tr.rejected a.title, tr.deprecated a.title { color: var(--muted); }
     .sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
-    .sub a { position: relative; z-index: 1; font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+    .sub a { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
     .date { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
     @media (max-width: 700px) { .date { display: none; } }
   `];
@@ -61,6 +61,8 @@ export class PhxDecisions extends Watched(LitElement) {
   desc = false;
   page = 0;
   private loaded = "";
+  /** The whole row opens the decision (not a stretched link: Safari lets that cover the page). */
+  private openRow = rowClick("a.title");
   private timer?: number;
 
   connectedCallback() {
@@ -141,7 +143,7 @@ export class PhxDecisions extends Watched(LitElement) {
       const o = bySlug.get(slug);
       return html`<a href="/p/${this.project}/d/${slug}" title=${o?.title ?? slug}>${o ? adrRef(o.number) : slug}</a>`;
     };
-    return html`<tr class=${d.status}>
+    return html`<tr class=${d.status} @click=${this.openRow}>
       <td class="num">${d.ref}${d.extRef ? html`<div class="sub">${d.extRef}</div>` : ""}</td>
       <td>
         <a class="title" href="/p/${this.project}/d/${d.id}">${d.title}</a>
