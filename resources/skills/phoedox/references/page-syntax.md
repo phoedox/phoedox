@@ -2,6 +2,10 @@
 
 Pages are CommonMark with GitHub tables, task lists and these additions.
 
+Task lists (`- [ ] step`, `- [x] done`) are a page's checklist: editors tick items
+off directly in the page view, and each tick saves a new version of the page. To
+tick one yourself, change `[ ]` to `[x]` with an exact edit in `update_document`.
+
 ## Mentions and links
 
 `@slug` links an entry of the same project, `@project/slug` one of another project.

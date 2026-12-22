@@ -300,6 +300,8 @@ export const en: Record<keyof typeof de, string> = {
   "fav.reorder_hint": "Drag to reorder",
   "doc.history": "History",
   "doc.trashed": "“{title}” moved to the trash.",
+  "doc.task_toggle": "Tick off (saves a new version of the page)",
+  "doc.task_failed": "This item no longer matches the page text. Please tick it off in edit mode.",
   "doc.undo": "Undo",
   "doc.restored": "Restored",
   "history.title": "History",

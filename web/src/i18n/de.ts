@@ -298,6 +298,8 @@ export const de = {
   "fav.reorder_hint": "Zum Sortieren ziehen",
   "doc.history": "Verlauf",
   "doc.trashed": "„{title}“ liegt im Papierkorb.",
+  "doc.task_toggle": "Abhaken (speichert eine neue Version der Seite)",
+  "doc.task_failed": "Dieser Punkt passt nicht mehr zum Text der Seite. Bitte über „Bearbeiten“ abhaken.",
   "doc.undo": "Rückgängig",
   "doc.restored": "Wiederhergestellt",
   "history.title": "Verlauf",

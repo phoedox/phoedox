@@ -32,6 +32,8 @@ const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 // Request blocks (```request or ```http) become interactive elements; the
 // index matches the server's numbering (internal/requests.Blocks).
 let requestIndex = 0;
+/** Number of the next task list box while rendering (data-task). */
+let taskIndex = 0;
 let context = { project: "", doc: "" };
 /** First index in src where re (unanchored) matches, for marked's start(). */
 const startAt = (src: string, re: RegExp) => {
@@ -193,6 +195,10 @@ const marked = new Marked({
     },
   }],
   renderer: {
+    // Task list boxes are numbered in order, so the page view can tick them off (task-toggle.ts).
+    checkbox({ checked }: Tokens.Checkbox) {
+      return `<input ${checked ? 'checked="" ' : ""}disabled="" type="checkbox" data-task="${taskIndex++}"> `;
+    },
     codespan({ text }: Tokens.Codespan) {
       const c = colorCode(text);
       return c ? colorChipHTML(c, true) : false;
@@ -226,8 +232,24 @@ const marked = new Marked({
 /** Renders Markdown to HTML without sanitising (for tests; use renderMarkdown). */
 export function markdownHTML(md: string, project: string, doc = ""): string {
   requestIndex = 0;
+  taskIndex = 0;
   context = { project, doc };
   return marked.parse(md ?? "", { async: false }) as string;
+}
+
+/** How many task list boxes (- [ ] / - [x]) the Markdown renders. */
+export function taskCount(md: string): number {
+  let n = 0;
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") {
+      const tok = v as Record<string, unknown>;
+      if (tok.type === "checkbox") n++;
+      for (const k of ["tokens", "items", "tabs", "header", "rows"]) if (k in tok) walk(tok[k]);
+    }
+  };
+  walk(marked.lexer(md ?? ""));
+  return n;
 }
 
 /** Renders Markdown to sanitised HTML. */

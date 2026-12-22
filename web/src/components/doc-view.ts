@@ -12,7 +12,8 @@ import { diffLines, fold, type Hunk } from "../diff";
 import { languageName } from "../languages";
 import { formatDate, t } from "../i18n";
 import { icon } from "../icon";
-import { renderMarkdown, withoutTitle } from "../md";
+import { renderMarkdown, taskCount, withoutTitle } from "../md";
+import { toggleTask } from "../task-toggle";
 import { pluginBlocks } from "../plugin-blocks";
 import { contentLocale, currentProject, docsVersion, favorites, navigate, setWideReading, wideReading } from "../state";
 import "./request-block";
@@ -53,12 +54,14 @@ export const prose = `
   .prose img, .prose .ed-img img { max-width: 100%; height: auto; border-radius: 8px; vertical-align: middle; }
   .prose .ed-img { display: inline-block; max-width: 100%; }
   /* Task lists (- [ ] / - [x]): the form rule input { width: 100% } must not
-     stretch their checkboxes; no bullet, the box in front of the text. */
+     stretch their checkboxes; no bullet, the box (18px) in front of the text,
+     so that wrapped lines start where the text does. */
   .prose li:has(> input[type="checkbox"]), .prose li:has(> p > input[type="checkbox"]:first-child) { list-style: none; }
   .prose li > input[type="checkbox"], .prose li > p > input[type="checkbox"]:first-child {
-    margin: 0 .55em 0 -1.55em; vertical-align: -.2em; }
+    margin: 0 4px 0 -26.5px; vertical-align: -.2em; }
   /* Read-only task lists keep full colour (they are disabled only because the page is not edited here). */
   .prose li > input[type="checkbox"]:disabled, .prose li > p > input[type="checkbox"]:disabled { opacity: 1; cursor: default; }
+  .prose li > input[type="checkbox"][data-task]:enabled, .prose li > p > input[type="checkbox"][data-task]:enabled { cursor: pointer; }
   ${blockStyles}
 `;
 
@@ -308,6 +311,7 @@ export class PhxDocView extends Watched(LitElement) {
     // A wall display (plugin com.phoedox.kiosk) lets a whiteboard fill the screen.
     this.toggleAttribute("fill", this.kiosk && this.doc?.type === "whiteboard");
     this.markBlocks();
+    this.enableTasks();
     // References in the text become links (decision numbers, ext refs, §6.4, own rules).
     const prose = [...this.renderRoot.querySelectorAll<HTMLElement>(".prose")];
     if (prose.length && this.project) void projectAutoLinks(this.project).then((al) => prose.forEach((p) => p.isConnected && applyAutoLinks(p, al)));
@@ -583,7 +587,7 @@ export class PhxDocView extends Watched(LitElement) {
       return html`<phx-app-view .project=${this.project} .doc=${d}></phx-app-view>`;
     }
     // Reading the plugin blocks re-renders once a project's plugins are known (ADR-0086).
-    if (d.type === "markdown") return html`<div class="prose page-md" data-plugin-blocks=${pluginBlocks.get().size}>${unsafeHTML(renderMarkdown(withoutTitle(c.markdown ?? "", d.title), this.project, d.id))}</div>`;
+    if (d.type === "markdown") return html`<div class="prose page-md" data-plugin-blocks=${pluginBlocks.get().size} @change=${this.onTask}>${unsafeHTML(renderMarkdown(withoutTitle(c.markdown ?? "", d.title), this.project, d.id))}</div>`;
     if (d.type === "link") return html`<p><a class="btn" href=${c.url} target="_blank" rel="noopener external">${icon("ExternalLink", 15)} ${t("doc.open_link")}</a></p>
       <p class="mono muted">${c.url}</p>
       <p class="row">${c.archive ? html`<a class="btn ghost" href=${fileURL({ id: c.archive.file, name: d.title })} target="_blank">${icon("Archive", 15)} ${t("link.archived_copy", { date: formatDate(c.archive.at) })}</a>` : ""}
@@ -842,6 +846,57 @@ export class PhxDocView extends Watched(LitElement) {
       return;
     }
     this.colorMenu = undefined;
+  };
+
+  /** Whether people tick off task list items here: editors, on the published
+   * main-language text (not a draft, translation or wall display). */
+  private canTick(d: Doc): boolean {
+    return d.type === "markdown" && !this.kiosk && !this.draft && !d.translation && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "");
+  }
+
+  /** The page's own task boxes (not those of included pages or steps). */
+  private taskBoxes(): HTMLInputElement[] {
+    return [...this.renderRoot.querySelectorAll<HTMLInputElement>(".page-md input[type=checkbox][data-task]")]
+      .filter((b) => !b.closest("phx-include, phx-steps"));
+  }
+
+  /** Task boxes become clickable when every box matches a marker in the text. */
+  private enableTasks() {
+    const d = this.doc;
+    const boxes = this.taskBoxes();
+    if (!d || !boxes.length || !this.canTick(d)) return;
+    const md = String(d.content?.markdown ?? "");
+    const n = taskCount(md);
+    if (toggleTask(md, 0, false, n) === null) return;
+    for (const b of boxes) {
+      b.disabled = false;
+      b.title = t("doc.task_toggle");
+    }
+  }
+
+  /** A task box was ticked or unticked: saved as a new version of the page. */
+  private onTask = async (e: Event) => {
+    const box = e.target as HTMLInputElement;
+    const d = this.doc;
+    if (!(box instanceof HTMLInputElement) || box.dataset.task === undefined || !d || !this.canTick(d)) return;
+    const md = String(d.content?.markdown ?? "");
+    const next = toggleTask(md, Number(box.dataset.task), box.checked, taskCount(md));
+    if (next === null) {
+      box.checked = !box.checked;
+      toast(t("doc.task_failed"), "error");
+      return;
+    }
+    for (const b of this.taskBoxes()) b.disabled = true;
+    try {
+      await api("PATCH", `/projects/${this.project}/documents/${d.id}`, { markdown: next, expectVersion: d.version });
+      await this.reload();
+    } catch (err) {
+      box.checked = !box.checked;
+      toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
+      await this.reload();
+    } finally {
+      this.enableTasks();
+    }
   };
 
   /** "Not a colour": the page's Markdown keeps the text but no longer shows this chip. */
