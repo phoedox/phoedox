@@ -132,3 +132,78 @@ func (d *DB) SetOrgTheme(ctx context.Context, orgID, themeID string, forced bool
 	_, err := d.Exec(ctx, `UPDATE organizations SET theme_id = ?, theme_forced = ? WHERE id = ?`, themeID, forced, orgID)
 	return err
 }
+
+// ThemeSubmission is a personal theme offered to the system admins as a
+// platform theme.
+type ThemeSubmission struct {
+	ID        string `json:"id"`
+	ThemeID   string `json:"themeId"`
+	UserID    string `json:"userId"`
+	Note      string `json:"note,omitempty"`
+	Status    string `json:"status"` // pending | accepted | declined
+	DecidedBy string `json:"decidedBy,omitempty"`
+	DecidedAt *Time  `json:"decidedAt,omitempty"`
+	CopyID    string `json:"copyId,omitempty"` // the instance theme made on acceptance
+	CreatedAt Time   `json:"createdAt"`
+}
+
+const themeSubmissionCols = `id, theme_id, user_id, note, status, decided_by, decided_at, copy_id, created_at`
+
+func scanThemeSubmission(r interface{ Scan(...any) error }) (ThemeSubmission, error) {
+	var x ThemeSubmission
+	var decided sql.Null[Time]
+	err := r.Scan(&x.ID, &x.ThemeID, &x.UserID, &x.Note, &x.Status, &x.DecidedBy, &decided, &x.CopyID, &x.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return x, ErrNotFound
+	}
+	if decided.Valid {
+		x.DecidedAt = &decided.V
+	}
+	return x, err
+}
+
+// SaveThemeSubmission inserts or updates a submission.
+func (d *DB) SaveThemeSubmission(ctx context.Context, x ThemeSubmission) error {
+	var decided any
+	if x.DecidedAt != nil {
+		decided = *x.DecidedAt
+	}
+	_, err := d.Exec(ctx, `INSERT INTO theme_submissions (id, tenant_id, theme_id, user_id, note, status, decided_by, decided_at, copy_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET note = excluded.note, status = excluded.status, decided_by = excluded.decided_by, decided_at = excluded.decided_at, copy_id = excluded.copy_id`,
+		x.ID, TenantOf(ctx), x.ThemeID, x.UserID, x.Note, x.Status, x.DecidedBy, decided, x.CopyID, x.CreatedAt)
+	return err
+}
+
+// GetThemeSubmission reads a submission.
+func (d *DB) GetThemeSubmission(ctx context.Context, id string) (ThemeSubmission, error) {
+	return scanThemeSubmission(d.QueryRow(ctx, `SELECT `+themeSubmissionCols+` FROM theme_submissions WHERE id = ?`, id))
+}
+
+// ThemeSubmissions lists submissions with a status ("" = all), newest
+// first; themeID narrows them to one theme.
+func (d *DB) ThemeSubmissions(ctx context.Context, status, themeID string) ([]ThemeSubmission, error) {
+	q := `SELECT ` + themeSubmissionCols + ` FROM theme_submissions WHERE tenant_id = ?`
+	args := []any{TenantOf(ctx)}
+	if status != "" {
+		q += ` AND status = ?`
+		args = append(args, status)
+	}
+	if themeID != "" {
+		q += ` AND theme_id = ?`
+		args = append(args, themeID)
+	}
+	rows, err := d.Query(ctx, q+` ORDER BY created_at DESC`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ThemeSubmission{}
+	for rows.Next() {
+		x, err := scanThemeSubmission(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}

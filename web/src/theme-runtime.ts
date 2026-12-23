@@ -51,6 +51,8 @@ export interface ThemeSummary {
   swatch?: string[];
   originId?: string;
   originVersion?: string;
+  /** State of the latest suggestion of a personal theme for the platform. */
+  suggested?: "pending" | "accepted" | "declined";
 }
 export interface MyTheme {
   themeId: string;

@@ -164,3 +164,37 @@ func (a *api) setOrgBackgroundAI(w http.ResponseWriter, r *http.Request) {
 	v, err := a.core.SetOrgBackgroundAI(r.Context(), actorOf(r), chi.URLParam(r, "o"), in)
 	respond(w, v, err)
 }
+
+func (a *api) promoteTheme(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.PromoteTheme(r.Context(), actorOf(r), chi.URLParam(r, "id"))
+	respond(w, v, err)
+}
+
+func (a *api) submitTheme(w http.ResponseWriter, r *http.Request) {
+	var in core.SubmitThemeInput
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	v, err := a.core.SubmitTheme(r.Context(), actorOf(r), chi.URLParam(r, "id"), in)
+	respond(w, v, err)
+}
+
+func (a *api) withdrawTheme(w http.ResponseWriter, r *http.Request) {
+	respond(w, map[string]bool{"ok": true}, a.core.WithdrawThemeSubmission(r.Context(), actorOf(r), chi.URLParam(r, "id")))
+}
+
+func (a *api) themeSubmissions(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.ThemeSubmissions(r.Context(), actorOf(r))
+	respond(w, v, err)
+}
+
+func (a *api) acceptThemeSubmission(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.DecideThemeSubmission(r.Context(), actorOf(r), chi.URLParam(r, "id"), true)
+	respond(w, v, err)
+}
+
+func (a *api) declineThemeSubmission(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.DecideThemeSubmission(r.Context(), actorOf(r), chi.URLParam(r, "id"), false)
+	respond(w, v, err)
+}

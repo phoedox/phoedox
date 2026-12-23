@@ -7,7 +7,7 @@ import { ApiError, api } from "../api";
 import { contrast } from "../color";
 import { t, type Key } from "../i18n";
 import { icon } from "../icon";
-import { chatTab, navigate, setChatTab, setTheme, theme, type Theme } from "../state";
+import { chatTab, currentUser, navigate, setChatTab, setTheme, theme, type Theme } from "../state";
 import {
   activeTheme, emptyTheme, loadTheme, previewTheme,
   type EffectiveTheme, type MyTheme, type ThemeCatalog, type ThemeData, type ThemeProblem, type ThemeSummary, type ThemeView,
@@ -79,6 +79,9 @@ const tileStyles = css`
 export class PhxAppearance extends LitElement {
   static properties = { cat: { state: true }, busy: { state: true } };
   static styles = [base, settingsUI, tileStyles, css`
+    .sugg { font-size: 12px; color: var(--muted); }
+    .sugg.pending { color: var(--signal); }
+    .sugg.accepted { color: var(--good); }
     :host { display: block; }
     .note { display: flex; gap: 10px; align-items: flex-start; margin: 0 18px 14px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 13.5px; }
     .note.warn { background: color-mix(in srgb, var(--signal) 14%, var(--surface)); }
@@ -114,14 +117,55 @@ export class PhxAppearance extends LitElement {
     }
   }
 
-  /** Right-click menu of a theme: use it, and edit or delete own themes. */
+  /** Right-click menu of a theme: use it, edit or delete own themes, and
+   *  bring personal themes to the platform (admins copy, others suggest). */
   private menu(x: ThemeSummary): MenuItem[] {
     const items: MenuItem[] = [{ icon: "Check", label: t("theme.menu_use"), run: () => this.save({ themeId: x.id }) }];
-    if (x.canEdit) {
-      items.push({ icon: "Pencil", label: t("doc.edit"), run: () => navigate(`/settings/themes/${x.id}`) },
-        { icon: "Trash2", label: t("doc.delete"), run: () => this.removeTheme(x), danger: true, sep: true });
-    }
+    if (x.canEdit) items.push({ icon: "Pencil", label: t("doc.edit"), run: () => navigate(`/settings/themes/${x.id}`) });
+    const share = x.scope === "user" ? this.shareItem(x) : undefined;
+    if (share) items.push(share);
+    if (x.canEdit) items.push({ icon: "Trash2", label: t("doc.delete"), run: () => this.removeTheme(x), danger: true, sep: true });
     return items;
+  }
+
+  /** The platform action for a personal theme. */
+  private shareItem(x: ThemeSummary): MenuItem | undefined {
+    if (currentUser.get()?.isAdmin) return { icon: "CopyPlus", label: t("theme.menu_promote"), run: () => this.promote(x) };
+    if (x.suggested === "pending") return { icon: "Undo2", label: t("theme.menu_withdraw"), run: () => this.withdraw(x) };
+    if (x.suggested === "accepted") return undefined;
+    return { icon: "Send", label: t("theme.menu_suggest"), run: () => this.suggest(x) };
+  }
+
+  private async promote(x: ThemeSummary) {
+    try {
+      await api("POST", `/themes/${x.id}/promote`);
+      toast(t("theme.promoted"));
+      void this.load();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+    }
+  }
+
+  private async suggest(x: ThemeSummary) {
+    const note = prompt(t("theme.suggest_note"), "");
+    if (note === null) return;
+    try {
+      await api("POST", `/themes/${x.id}/submit`, { note });
+      toast(t("theme.suggested"));
+      void this.load();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+    }
+  }
+
+  private async withdraw(x: ThemeSummary) {
+    try {
+      await api("DELETE", `/themes/${x.id}/submit`);
+      toast(t("theme.withdrawn"));
+      void this.load();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+    }
   }
 
   private async removeTheme(th: ThemeSummary) {
@@ -163,8 +207,9 @@ export class PhxAppearance extends LitElement {
       ${scard(t("theme.mine"), t("theme.mine_text"), html`
         ${own.length ? html`<div class="slist">${own.map((x) => html`<div class="item" @contextmenu=${(e: MouseEvent) => openMenu(e, this.menu(x))}>
           ${swatchTile(x.swatch, dark)}
-          <div class="t"><b>${x.name}</b>${x.originId ? html`<span>${t("store.from_store", { version: x.originVersion ?? "" })}</span>` : nothing}</div>
+          <div class="t"><b>${x.name}</b>${x.originId ? html`<span>${t("store.from_store", { version: x.originVersion ?? "" })}</span>` : nothing}${x.suggested ? html`<span class="sugg ${x.suggested}">${t(`theme.suggested_${x.suggested}`)}</span>` : nothing}</div>
           <div class="acts"><a class="btn ghost" href="/settings/themes/${x.id}">${icon("Pencil", 14)} ${t("doc.edit")}</a>
+            ${((sh) => sh ? html`<button class="ghost" @click=${sh.run} title=${sh.label} aria-label=${sh.label}>${icon(sh.icon, 14)}</button>` : nothing)(this.shareItem(x))}
             <button class="danger" @click=${() => this.removeTheme(x)} aria-label=${t("doc.delete")}>${icon("Trash2", 14)}</button></div></div>`)}</div>`
           : html`<p class="empty">${t("theme.none_yet")}</p>`}
         <div class="body"><a class="btn" href="/settings/themes/new?scope=user">${icon("Plus", 14)} ${t("theme.new")}</a></div>`)}
@@ -282,6 +327,7 @@ export class PhxThemeList extends LitElement {
             ${swatchTile(x.swatch, dark)}<span class="nm">${x.name}</span><span class="own">${scopeLabel(x.scope)}</span></button>`)}
         </div>
         ${this.scope === "org" ? srow(t("theme.force"), t("theme.force_help"), sswitch(this.forced, t("theme.force"), (on) => this.choose(this.chosen, on), this.busy || !this.chosen)) : nothing}`)}
+      ${this.scope === "instance" ? html`<phx-theme-submissions @changed=${() => this.load()}></phx-theme-submissions>` : nothing}
       ${scard(t(`theme.own_${this.scope}` as Key), t("theme.own_text"), html`
         ${mine.length ? html`<div class="slist">${mine.map((x) => html`<div class="item" @contextmenu=${(e: MouseEvent) => openMenu(e, this.menu(x))}>
           ${swatchTile(x.swatch, dark)}<div class="t"><b>${x.name}</b>${x.originId ? html`<span>${t("store.from_store", { version: x.originVersion ?? "" })}</span>` : nothing}</div>
@@ -290,6 +336,92 @@ export class PhxThemeList extends LitElement {
           : html`<p class="empty">${t("theme.none_yet")}</p>`}
         <div class="body"><a class="btn" href="/settings/themes/new?scope=${this.scope}${ownerQ}">${icon("Plus", 14)} ${t("theme.new")}</a></div>`)}
       <phx-store-themes .scope=${this.scope} .owner=${this.owner} @changed=${() => this.load()}></phx-store-themes>`;
+  }
+}
+
+/** A personal theme suggested for the platform (GET /admin/theme-submissions). */
+interface ThemeSubmission {
+  id: string;
+  themeId: string;
+  name: string;
+  userName: string;
+  note?: string;
+  swatch: string[];
+  data: ThemeData;
+  css: string;
+  createdAt: string;
+}
+
+/** Suggested platform themes for system admins: preview, accept (a copy
+ *  becomes a platform theme) or decline. Shows nothing without suggestions. */
+export class PhxThemeSubmissions extends LitElement {
+  static properties = { list: { state: true }, previewing: { state: true }, busy: { state: true } };
+  static styles = [base, settingsUI, tileStyles, css`
+    :host { display: block; }
+    .slist > .item { grid-template-columns: 150px minmax(0, 1fr) auto; }
+    .slist .item .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .note { display: block; margin-top: 4px; color: var(--fg); font-size: 13px; white-space: pre-wrap; }
+  `];
+  list: ThemeSubmission[] = [];
+  previewing = "";
+  busy = false;
+  private prev: EffectiveTheme | null = null;
+
+  connectedCallback() {
+    super.connectedCallback();
+    void this.load();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    if (this.previewing) previewTheme(null, this.prev);
+  }
+
+  private async load() {
+    this.list = await api<ThemeSubmission[]>("GET", "/admin/theme-submissions").catch(() => []);
+  }
+
+  private preview(x: ThemeSubmission) {
+    if (this.previewing === x.id) {
+      previewTheme(null, this.prev);
+      this.previewing = "";
+      return;
+    }
+    if (!this.previewing) this.prev = activeTheme.get();
+    previewTheme({ id: x.themeId, scope: "user", ownerId: "", name: x.name, css: x.css, cssReleased: "", data: x.data, canEdit: false, cssReleasedHere: true }, this.prev);
+    this.previewing = x.id;
+  }
+
+  private async decide(x: ThemeSubmission, accept: boolean) {
+    if (this.previewing) {
+      previewTheme(null, this.prev);
+      this.previewing = "";
+    }
+    this.busy = true;
+    try {
+      await api("POST", `/admin/theme-submissions/${x.id}/${accept ? "accept" : "decline"}`);
+      toast(t(accept ? "theme.accepted" : "theme.declined"));
+      await this.load();
+      this.dispatchEvent(new CustomEvent("changed"));
+    } catch (e) {
+      toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  render() {
+    if (!this.list.length) return nothing;
+    const dark = isDark();
+    return scard(t("theme.submissions"), t("theme.submissions_help"), html`<div class="slist">${this.list.map((x) => html`<div class="item">
+      ${swatchTile(x.swatch, dark)}
+      <div class="t"><b>${x.name}</b><span>${t("theme.submission_by", { name: x.userName })}${x.css ? ` · ${t("theme.submission_css")}` : ""}</span>
+        ${x.note ? html`<span class="note">${x.note}</span>` : nothing}</div>
+      <div class="acts">
+        <button class="ghost" aria-pressed=${this.previewing === x.id ? "true" : "false"} @click=${() => this.preview(x)}>${icon(this.previewing === x.id ? "EyeOff" : "Eye", 14)} ${t(this.previewing === x.id ? "theme.sub_preview_end" : "theme.sub_preview")}</button>
+        <button class="ghost" ?disabled=${this.busy} @click=${() => this.decide(x, false)}>${icon("X", 14)} ${t("theme.decline")}</button>
+        <button ?disabled=${this.busy} @click=${() => this.decide(x, true)}>${icon("Check", 14)} ${t("theme.accept")}</button>
+      </div></div>`)}</div>`);
   }
 }
 
@@ -685,3 +817,4 @@ export const reloadTheme = () => loadTheme(activeProjectSlug(), true);
 customElements.get("phx-appearance") || customElements.define("phx-appearance", PhxAppearance);
 customElements.get("phx-theme-list") || customElements.define("phx-theme-list", PhxThemeList);
 customElements.get("phx-theme-editor") || customElements.define("phx-theme-editor", PhxThemeEditor);
+customElements.get("phx-theme-submissions") || customElements.define("phx-theme-submissions", PhxThemeSubmissions);

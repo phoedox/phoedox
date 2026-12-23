@@ -434,6 +434,9 @@ type ThemeSummary struct {
 	OriginVersion string `json:"originVersion,omitempty"`
 	// Swatch: bg, surface, fg, accent in light and dark (for the picker).
 	Swatch []string `json:"swatch"`
+	// Suggested: state of the latest suggestion of a personal theme for the
+	// platform (pending, accepted, declined; "" = never suggested).
+	Suggested string `json:"suggested,omitempty"`
 }
 
 func swatch(d ThemeData) []string {
@@ -488,6 +491,11 @@ func (s *Service) Themes(ctx context.Context, a Actor, projectRef string) (Theme
 	}
 	s.themesOf(ctx, "instance", "", "", "", a.User.IsAdmin, &out.Available)
 	s.themesOf(ctx, "user", a.User.ID, "", a.User.Name, true, &out.Available)
+	for i := range out.Available {
+		if x := &out.Available[i]; x.Scope == "user" {
+			x.Suggested = s.themeSubmissionStatus(ctx, x.ID)
+		}
+	}
 	if orgs, err := s.DB.ListOrgs(ctx, a.User.ID, false); err == nil {
 		for _, o := range orgs {
 			s.themesOf(ctx, "org", o.ID, o.Slug, o.Name, o.Role == store.OrgAdmin, &out.Available)
