@@ -115,8 +115,8 @@ export class PhxProject extends Watched(LitElement) {
     .empty-folder { display: block; padding: 3px 10px 3px 26px; color: var(--muted); font-size: 13px; font-style: italic; }
     .lbl .fold { all: unset; display: flex; align-items: center; gap: 4px; cursor: pointer; flex: 1; min-width: 0; border-radius: 4px; }
     .lbl .fold:focus-visible { outline: 2px solid var(--accent); }
-    .lbl .fold .ico { transition: transform var(--dur-fast) var(--ease-out); flex: none; }
-    .lbl .fold[aria-expanded="false"] .ico { transform: rotate(-90deg); }
+    .lbl .fold .ico:first-child { transition: transform var(--dur-fast) var(--ease-out); flex: none; }
+    .lbl .fold[aria-expanded="false"] .ico:first-child { transform: rotate(-90deg); }
     .lbl .add { all: unset; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: var(--muted); cursor: pointer; opacity: 0; }
     .lbl .add:focus-visible { opacity: 1; outline: 2px solid var(--accent); }
     @media (hover: hover) and (pointer: fine) { .grp:hover > .lbl .add { opacity: 1; } .lbl .add:hover { background: var(--surface2); color: var(--fg); } }
@@ -125,6 +125,11 @@ export class PhxProject extends Watched(LitElement) {
        moves in under a guide line that starts below the chevron, so a page
        inside the folder is clearly deeper than the folder itself. */
     .sub > .grp { margin-left: 14px; padding-left: 6px; border-left: 1px solid var(--line); }
+    /* Top-level folders are section headings; sub-folders are rows with a
+       folder icon in normal case, so they never look like another heading. */
+    .sub > .lbl { font-size: 14px; letter-spacing: normal; text-transform: none; font-weight: 500; padding: 5px 8px; border-radius: 6px; }
+    .sub > .lbl .fold { gap: 6px; }
+    @media (hover: hover) and (pointer: fine) { .sub > .lbl:hover { background: var(--surface2); color: var(--fg); } }
     .sub .empty-folder { padding-left: 8px; }
     .grp { display: flex; flex-direction: column; gap: 1px; }
     .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 4px; }
@@ -959,7 +964,7 @@ export class PhxProject extends Watched(LitElement) {
       return html`<div class=${depth ? "grp sub" : "grp"}>
         <div class="lbl ${this.dropClass(me)}" draggable=${canEdit ? "true" : "false"} @dragstart=${(e: DragEvent) => this.sideDragStart(e, me, canEdit)} @dragover=${(e: DragEvent) => this.sideDragOver(e, me)} @dragleave=${() => (this.sideDrop = "")} @drop=${(e: DragEvent) => this.sideDropOn(e, me)} @dragend=${() => { this.sideDrag = undefined; this.sideDrop = ""; }}>
           <button class="fold" aria-expanded=${open ? "true" : "false"} aria-controls=${id} @click=${() => this.toggleCategory(n.path)}
-            @contextmenu=${(e: MouseEvent) => this.openCtx(e, { folder: n.path })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { folder: n.path })}>${icon("ChevronDown", 12)}<span>${n.name}</span></button>
+            @contextmenu=${(e: MouseEvent) => this.openCtx(e, { folder: n.path })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { folder: n.path })}>${icon("ChevronDown", 12)}${depth ? icon(open ? "FolderOpen" : "Folder", 15) : ""}<span>${n.name}</span></button>
           ${canEdit ? html`<button class="add" title=${t("create.here", { category: n.name })} aria-label=${t("create.here", { category: n.name })} @click=${() => this.create(n.path)}>${icon("Plus", 13)}</button>` : ""}
         </div>
         ${open ? html`<div id=${id} class="grp">${mixed(n).map((it) => (it.kind === "folder" ? group(it.node!, depth + 1) : this.docLink(it.doc!, here, it, canEdit)))}
