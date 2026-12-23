@@ -136,7 +136,7 @@ export class PhxDocView extends Watched(LitElement) {
     dialog.zoom .close { position: fixed; top: 16px; right: 16px; background: var(--surface); }
     @media (prefers-reduced-motion: reduce) { dialog.zoom { transition: opacity var(--dur) ease; @starting-style { opacity: 0; transform: none; } } }
     .notice.small-note { padding: 6px 12px; font-size: 13px; color: var(--muted); }
-    .notice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 16px; border-radius: 8px;
+    .notice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 16px; border-radius: 0 8px 8px 0;
       background: var(--surface2); border-left: 3px solid var(--accent); font-size: 14px; }
     .ref { font-family: var(--font-mono); font-size: 13px; }
     button.icon, a.btn.icon { padding: 7px 9px; }

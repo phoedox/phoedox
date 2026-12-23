@@ -15,7 +15,7 @@ const STYLE = `
 :host { display: block; margin: 1em 0; }
 :host([data-board]) { margin: 0; height: 100%; }
 .pic svg { max-width: 100%; height: auto; display: block; }
-.err { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 8px; padding: 8px 12px; background: var(--surface); font-size: 13px; }
+.err { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 0 8px 8px 0; padding: 8px 12px; background: var(--surface); font-size: 13px; }
 .err b { display: block; color: var(--bad); margin-bottom: 4px; }
 .err ul { margin: 4px 0 0; padding-left: 18px; }
 .err pre { margin: 6px 0 0; white-space: pre-wrap; font: 12px/1.45 var(--font-mono, monospace); color: var(--muted); }

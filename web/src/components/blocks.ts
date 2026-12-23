@@ -100,14 +100,14 @@ export class PhxMermaid extends HTMLElement {
     } catch (e) {
       if (isStaleBuild(e)) {
         // Not an error in the diagram: the tab is older than the last update.
-        root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:8px;padding:8px 12px;background:var(--surface);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+        root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:0 8px 8px 0;padding:8px 12px;background:var(--surface);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
           button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}</style>
           <div class="err" role="status"><span>${t("app.updated").replace(/</g, "&lt;")}</span><button type="button">${t("app.reload").replace(/</g, "&lt;")}</button></div>`;
         root.querySelector("button")?.addEventListener("click", () => location.reload());
         return;
       }
       const msg = (e instanceof Error ? e.message : String(e)).replace(/</g, "&lt;");
-      root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:8px;padding:8px 12px;background:var(--surface)}
+      root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:0 8px 8px 0;padding:8px 12px;background:var(--surface)}
         b{display:block;font-size:13px;color:var(--bad);margin-bottom:4px}pre{margin:0;white-space:pre-wrap;font:12px/1.45 var(--font-mono);color:var(--muted)}</style>
         <div class="err" role="alert"><b>${t("block.mermaid_error").replace(/</g, "&lt;")}</b><pre>${msg}</pre></div>`;
     } finally {

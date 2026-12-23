@@ -27,7 +27,7 @@ ol li.hl { background: var(--accent-soft); }
 .n { flex: none; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 10px; display: grid; place-items: center; color: var(--surface); font-size: 10.5px; font-weight: 700; margin-top: 1px; }
 .tip { position: absolute; z-index: 2; max-width: 280px; padding: 8px 10px; border-radius: 8px; background: var(--fg); color: var(--bg); font-size: 12.5px; line-height: 1.4; pointer-events: none; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
 .tip b { display: block; }
-.err { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 8px; padding: 8px 12px; background: var(--surface); }
+.err { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 0 8px 8px 0; padding: 8px 12px; background: var(--surface); }
 .err b { display: block; font-size: 13px; color: var(--bad); margin-bottom: 4px; }
 .err pre { margin: 0; white-space: pre-wrap; font: 12px/1.45 var(--font-mono, monospace); color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

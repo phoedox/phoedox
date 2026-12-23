@@ -73,7 +73,7 @@ export class PhxBlockEditor extends LitElement {
     .left phx-code-editor { height: 100%; }
     .right { min-height: 0; overflow: auto; padding: 18px 22px; display: grid; align-content: start; gap: 10px; }
     .hint { color: var(--muted); font-size: 13px; margin: 0; max-width: 80ch; }
-    .problem { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 8px; padding: 8px 12px; background: var(--surface); font-size: 13px; }
+    .problem { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 0 8px 8px 0; padding: 8px 12px; background: var(--surface); font-size: 13px; }
     .problem b { color: var(--bad); }
     .card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 16px; min-height: 200px; --zoom-max: calc(100dvh - 170px); }
     select { width: auto; }

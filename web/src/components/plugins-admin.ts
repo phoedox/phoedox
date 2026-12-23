@@ -43,7 +43,7 @@ export class PhxPluginsAdmin extends LitElement {
     .perms code { font-size: 12px; color: var(--muted); }
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .bar button, .bar .btn { padding: 4px 10px; font-size: 13px; }
-    .warn { border-left: 3px solid var(--bad); padding: 8px 12px; background: var(--surface2); border-radius: 8px; font-size: 14px; }
+    .warn { border-left: 3px solid var(--bad); padding: 8px 12px; background: var(--surface2); border-radius: 0 8px 8px 0; font-size: 14px; }
     .warn.soft { border-left-color: var(--signal); }
     form.inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     form.inline input { flex: 1; min-width: 200px; }
