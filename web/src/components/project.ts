@@ -121,7 +121,11 @@ export class PhxProject extends Watched(LitElement) {
     .lbl .add:focus-visible { opacity: 1; outline: 2px solid var(--accent); }
     @media (hover: hover) and (pointer: fine) { .grp:hover > .lbl .add { opacity: 1; } .lbl .add:hover { background: var(--surface2); color: var(--fg); } }
     @media (hover: none) { .lbl .add { opacity: 1; } }
-    .sub { margin-left: 10px; padding-left: 6px; border-left: 1px solid var(--line); }
+    /* Sub-folders: the label stays in line with its sibling pages, its content
+       moves in under a guide line that starts below the chevron, so a page
+       inside the folder is clearly deeper than the folder itself. */
+    .sub > .grp { margin-left: 14px; padding-left: 6px; border-left: 1px solid var(--line); }
+    .sub .empty-folder { padding-left: 8px; }
     .grp { display: flex; flex-direction: column; gap: 1px; }
     .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 4px; }
     aside a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px;
