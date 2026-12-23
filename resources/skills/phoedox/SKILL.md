@@ -226,8 +226,11 @@ instead of rebuilding them in pages:
   to work on a page together with an AI inside Phoedox.
 - **Themes** (settings → Appearance; project settings → Appearance; the
   organization page; administration → Appearance): colours for light and dark,
-  fonts, corners, density, a logo and own CSS, with a live preview and a
-  readability check. Organizations can set a theme for everyone; a high-contrast
+  fonts, corners (rounded or square), density, a logo and own CSS, with a live
+  preview and a readability check. "With AI" in the editor designs or adjusts a
+  theme from a description, a website, screenshots and the person's own Phoedox
+  pages (e.g. a design concept); each change can be undone on its own.
+  Organizations can set a theme for everyone; a high-contrast
   theme and a high-contrast variant of every theme are always available. AI
   clients cannot change themes – point people there when they ask about colours,
   fonts, dark mode or contrast.

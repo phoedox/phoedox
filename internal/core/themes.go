@@ -46,7 +46,7 @@ type ThemeData struct {
 	Body    ThemeFont         `json:"body"`
 	Display ThemeFont         `json:"display"`
 	Mono    ThemeFont         `json:"mono"`
-	Radius  int               `json:"radius"`  // px, 0 = default
+	Radius  int               `json:"radius"`  // px, 0 = default, -1 = square corners
 	Density string            `json:"density"` // compact | normal | comfortable
 	Logo    string            `json:"logo,omitempty"`
 	// CSSOff switches the own CSS off (admins, e.g. until it is released for
@@ -175,8 +175,8 @@ func validTheme(d *ThemeData, css string) error {
 			}
 		}
 	}
-	if d.Radius < 0 || d.Radius > 24 {
-		return invalid("validation.theme_radius", nil, "the corner radius must be 0–24 px")
+	if d.Radius < -1 || d.Radius > 24 {
+		return invalid("validation.theme_radius", nil, "the corner radius must be 0–24 px (-1 for square corners)")
 	}
 	if d.Density != "" && !slices.Contains([]string{"compact", "normal", "comfortable"}, d.Density) {
 		return invalid("validation.theme_density", nil, "unknown density")

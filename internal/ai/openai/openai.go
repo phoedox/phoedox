@@ -90,8 +90,9 @@ func (p *Provider) Models(ctx context.Context) ([]string, error) {
 }
 
 type message struct {
-	Role       string     `json:"role"`
-	Content    *string    `json:"content"`
+	Role string `json:"role"`
+	// Content is a *string, or a list of parts for messages with images.
+	Content    any        `json:"content"`
 	ToolCalls  []toolCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
 }
@@ -115,6 +116,10 @@ type block struct {
 	ToolUseID string          `json:"tool_use_id"`
 	Content   json.RawMessage `json:"content"`
 	IsError   bool            `json:"is_error"`
+	Source    *struct {
+		MediaType string `json:"media_type"`
+		Data      string `json:"data"`
+	} `json:"source"`
 }
 
 var idRe = regexp.MustCompile(`^[a-zA-Z0-9]{9}$`)
@@ -158,6 +163,7 @@ func messages(system []string, history []ai.Message) []message {
 			_ = json.Unmarshal(msg.Content, &blocks)
 		}
 		var text []string
+		var images []any
 		switch msg.Role {
 		case "user":
 			for _, b := range blocks {
@@ -173,9 +179,16 @@ func messages(system []string, history []ai.Message) []message {
 					out = append(out, message{Role: "tool", ToolCallID: callID(b.ToolUseID), Content: str(c)})
 				case "text":
 					text = append(text, b.Text)
+				case "image":
+					if b.Source != nil {
+						images = append(images, map[string]any{"type": "image_url", "image_url": map[string]string{"url": "data:" + b.Source.MediaType + ";base64," + b.Source.Data}})
+					}
 				}
 			}
-			if len(text) > 0 {
+			if len(images) > 0 {
+				parts := []any{map[string]string{"type": "text", "text": strings.Join(text, "\n\n")}}
+				out = append(out, message{Role: "user", Content: append(parts, images...)})
+			} else if len(text) > 0 {
 				out = append(out, message{Role: "user", Content: str(strings.Join(text, "\n\n"))})
 			}
 		case "assistant":

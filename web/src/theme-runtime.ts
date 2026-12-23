@@ -132,6 +132,7 @@ export function themeTokensCSS(d: ThemeData, strong: boolean): string {
   if (d.display?.family) root.push(`--font-display: ${fontStack({ family: quote(d.display.family) }, "system-ui, sans-serif")};`);
   if (d.mono?.family) root.push(`--font-mono: ${fontStack({ family: quote(d.mono.family) }, "ui-monospace, monospace")};`);
   if (d.radius > 0) root.push(`--radius: ${d.radius}px; --radius-card: ${Math.min(d.radius + 4, 28)}px;`);
+  else if (d.radius < 0) root.push("--radius: 0; --radius-card: 0;");
   if (d.density && density[d.density]) root.push(`--ctl-py: ${density[d.density][0]}; --input-py: ${density[d.density][1]};`);
   const l = split(d.light), k = split(d.dark);
   const acc = strong ? ":root, :root[data-pc]" : ":root:not([data-pc])";
@@ -145,6 +146,10 @@ export function themeTokensCSS(d: ThemeData, strong: boolean): string {
   }
   return out.join("\n");
 }
+
+/** Square corners everywhere (radius -1); radio buttons stay round. It
+ *  goes into the theme sheet, which every shadow root adopts. */
+export const SQUARE_CSS = `*:not(input[type="radio"]), *:not(input[type="radio"])::before, *:not(input[type="radio"])::after { border-radius: 0 !important; }`;
 
 let tokenStyle: HTMLStyleElement | null = null;
 
@@ -160,7 +165,8 @@ export function applyEffectiveTheme(e: EffectiveTheme | null) {
   }
   const strong = !!e && ["forced", "mine", "project", "contrast"].includes(e.source);
   tokenStyle.textContent = t ? themeTokensCSS(t.data, strong) : "";
-  const css = t && t.css && t.cssReleasedHere && !t.data.cssOff ? t.css : "";
+  const own = t && t.css && t.cssReleasedHere && !t.data.cssOff ? t.css : "";
+  const css = (t && t.data.radius < 0 ? SQUARE_CSS + "\n" : "") + own;
   try {
     themeSheet?.replaceSync(css);
   } catch {

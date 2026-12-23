@@ -8,6 +8,7 @@ package ai
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"math"
@@ -269,6 +270,25 @@ func UserMessage(text string, results []ToolResult) json.RawMessage {
 	if strings.TrimSpace(text) != "" {
 		blocks = append(blocks, block{Type: "text", Text: text})
 	}
+	b, _ := json.Marshal(map[string]any{"role": "user", "content": blocks})
+	return b
+}
+
+// Image is a picture sent along with a user message.
+type Image struct {
+	MediaType string // image/png, image/jpeg, image/webp, image/gif
+	Data      []byte
+}
+
+// UserMessageWithImages is a user message with text and pictures (models
+// without vision reject it).
+func UserMessageWithImages(text string, images []Image) json.RawMessage {
+	blocks := []any{}
+	for _, img := range images {
+		blocks = append(blocks, map[string]any{"type": "image", "source": map[string]string{
+			"type": "base64", "media_type": img.MediaType, "data": base64.StdEncoding.EncodeToString(img.Data)}})
+	}
+	blocks = append(blocks, map[string]string{"type": "text", "text": text})
 	b, _ := json.Marshal(map[string]any{"role": "user", "content": blocks})
 	return b
 }

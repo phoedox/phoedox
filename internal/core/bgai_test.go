@@ -14,12 +14,14 @@ import (
 type fakeAI struct {
 	text  string
 	calls int
+	last  ai.Request
 }
 
 func (f *fakeAI) Models(context.Context) ([]string, error) { return []string{"claude-opus-5-5"}, nil }
 
 func (f *fakeAI) Stream(ctx context.Context, req ai.Request, emit func(ai.Event)) (ai.Turn, error) {
 	f.calls++
+	f.last = req
 	raw, _ := json.Marshal(map[string]any{"role": "assistant", "content": []map[string]any{{"type": "text", "text": f.text}}})
 	return ai.Turn{Message: raw, Stop: "end_turn", Usage: ai.Usage{Model: "claude-opus-5-5", Input: 1000, Output: 500}}, nil
 }

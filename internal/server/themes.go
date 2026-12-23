@@ -125,7 +125,9 @@ func (a *api) setAutoLinks(w http.ResponseWriter, r *http.Request) {
 
 func (a *api) generateTheme(w http.ResponseWriter, r *http.Request) {
 	var in core.ThemeIdea
-	if err := decode(r, &in); err != nil {
+	// Pictures make the request larger than other JSON bodies.
+	r.Body = http.MaxBytesReader(w, r.Body, 24<<20)
+	if err := decodeN(r, &in, 24<<20); err != nil {
 		writeErr(w, err)
 		return
 	}

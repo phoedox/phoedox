@@ -99,8 +99,13 @@ func themeVarsCSS(d ThemeData) string {
 	}
 	if d.Radius > 0 {
 		root += fmt.Sprintf("--radius:%dpx;--radius-card:%dpx;", d.Radius, min(d.Radius+4, 28))
+	} else if d.Radius < 0 {
+		root += "--radius:0;--radius-card:0;"
 	}
 	fmt.Fprintf(&b, ":root{%s}@media (prefers-color-scheme: dark){:root{%s}}", root, vars(palette("dark", d.Dark)))
+	if d.Radius < 0 {
+		b.WriteString(SquareCSS)
+	}
 	return b.String()
 }
 
@@ -111,3 +116,7 @@ func publicLogo(u string) string {
 	}
 	return ""
 }
+
+// SquareCSS makes every corner square (themes with radius -1); radio
+// buttons stay round.
+const SquareCSS = `*:not(input[type="radio"]),*:not(input[type="radio"])::before,*:not(input[type="radio"])::after{border-radius:0!important}`

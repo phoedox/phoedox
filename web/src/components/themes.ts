@@ -12,6 +12,7 @@ import {
   activeTheme, emptyTheme, loadTheme, previewTheme,
   type EffectiveTheme, type MyTheme, type ThemeCatalog, type ThemeData, type ThemeProblem, type ThemeSummary, type ThemeView,
 } from "../theme-runtime";
+import { applyChange, themeChanges, type AIChange } from "../theme-changes";
 import { pageHead, scard, settingsUI, srow, sseg, sswitch } from "./settings-ui";
 import { openMenu, type MenuItem } from "./context-menu";
 import { base } from "./shared";
@@ -425,13 +426,25 @@ export class PhxThemeSubmissions extends LitElement {
   }
 }
 
+/** Shrinks a picture for the AI (longest side 1600 px). */
+async function downscale(f: File): Promise<{ type: string; data: string; url: string }> {
+  const bmp = await createImageBitmap(f);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  const url = c.toDataURL("image/jpeg", 0.85);
+  return { type: "image/jpeg", data: url.slice(url.indexOf(",") + 1), url };
+}
+
 /** The theme editor: colours per mode, fonts, shape, own CSS, with a live
  *  preview and the contrast check. */
 export class PhxThemeEditor extends LitElement {
   static properties = {
     themeId: {}, scope: {}, owner: {},
     cat: { state: true }, view: { state: true }, name: { state: true }, data: { state: true }, cssText: { state: true },
-    mode: { state: true }, problems: { state: true }, cssError: { state: true }, busy: { state: true }, live: { state: true }, dirty: { state: true }, asking: { state: true },
+    mode: { state: true }, problems: { state: true }, cssError: { state: true }, busy: { state: true }, live: { state: true }, dirty: { state: true }, asking: { state: true }, shots: { state: true }, aiChanges: { state: true }, aiSources: { state: true },
   };
   static styles = [base, settingsUI, css`
     :host { display: block; max-width: 1240px; margin: 0 auto; padding: 24px 16px 80px; }
@@ -441,6 +454,27 @@ export class PhxThemeEditor extends LitElement {
     .srow:has(.sw) { grid-template-columns: minmax(0, 1fr) auto; }
     input[type=range] { accent-color: var(--accent); padding: 0; border: 0; background: transparent; }
     .top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+    .save-as { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+    .save-as select { width: auto; }
+    .corners { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; width: 100%; }
+    .corners input[type=range] { flex: 1; min-width: 160px; }
+    .pv.square, .pv.square * { border-radius: 0 !important; }
+    .shots { display: grid; gap: 6px; }
+    .shots > span { font-size: 13px; color: var(--muted); }
+    .shots .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .shots .thumb { position: relative; width: 72px; height: 54px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+    .shots .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shots .thumb .x { position: absolute; top: 2px; right: 2px; padding: 2px; min-height: 0; border-radius: 99px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
+    .shots .add { width: 72px; height: 54px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); cursor: pointer; }
+    label.check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+    p.small { font-size: 12.5px; margin: 0; }
+    ul.changes { list-style: none; margin: 0; padding: 0 18px; display: grid; gap: 2px; }
+    ul.changes li { display: grid; grid-template-columns: minmax(120px, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+    ul.changes li:first-child { border-top: 0; }
+    ul.changes .vals { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+    ul.changes code { font: 12px var(--font-mono); color: var(--fg); }
+    .sw-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); display: inline-block; }
+    p.sources { margin: 0 18px 8px; font-size: 13px; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
     .font-slot { display: grid; gap: 6px; align-content: start; }
     .font-slot button { justify-self: start; }
     .top a.back { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); text-decoration: none; font-size: 13.5px; }
@@ -509,8 +543,17 @@ export class PhxThemeEditor extends LitElement {
   private prevTheme: EffectiveTheme | null = null;
   private checkTimer = 0;
 
+  /** Where a new theme was started (the address is the source of truth). */
+  private startScope = "user";
+
   connectedCallback() {
     super.connectedCallback();
+    if (!this.themeId) {
+      const q = new URLSearchParams(location.search);
+      this.scope = q.get("scope") || "user";
+      this.owner = q.get("owner") ?? this.owner;
+      this.startScope = this.scope;
+    }
     this.prevTheme = activeTheme.get();
     void this.load();
     window.addEventListener("beforeunload", this.onUnload);
@@ -628,22 +671,100 @@ export class PhxThemeEditor extends LitElement {
   }
 
   asking = false;
+  /** Pictures for the AI (downscaled), changes of the last AI run, pages it read. */
+  shots: { type: string; data: string; url: string }[] = [];
+  aiChanges: AIChange[] = [];
+  aiSources: { project: string; title: string; url: string }[] = [];
+
+  private async addShots(files: Iterable<File>) {
+    for (const f of files) {
+      if (!f.type.startsWith("image/") || this.shots.length >= 4) continue;
+      try {
+        this.shots = [...this.shots, await downscale(f)];
+      } catch {
+        toast(t("validation.theme_image_type"), "error");
+      }
+    }
+  }
+
+  private hasValues() {
+    const d = this.data;
+    return Object.keys(d.light).length + Object.keys(d.dark).length > 0 || !!(d.body.family || d.display.family || d.mono.family || d.radius || d.density);
+  }
+
+  private onPaste = (e: ClipboardEvent) => {
+    const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+    if (files.length) {
+      e.preventDefault();
+      void this.addShots(files);
+    }
+  };
 
   private async generate(e: SubmitEvent) {
     e.preventDefault();
     const f = new FormData(e.target as HTMLFormElement);
+    const before = this.data;
+    const d = this.data;
+    const hasValues = this.hasValues();
     this.asking = true;
     try {
-      const p = await api<{ name: string; data: ThemeData }>("POST", "/themes/generate", { description: String(f.get("description") ?? ""), url: String(f.get("url") ?? "").trim() });
-      this.change((d) => Object.assign(d, emptyTheme(), p.data, { light: { ...p.data.light }, dark: { ...p.data.dark } }));
+      const p = await api<{ name: string; data: ThemeData; sources?: { project: string; title: string; url: string }[] }>("POST", "/themes/generate", {
+        description: String(f.get("description") ?? ""), url: String(f.get("url") ?? "").trim(),
+        current: hasValues ? d : undefined, pages: f.get("pages") === "on",
+        images: this.shots.map((x) => ({ type: x.type, data: x.data })),
+      });
+      this.change((x) => Object.assign(x, emptyTheme(), p.data, { light: { ...p.data.light }, dark: { ...p.data.dark } }));
+      this.aiChanges = themeChanges(before, this.data);
+      this.aiSources = p.sources ?? [];
       if (p.name && (!this.view || this.name === t("theme.new_name"))) this.name = p.name;
       this.renderRoot.querySelector<HTMLDialogElement>("dialog.ai")?.close();
-      toast(t("theme.ai_done"));
+      this.shots = [];
+      toast(this.aiChanges.length ? t("theme.ai_done") : t("theme.ai_nothing"));
     } catch (err) {
       toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
     } finally {
       this.asking = false;
     }
+  }
+
+  /** Puts back one value the AI changed (or all of them). */
+  private undoChange(c: AIChange | "all") {
+    const list = c === "all" ? this.aiChanges : [c];
+    this.change((d) => { for (const x of list) applyChange(d, x, x.old); });
+    this.aiChanges = c === "all" ? [] : this.aiChanges.filter((x) => x !== c);
+  }
+
+  private changeLabel(c: AIChange) {
+    const mode = (m?: string) => (m ? ` · ${t(m === "light" ? "sx.me.theme_light" : "sx.me.theme_dark")}` : "");
+    switch (c.kind) {
+      case "color": return tokenLabel(c.key) + mode(c.mode);
+      case "font": return t(`theme.font_${c.key}` as Key);
+      case "radius": return t("theme.radius");
+      case "density": return t("theme.density");
+      default: return t("theme.logo");
+    }
+  }
+
+  private changeValue(c: AIChange, v: string | number | undefined) {
+    if (c.kind === "color") {
+      const shown = v ? String(v) : this.palette(c.mode as Mode)[c.key];
+      return html`<span class="sw-dot" style="background:${shown}"></span><code>${v || t("theme.font_default")}</code>`;
+    }
+    if (c.kind === "radius") return html`<code>${v === -1 ? t("theme.radius_square") : v ? `${v}px` : t("theme.font_default")}</code>`;
+    if (c.kind === "density") return html`<code>${v ? t(`theme.density_${v}` as Key) : t("theme.density_normal")}</code>`;
+    return html`<code>${v || t("theme.font_default")}</code>`;
+  }
+
+  private aiChangesCard() {
+    if (!this.aiChanges.length && !this.aiSources.length) return nothing;
+    return scard(t("theme.ai_changes"), t("theme.ai_changes_text"), html`
+      ${this.aiSources.length ? html`<p class="sources">${icon("BookOpen", 14)} ${t("theme.ai_read")} ${this.aiSources.map((x, i) => html`${i ? ", " : ""}<a href=${x.url} target="_blank" rel="noopener">${x.title}</a> <span class="muted">(${x.project})</span>`)}</p>` : nothing}
+      ${this.aiChanges.length ? html`<ul class="changes">${this.aiChanges.map((c) => html`<li>
+        <span class="what">${this.changeLabel(c)}</span>
+        <span class="vals">${this.changeValue(c, c.old)} ${icon("ArrowRight", 13)} ${this.changeValue(c, c.new)}</span>
+        <button type="button" class="ghost small" @click=${() => this.undoChange(c)} title=${t("theme.ai_undo")}>${icon("Undo2", 13)} ${t("theme.ai_undo")}</button></li>`)}</ul>` : nothing}
+      <div class="body row">${this.aiChanges.length ? html`<button type="button" class="ghost" @click=${() => this.undoChange("all")}>${icon("Undo2", 14)} ${t("theme.ai_undo_all")}</button>` : nothing}
+        <button type="button" class="ghost" @click=${() => { this.aiChanges = []; this.aiSources = []; }}>${icon("Check", 14)} ${t("theme.ai_keep")}</button></div>`);
   }
 
   private async release() {
@@ -730,10 +851,11 @@ export class PhxThemeEditor extends LitElement {
     if (font(d.display, "system-ui")) vars.push(`--font-display:${font(d.display, "system-ui, sans-serif")}`);
     if (font(d.mono, "monospace")) vars.push(`--font-mono:${font(d.mono, "ui-monospace, monospace")}`);
     if (d.radius > 0) vars.push(`--radius:${d.radius}px`, `--radius-card:${Math.min(d.radius + 4, 28)}px`);
+    else if (d.radius < 0) vars.push("--radius:0", "--radius-card:0");
     const dens = { compact: ["4px", "5px"], normal: ["7px", "8px"], comfortable: ["10px", "11px"] }[d.density as "compact"];
     if (dens) vars.push(`--ctl-py:${dens[0]}`, `--input-py:${dens[1]}`);
     vars.push(`color-scheme:${this.mode}`);
-    return html`<div class="pv" style=${vars.join(";")} aria-label=${t("theme.preview")}>
+    return html`<div class="pv ${d.radius < 0 ? "square" : ""}" style=${vars.join(";")} aria-label=${t("theme.preview")}>
       <div class="ph"><i></i>${d.logo ? html`<img src=${d.logo} alt="" height="18">` : "Phoedox"}</div>
       <div class="pb">
         <nav><span class="on">${t("theme.pv_overview")}</span><span>${t("theme.pv_pages")}</span><span>${t("theme.pv_board")}</span></nav>
@@ -759,22 +881,36 @@ export class PhxThemeEditor extends LitElement {
       <div class="top">
         <a class="back" href=${this.back()} @click=${(e: Event) => { if (this.dirty && !confirm(t("theme.leave_unsaved"))) e.preventDefault(); }}>${icon("ArrowLeft", 14)} ${t("print.back")}</a>
         <input class="name" .value=${this.name} aria-label=${t("theme.name")} maxlength="80" @input=${(e: Event) => { this.name = (e.target as HTMLInputElement).value; this.dirty = true; }}>
-        <span class="chip">${scopeLabel(this.scope)}</span>
+        ${!v && this.startScope !== "user"
+          ? html`<label class="save-as">${t("theme.save_as")}<select .value=${this.scope} @change=${(e: Event) => { this.scope = (e.target as HTMLSelectElement).value; this.check(); }}>
+              <option value="user" ?selected=${this.scope === "user"}>${t("theme.mine")}</option>
+              <option value=${this.startScope} ?selected=${this.scope === this.startScope}>${scopeLabel(this.startScope)}</option></select></label>`
+          : html`<span class="chip" title=${t("theme.saved_in")}>${v ? scopeLabel(this.scope) : t("theme.mine")}</span>`}
         <button class="ghost" @click=${() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.ai")?.showModal()}>${icon("Sparkles", 14)} ${t("theme.ai")}</button>
         <button ?disabled=${this.busy || !this.name.trim()} @click=${this.save}>${icon("Save", 14)} ${t("doc.save")}</button>
       </div>
-      <dialog class="ai" aria-labelledby="ait">
+      <dialog class="ai" aria-labelledby="ait" @paste=${this.onPaste}>
         <form method="dialog" @submit=${this.generate}>
           <h2 id="ait">${t("theme.ai_title")}</h2>
           <p class="muted">${t("theme.ai_text")}</p>
           <label class="field">${t("theme.ai_description")}<textarea name="description" rows="3" placeholder=${t("theme.ai_placeholder")}></textarea></label>
           <label class="field">${t("theme.ai_url")}<input name="url" type="url" placeholder="https://…"></label>
+          <div class="field shots" @dragover=${(e: DragEvent) => e.preventDefault()} @drop=${(e: DragEvent) => { e.preventDefault(); void this.addShots(e.dataTransfer?.files ?? []); }}>
+            <span>${t("theme.ai_images")}</span>
+            <div class="thumbs">${this.shots.map((x, i) => html`<span class="thumb"><img src=${x.url} alt="">
+              <button type="button" class="x" aria-label=${t("doc.delete")} @click=${() => (this.shots = this.shots.filter((_, j) => j !== i))}>${icon("X", 12)}</button></span>`)}
+              ${this.shots.length < 4 ? html`<label class="add">${icon("ImagePlus", 16)}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden
+                @change=${(e: Event) => { const el = e.target as HTMLInputElement; void this.addShots(el.files ?? []); el.value = ""; }}></label>` : nothing}</div>
+            <small class="muted">${t("theme.ai_images_help")}</small></div>
+          <label class="check"><input type="checkbox" name="pages" checked> ${t("theme.ai_pages")}</label>
+          <p class="muted small">${t(this.hasValues() ? "theme.ai_adjusts" : "theme.ai_new")}</p>
           <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" @click=${() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.ai")?.close()}>${t("doc.cancel")}</button>
             <button ?disabled=${this.asking}>${icon("Sparkles", 14)} ${this.asking ? t("theme.ai_busy") : t("theme.ai_go")}</button></div>
         </form>
       </dialog>
       <div class="layout">
         <div>
+          ${this.aiChangesCard()}
           ${scard(t("theme.colors"), t("theme.colors_text"), html`
             <div class="body">${sseg<Mode>(t("theme.mode"), this.mode, [["light", t("sx.me.theme_light")], ["dark", t("sx.me.theme_dark")]], (m) => (this.mode = m))}</div>
             <div class="colors">${BASE_TOKENS.map((k) => this.colorRow(k))}</div>
@@ -786,8 +922,12 @@ export class PhxThemeEditor extends LitElement {
             : html`<p class="ok">${icon("CircleCheck", 16)} ${t("theme.contrast_ok")}</p>`)}
           ${scard(t("theme.type_shape"), "", html`
             <div class="grid2">${this.fontSelect("body")}${this.fontSelect("display")}${this.fontSelect("mono")}</div>
-            ${srow(t("theme.radius"), t("theme.radius_help"), html`<input type="range" min="0" max="24" .value=${String(this.data.radius)} aria-label=${t("theme.radius")}
-              @input=${(e: Event) => this.change((d) => (d.radius = Number((e.target as HTMLInputElement).value)))}><span class="mono">${this.data.radius ? `${this.data.radius}px` : t("theme.font_default")}</span>`)}
+            ${srow(t("theme.radius"), t("theme.radius_help"), html`<span class="corners">
+              ${sseg(t("theme.radius"), this.data.radius < 0 ? "square" : this.data.radius > 0 ? "custom" : "default",
+                [["default", t("theme.font_default")], ["square", t("theme.radius_square")], ["custom", t("theme.radius_custom")]],
+                (x) => this.change((d) => (d.radius = x === "square" ? -1 : x === "custom" ? (d.radius > 0 ? d.radius : 8) : 0)))}
+              ${this.data.radius > 0 ? html`<input type="range" min="1" max="24" .value=${String(this.data.radius)} aria-label=${t("theme.radius")}
+                @input=${(e: Event) => this.change((d) => (d.radius = Number((e.target as HTMLInputElement).value)))}><span class="mono">${this.data.radius}px</span>` : nothing}</span>`)}
             ${srow(t("theme.density"), t("theme.density_help"), sseg(t("theme.density"), (this.data.density || "normal") as "compact" | "normal" | "comfortable", [["compact", t("theme.density_compact")], ["normal", t("theme.density_normal")], ["comfortable", t("theme.density_comfortable")]], (x) => this.change((d) => (d.density = x === "normal" ? "" : x))))}
             ${srow(t("theme.logo"), t("theme.logo_help"), html`<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
               <input type="url" placeholder="https://…" .value=${this.data.logo ?? ""} @change=${(e: Event) => this.change((d) => (d.logo = (e.target as HTMLInputElement).value.trim() || undefined))}>

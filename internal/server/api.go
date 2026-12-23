@@ -840,8 +840,11 @@ func (a *api) requireActor(next http.Handler) http.Handler {
 	})
 }
 
-func decode(r *http.Request, v any) error {
-	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 5<<20))
+func decode(r *http.Request, v any) error { return decodeN(r, v, 5<<20) }
+
+// decodeN reads a JSON body of at most n bytes.
+func decodeN(r *http.Request, v any, n int64) error {
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, n))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return &core.InvalidError{Key: "validation.json", Msg: "invalid JSON: " + err.Error()}
