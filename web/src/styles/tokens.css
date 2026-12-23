@@ -5,6 +5,8 @@
   --signal: #9a7200; --bad: #b4372f; --good: #2c8a4b; --wire: #3a5bb8;
   /* Text on project colors and other saturated fills (same in both themes). */
   --on-color: #fff;
+  /* Shadows and the dimming behind dialogs: mixed with transparency where used. */
+  --shade: #000;
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;

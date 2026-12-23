@@ -70,7 +70,7 @@ export class PhxGraphView extends LitElement {
     line.ed.dim { opacity: .25; }
     .zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
     .zoom button { padding: 5px 8px; }
-    .card { position: absolute; left: 10px; bottom: 10px; max-width: min(340px, calc(100% - 20px)); padding: 12px 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .12);
+    .card { position: absolute; left: 10px; bottom: 10px; max-width: min(340px, calc(100% - 20px)); padding: 12px 14px; box-shadow: 0 6px 24px color-mix(in srgb, var(--shade) 12%, transparent);
       transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
       @starting-style { opacity: 0; transform: translateY(6px); } }
     .card h3 { font-size: 16px; margin-bottom: 4px; }

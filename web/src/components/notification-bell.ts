@@ -19,7 +19,7 @@ export class PhxNotificationBell extends LitElement {
     .count { position: absolute; top: 1px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px;
       background: var(--accent); color: var(--on-color); font: 600 10px/16px var(--font-body); text-align: center; }
     .panel { position: absolute; right: 0; top: calc(100% + 6px); width: min(380px, calc(100vw - 24px)); max-height: min(520px, 70vh); overflow-y: auto; z-index: 20;
-      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); box-shadow: var(--shadow, 0 10px 30px rgb(0 0 0 / 14%));
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); box-shadow: var(--shadow, 0 10px 30px color-mix(in srgb, var(--shade) 14%, transparent));
       transform-origin: top right; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     @media (prefers-reduced-motion: reduce) { .panel { transition: opacity 150ms ease; @starting-style { opacity: 0; transform: none; } } }

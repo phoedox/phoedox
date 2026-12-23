@@ -30,7 +30,13 @@ the same `variants` value – see `variants.md`.
   lists them; `copy_app_assets` copies them from another app (also from
   another project you can read). Both need the AI write mode "direct".
 - Light and dark: the frame's `<html data-theme="light|dark">` follows
-  Phoedox; style both.
+  Phoedox; style both. The person's theme arrives as CSS variables on the
+  frame's root: `--phx-bg`, `--phx-surface`, `--phx-surface2`, `--phx-line`,
+  `--phx-fg`, `--phx-muted`, `--phx-accent`, `--phx-accent-soft`,
+  `--phx-good`, `--phx-bad`, `--phx-signal`, `--phx-on-color` (text on
+  accent and other strong colours), `--phx-font-body`, `--phx-font-mono`.
+  Use them with a fallback (`var(--phx-fg, #1f1a17)`) so the app matches
+  Phoedox and still works when shared.
 
 ```tsx
 // app.tsx

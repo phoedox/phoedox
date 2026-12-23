@@ -40,7 +40,7 @@ export const listStyles = css`
   @media (hover: hover) and (pointer: fine) { button.more:hover { background: var(--surface2); color: var(--fg); } }
   /* Opened a few times a day: short, from the trigger corner (ADR-0111). */
   [role="menu"] { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 270px; padding: 6px; display: grid;
-    background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 12px 32px rgb(0 0 0 / .16);
+    background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 12px 32px color-mix(in srgb, var(--shade) 16%, transparent);
     transform-origin: top right; animation: pop var(--dur-fast) var(--ease-out); }
   @keyframes pop { from { opacity: 0; transform: scale(.96); } }
   [role="menu"] button { display: grid; grid-template-columns: 18px 1fr; gap: 1px 10px; text-align: left; border: 0; background: none; color: var(--fg);
@@ -55,7 +55,7 @@ export const listStyles = css`
   li.confirm { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px; border-radius: calc(var(--radius) * 1.25);
     background: color-mix(in srgb, var(--bad) 8%, transparent); }
   li.confirm p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-  button.solid-bad { background: var(--bad); border-color: var(--bad); color: var(--on-color, #fff); }
+  button.solid-bad { background: var(--bad); border-color: var(--bad); color: var(--on-color); }
   form.add, .panel { margin: 0 18px 14px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 14px; display: grid; gap: 14px;
     background: color-mix(in srgb, var(--surface2) 45%, var(--surface)); animation: drop .2s var(--ease-out); }
   li > .panel { margin: 4px 0 8px 48px; }

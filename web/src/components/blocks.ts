@@ -424,7 +424,7 @@ export const blockStyles = `
   phx-steps ol.steps > li { position: relative; padding-left: 36px; margin: .5em 0; counter-increment: step; }
   phx-steps ol.steps > li > .step-check { position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--tc-blue); background: var(--surface); cursor: pointer; padding: 0; display: grid; place-items: center; font: 600 11px var(--font-body); color: var(--tc-blue); }
   phx-steps ol.steps > li > .step-check::before { content: counter(step); }
-  phx-steps ol.steps > li.done > .step-check { background: var(--good); border-color: var(--good); color: var(--on-color, #fff); }
+  phx-steps ol.steps > li.done > .step-check { background: var(--good); border-color: var(--good); color: var(--on-color); }
   phx-steps ol.steps > li.done > .step-check::before { content: "✓"; }
   phx-steps ol.steps > li.done { color: var(--muted); }
   phx-steps ol.steps > li > .step-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

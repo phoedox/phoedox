@@ -109,14 +109,14 @@ export class PhxLiveEditor extends LitElement {
     .ed-raw .ed-fence-edit { font-family: var(--font-body); }
     .ed-pagelink { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; }
     .slash { position: absolute; z-index: 20; width: 260px; max-height: 320px; overflow-y: auto; padding: 4px; background: var(--surface); border: 1px solid var(--line);
-      border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px rgb(0 0 0 / .18); transform-origin: top left;
+      border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px color-mix(in srgb, var(--shade) 18%, transparent); transform-origin: top left;
       transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); @starting-style { opacity: 0; transform: scale(.97); } }
     .slash .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 8px 2px; }
     .slash .it { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); cursor: pointer; font-size: 13.5px; }
     .slash .it.act { background: var(--surface2); }
     .popwrap { position: relative; display: inline-flex; }
     .pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 248px; padding: 10px; background: var(--surface); border: 1px solid var(--line);
-      border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px rgb(0 0 0 / .18); display: grid; gap: 6px; }
+      border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px color-mix(in srgb, var(--shade) 18%, transparent); display: grid; gap: 6px; }
     .pop.wide { width: 320px; }
     .pop .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
     .pop .sws { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -129,10 +129,10 @@ export class PhxLiveEditor extends LitElement {
     .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .banner { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius); margin-bottom: 12px;
       background: var(--surface2); border: 1px solid var(--line); font-size: 14px; }
-    .banner.warn { border-color: var(--warn, var(--accent)); }
+    .banner.warn { border-color: var(--signal); }
     textarea.source { width: 100%; min-height: 60vh; font: 13px/1.55 var(--font-mono); padding: 12px 14px; resize: vertical; }
     dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 20px 22px; max-width: 460px; background: var(--bg); color: var(--fg); }
-    dialog::backdrop { background: color-mix(in srgb, #000 40%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 40%, transparent); }
     dialog h2 { margin: 0 0 8px; font-size: 18px; }
     dialog ul { margin: 6px 0 12px; padding-left: 20px; }
     dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }

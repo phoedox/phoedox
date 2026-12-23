@@ -65,9 +65,9 @@ registerBlock<BeforeAfter>({
       .stage img { display: block; width: 100%; height: auto; }
       .stage .top { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
       .stage .top img { width: 100%; height: 100%; object-fit: cover; }
-      .line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .25); pointer-events: none; }
-      .knob { position: absolute; top: 50%; left: var(--pos); width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35); pointer-events: none; display: grid; place-items: center; color: #333; font: 600 14px/1 system-ui; }
-      .tag { position: absolute; top: 8px; padding: 3px 8px; border-radius: calc(var(--radius) * 0.75); background: rgb(0 0 0 / .55); color: #fff; font: 600 12px/1.4 var(--font-body, system-ui); }
+      .line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--shade) 25%, transparent); pointer-events: none; }
+      .knob { position: absolute; top: 50%; left: var(--pos); width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px color-mix(in srgb, var(--shade) 35%, transparent); pointer-events: none; display: grid; place-items: center; color: #333; font: 600 14px/1 system-ui; }
+      .tag { position: absolute; top: 8px; padding: 3px 8px; border-radius: calc(var(--radius) * 0.75); background: color-mix(in srgb, var(--shade) 55%, transparent); color: #fff; font: 600 12px/1.4 var(--font-body, system-ui); }
       .tag.l { left: 8px; } .tag.r { right: 8px; }
       input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
       .stage:has(input:focus-visible) .knob { outline: 3px solid var(--accent); outline-offset: 2px; }

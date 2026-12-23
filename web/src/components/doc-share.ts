@@ -10,10 +10,10 @@ export class PhxDocShare extends LitElement {
   static properties = { project: { attribute: false }, doc: { attribute: false }, sharing: { state: true }, groups: { state: true }, links: { state: true }, created: { state: true } };
   static styles = [base, css`
     dialog { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg);
-      box-shadow: 0 24px 80px rgb(0 0 0 / .25); transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
+      box-shadow: 0 24px 80px color-mix(in srgb, var(--shade) 25%, transparent); transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
       @starting-style { opacity: 0; transform: scale(.97); } }
     dialog:not([open]) { opacity: 0; transform: scale(.97); }
-    dialog::backdrop { background: rgb(0 0 0 / .4); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 40%, transparent); }
     header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
     header h2 { font-size: 17px; margin-right: auto; }
     .body { padding: 14px 16px 18px; display: grid; gap: 16px; }

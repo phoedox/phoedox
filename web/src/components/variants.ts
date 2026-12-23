@@ -90,7 +90,7 @@ export class PhxVariants extends LitElement {
     .archived div a { flex: 1; min-width: 0; }
     .empty { color: var(--muted); padding: 24px 0; }
     dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(480px, 92vw); }
-    dialog::backdrop { background: rgb(0 0 0 / .35); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     dialog h2 { font-size: 18px; margin: 0 0 8px; }
     dialog p { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
     dialog label { display: grid; gap: 4px; font-size: 14px; }

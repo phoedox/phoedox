@@ -34,8 +34,8 @@ export class PhxAppShare extends LitElement {
     mode: { state: true }, schedule: { state: true }, aiLimit: { state: true }, confirmed: { state: true }, busy: { state: true }, preview: { state: true },
   };
   static styles = [base, css`
-    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(620px, 94vw); max-height: 90dvh; box-shadow: 0 18px 50px rgb(0 0 0 / .2); }
-    dialog::backdrop { background: rgb(0 0 0 / .35); }
+    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(620px, 94vw); max-height: 90dvh; box-shadow: 0 18px 50px color-mix(in srgb, var(--shade) 20%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     h2 { font-size: 18px; margin: 0 0 6px; }
     .grid { display: grid; gap: 14px; margin-top: 14px; }
     .modes { display: grid; gap: 8px; }

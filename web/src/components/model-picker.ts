@@ -27,7 +27,7 @@ export class PhxModelPicker extends LitElement {
     .trigger .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .single { display: inline-flex; gap: 6px; align-items: center; }
     ul { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: min(320px, 92vw); max-width: min(420px, 92vw); max-height: 320px; overflow: auto;
-      margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px rgb(0 0 0 / .18); }
+      margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px color-mix(in srgb, var(--shade) 18%, transparent); }
     li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: calc(var(--radius) * 0.875); cursor: pointer; }
     li[aria-selected="true"] { background: var(--accent-soft); }
     li.active { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -43,7 +43,7 @@ export class PhxModelPicker extends LitElement {
     .lv-high { color: var(--signal); background: color-mix(in srgb, var(--signal) 16%, transparent); }
     .lv-very_high { color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, transparent); }
     .card { position: fixed; z-index: 40; width: 260px; padding: 10px 12px; display: grid; gap: 6px; pointer-events: none;
-      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px rgb(0 0 0 / .18); font-size: 12.5px; }
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px color-mix(in srgb, var(--shade) 18%, transparent); font-size: 12.5px; }
     .card header { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
     .card header b { font-size: 13px; }
     .card dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }

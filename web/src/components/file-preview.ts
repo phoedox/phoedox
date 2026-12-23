@@ -23,11 +23,11 @@ export class PhxFilePreview extends LitElement {
   };
   static styles = [base, css`
     dialog { width: min(1100px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); padding: 0; border: 1px solid var(--line);
-      border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); box-shadow: 0 24px 80px rgb(0 0 0 / .25);
+      border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); box-shadow: 0 24px 80px color-mix(in srgb, var(--shade) 25%, transparent);
       opacity: 1; transform: none; transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
       @starting-style { opacity: 0; transform: scale(.97); } }
     dialog:not([open]) { opacity: 0; transform: scale(.97); }
-    dialog::backdrop { background: rgb(0 0 0 / .45); transition: opacity var(--dur) var(--ease-out); @starting-style { opacity: 0; } }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 45%, transparent); transition: opacity var(--dur) var(--ease-out); @starting-style { opacity: 0; } }
     .wrap { display: grid; grid-template-rows: auto 1fr; height: 100%; }
     header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
     header h2 { font-size: 16px; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -162,7 +162,7 @@ export class PhxFilePreview extends LitElement {
     // Browsers without a PDF viewer (Android, headless) get the preview image.
     if (f.mime === "application/pdf") {
       if (navigator.pdfViewerEnabled) return html`<iframe src=${url} title=${f.name}></iframe>`;
-      return html`<div class="none">${f.hasPreview ? html`<img src=${previewURL(f)} alt=${f.name} style="max-height:60vh;box-shadow:0 2px 12px rgb(0 0 0 / .15)">` : icon("FileText", 40)}
+      return html`<div class="none">${f.hasPreview ? html`<img src=${previewURL(f)} alt=${f.name} style="max-height:60vh;box-shadow:0 2px 12px color-mix(in srgb, var(--shade) 15%, transparent)">` : icon("FileText", 40)}
         <a class="btn" href=${url} target="_blank" rel="noopener">${icon("ExternalLink", 14)} ${t("files.open_pdf")}</a></div>`;
     }
     if (f.mime.startsWith("video/")) return html`<video src=${url} controls preload="metadata"></video>`;

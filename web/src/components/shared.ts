@@ -91,6 +91,6 @@ export const foldCss = css`
   details.sec > summary .count { color: var(--muted); font: 400 12.5px var(--font-body); }
   .chev { display: inline-flex; color: var(--muted); }
   details[open] > summary > .chev { transform: rotate(90deg); }
-  @media (hover: hover) and (pointer: fine) { details.sec > summary:hover { background: var(--hover, var(--bg)); } }
+  @media (hover: hover) and (pointer: fine) { details.sec > summary:hover { background: var(--bg); } }
   details.sec > .body { padding: 0 14px 14px; display: grid; gap: 10px; }
 `;

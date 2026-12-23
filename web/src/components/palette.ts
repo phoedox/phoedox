@@ -48,9 +48,9 @@ export class PhxPalette extends Watched(LitElement) {
   static properties = { query: { state: true }, hits: { state: true }, active: { state: true }, loading: { state: true }, projects: { state: true }, recent: { state: true } };
   static styles = [base, css`
     dialog { width: min(640px, calc(100vw - 32px)); max-height: min(70vh, 640px); margin: 12vh auto auto; padding: 0;
-      border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); box-shadow: 0 24px 60px rgb(0 0 0 / .25); overflow: hidden; }
+      border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); box-shadow: 0 24px 60px color-mix(in srgb, var(--shade) 25%, transparent); overflow: hidden; }
     dialog[open] { display: flex; flex-direction: column; }
-    dialog::backdrop { background: rgb(0 0 0 / .3); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 30%, transparent); }
     .search { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
     .search input { border: 0; padding: 4px 0; font-size: 16px; background: none; outline: none; }
     ul { list-style: none; margin: 0; padding: 6px; overflow-y: auto; }

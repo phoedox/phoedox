@@ -54,7 +54,7 @@ export class PhxContextMenu extends LitElement {
 
   static styles = [base, css`
     .ctx { position: fixed; z-index: 1000; min-width: 200px; max-width: 280px; display: flex; flex-direction: column; gap: 1px; padding: 4px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px color-mix(in srgb, var(--shade) 14%, transparent);
       transform-origin: top left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); text-align: left; }

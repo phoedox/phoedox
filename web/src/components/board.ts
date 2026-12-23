@@ -77,7 +77,7 @@ export class PhxBoard extends LitElement {
     .oncard input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; }
     /* Touch: hold a card, then drag it (no text selection or callout menu meanwhile). */
     @media (pointer: coarse) { .card { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } }
-    .lift { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; width: 240px; box-shadow: 0 12px 32px rgb(0 0 0 / .25);
+    .lift { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; width: 240px; box-shadow: 0 12px 32px color-mix(in srgb, var(--shade) 25%, transparent);
       border-color: var(--accent); transform-origin: 30% 30%; animation: lift var(--dur-fast, 150ms) cubic-bezier(0.23, 1, 0.32, 1) both; }
     @keyframes lift { from { scale: 1; } to { scale: 1.03; } }
     @media (prefers-reduced-motion: reduce) { .lift { animation: none; } }
@@ -95,7 +95,7 @@ export class PhxBoard extends LitElement {
     .meta .rel { display: inline-flex; gap: 3px; align-items: center; color: var(--good); font-family: var(--font-mono); }
     .label { background: var(--accent-soft); color: var(--fg); border-radius: 999px; padding: 0 7px; font-size: 11.5px; }
     .prio { display: inline-flex; align-items: center; gap: 2px; }
-    .prio.p3 { color: var(--bad); } .prio.p2 { color: var(--warn, var(--accent)); }
+    .prio.p3 { color: var(--bad); } .prio.p2 { color: var(--signal); }
     .who { margin-left: auto; display: inline-flex; }
     .add { display: flex; gap: 6px; }
     .add input { flex: 1; font-size: 13.5px; padding: 6px 8px; }
@@ -107,7 +107,7 @@ export class PhxBoard extends LitElement {
     .colrow button { padding: 5px 7px; }
     dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 18px 20px; width: min(620px, calc(100vw - 32px)); background: var(--bg); color: var(--fg);
       transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); @starting-style { opacity: 0; transform: scale(.97); } }
-    dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     dialog form { display: grid; gap: 10px; }
     dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     dialog textarea { min-height: 140px; }

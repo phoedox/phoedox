@@ -62,7 +62,7 @@ article h1 { font: 700 34px/1.2 var(--font-display); margin: 0 0 10px; }
 .hits { list-style: none; padding: 0; } .hits li { margin-bottom: 16px; } .hits small { color: var(--muted); display: block; }
 .login { max-width: 360px; margin: 12vh auto; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); }
 .login input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); margin: 6px 0 12px; background: var(--bg); color: var(--fg); }
-.login button { font: inherit; font-weight: 600; padding: 8px 14px; border: none; border-radius: var(--radius); background: var(--accent); color: #fff; }
+.login button { font: inherit; font-weight: 600; padding: 8px 14px; border: none; border-radius: var(--radius); background: var(--accent); color: var(--on-color); }
 .err { color: var(--bad); }
 footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 30px 0; }
 @media (max-width: 860px) {

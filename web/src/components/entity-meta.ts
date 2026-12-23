@@ -19,7 +19,7 @@ export class PhxEntityMeta extends LitElement {
   static properties = { project: {}, entity: {}, kind: { attribute: false }, canEdit: { type: Boolean }, meta: { state: true }, members: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; margin: 0 0 14px; }
-    .banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid var(--warn, var(--accent)); border-radius: calc(var(--radius) * 1.25); padding: 10px 14px; margin-bottom: 10px; background: var(--surface); font-size: 14px; }
+    .banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid var(--signal); border-radius: calc(var(--radius) * 1.25); padding: 10px 14px; margin-bottom: 10px; background: var(--surface); font-size: 14px; }
     .banner span { flex: 1; min-width: 200px; }
     .bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
     .bar select { width: auto; }

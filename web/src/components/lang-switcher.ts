@@ -20,7 +20,7 @@ export class PhxLangSwitcher extends Watched(LitElement) {
     @media (hover: hover) and (pointer: fine) { .btn:hover { border-color: var(--muted); } }
     .btn .ico { color: var(--muted); }
     ul { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; list-style: none; margin: 0; padding: 4px; min-width: 260px; max-width: calc(100vw - 24px);
-      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px rgb(0 0 0 / .18);
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 14px 34px color-mix(in srgb, var(--shade) 18%, transparent);
       transform-origin: top left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     li { display: flex; gap: 10px; align-items: center; min-height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: calc(var(--radius) * 0.75); cursor: pointer; font-size: 13.5px; white-space: nowrap; }

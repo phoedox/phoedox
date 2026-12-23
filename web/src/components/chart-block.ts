@@ -25,7 +25,7 @@ ol { margin: 14px 0 0; padding: 0; list-style: none; columns: 2 300px; column-ga
 ol li { display: flex; gap: 8px; align-items: flex-start; break-inside: avoid; margin-bottom: 9px; border-radius: calc(var(--radius) * 0.75); }
 ol li.hl { background: var(--accent-soft); }
 .n { flex: none; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: calc(var(--radius) * 1.25); display: grid; place-items: center; color: var(--surface); font-size: 10.5px; font-weight: 700; margin-top: 1px; }
-.tip { position: absolute; z-index: 2; max-width: 280px; padding: 8px 10px; border-radius: var(--radius); background: var(--fg); color: var(--bg); font-size: 12.5px; line-height: 1.4; pointer-events: none; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
+.tip { position: absolute; z-index: 2; max-width: 280px; padding: 8px 10px; border-radius: var(--radius); background: var(--fg); color: var(--bg); font-size: 12.5px; line-height: 1.4; pointer-events: none; box-shadow: 0 4px 14px color-mix(in srgb, var(--shade) 18%, transparent); }
 .tip b { display: block; }
 .err { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 0 var(--radius) var(--radius) 0; padding: 8px 12px; background: var(--surface); }
 .err b { display: block; font-size: 13px; color: var(--bad); margin-bottom: 4px; }

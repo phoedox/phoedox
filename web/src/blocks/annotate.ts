@@ -45,7 +45,7 @@ function markerText(text: string, project: string): string {
 }
 
 const dot = (mk: Marker, n: number, cx: number, cy: number, r: number) =>
-  `<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:var(--tc-${mk.color});stroke:#fff" stroke-width="2"/><text x="${cx}" y="${cy + r * 0.38}" text-anchor="middle" style="font-size:${r * 1.05}px;font-weight:700;fill:#fff">${n}</text>`;
+  `<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:var(--tc-${mk.color});stroke:var(--on-color)" stroke-width="2"/><text x="${cx}" y="${cy + r * 0.38}" text-anchor="middle" style="font-size:${r * 1.05}px;font-weight:700;fill:#fff">${n}</text>`;
 
 function annotatedSVG(m: Annotated, width: number, height: number): string {
   const top = m.title ? 30 : 0;
@@ -72,13 +72,13 @@ registerBlock<Annotated>({
       .stage { position: relative; line-height: 0; border-radius: var(--radius); overflow: hidden; background: var(--surface2); }
       .stage img { display: block; width: 100%; height: auto; }
       .stage.placing { cursor: crosshair; outline: 2px dashed var(--accent); outline-offset: -2px; }
-      .mk { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 13px/22px var(--font-body, system-ui); text-align: center; box-shadow: 0 1px 4px rgb(0 0 0 / .4); padding: 0; transition: transform var(--dur, 150ms) var(--ease-out, ease-out); }
+      .mk { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 13px/22px var(--font-body, system-ui); text-align: center; box-shadow: 0 1px 4px color-mix(in srgb, var(--shade) 40%, transparent); padding: 0; transition: transform var(--dur, 150ms) var(--ease-out, ease-out); }
       .mk.on { transform: scale(1.25); }
       .empty { padding: 30px 12px; line-height: 1.4; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
       ol { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
       li { display: flex; gap: 10px; align-items: baseline; padding: 4px 6px; border-radius: calc(var(--radius) * 0.75); }
       li.on { background: var(--surface2); }
-      li .n { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 700 12px/22px var(--font-body, system-ui); text-align: center; }
+      li .n { flex: none; width: 22px; height: 22px; border-radius: 50%; color: var(--on-color); font: 700 12px/22px var(--font-body, system-ui); text-align: center; }
       li a { color: var(--accent); }
       .foot { display: flex; gap: 8px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
       .add { display: flex; gap: 6px; margin-top: 8px; }

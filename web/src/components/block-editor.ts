@@ -59,7 +59,7 @@ export class PhxBlockEditor extends LitElement {
   static properties = { kind: { state: true }, src: { state: true }, view: { state: true }, preview: { state: true }, plugin: { state: true }, gallery: { state: true }, supported: { state: true } };
   static styles = [base, css`
     dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--fg); }
-    dialog::backdrop { background: rgb(0 0 0 / .4); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 40%, transparent); }
     .wrap { display: grid; grid-template-rows: auto 1fr; height: 100%; }
     header { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
     header h2 { margin: 0; font-size: 17px; display: flex; gap: 8px; align-items: center; }

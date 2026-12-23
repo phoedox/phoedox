@@ -28,9 +28,9 @@ export class PhxInsights extends LitElement {
     ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: 14px; }
     .tag { font-size: 12px; color: var(--muted); margin-left: 6px; }
     .stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
-    .stats b { color: var(--text); }
+    .stats b { color: var(--fg); }
     details summary { cursor: pointer; font-weight: 600; display: flex; gap: 8px; align-items: center; }
-    .count { background: var(--surface-2, var(--line)); border-radius: 999px; padding: 0 8px; font-size: 12.5px; font-weight: 500; }
+    .count { background: var(--surface2); border-radius: 999px; padding: 0 8px; font-size: 12.5px; font-weight: 500; }
   `];
   project = "";
   /** Shown as a tab of the health area: no own heading. */

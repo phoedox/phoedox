@@ -89,8 +89,8 @@ export class PhxProjects extends Watched(LitElement) {
     .lrow .stats { border: 0; padding: 0; }
     .empty { display: grid; gap: 12px; justify-items: start; padding: 28px; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.5); }
     dialog { width: min(680px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); padding: 20px;
-      box-shadow: 0 18px 48px rgb(0 0 0 / .25); }
-    dialog::backdrop { background: rgb(0 0 0 / .45); }
+      box-shadow: 0 18px 48px color-mix(in srgb, var(--shade) 25%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 45%, transparent); }
     @media (max-width: 560px) { .tiles .tile:nth-child(n+3) { display: none; } }
     dialog .tabs { display: flex; gap: 4px; margin-bottom: 14px; box-shadow: inset 0 -1px var(--line); }
     dialog .tabs button { border: 0; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }

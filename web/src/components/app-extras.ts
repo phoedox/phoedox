@@ -22,7 +22,7 @@ export class PhxAppGallery extends LitElement {
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
     a.card { display: grid; grid-template-rows: auto auto; border: 1px solid var(--line); border-radius: var(--radius-card, 12px); overflow: hidden; background: var(--surface); color: var(--fg); text-decoration: none;
       transition: box-shadow 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
-    @media (hover: hover) and (pointer: fine) { a.card:hover { box-shadow: 0 10px 28px -16px rgb(0 0 0 / .4); transform: translateY(-2px); } }
+    @media (hover: hover) and (pointer: fine) { a.card:hover { box-shadow: 0 10px 28px -16px color-mix(in srgb, var(--shade) 40%, transparent); transform: translateY(-2px); } }
     @media (prefers-reduced-motion: reduce) { a.card { transition: box-shadow 160ms ease; } a.card:hover { transform: none; } }
     .pic { aspect-ratio: 16 / 10; background: var(--surface2); display: grid; place-items: center; color: var(--muted); overflow: hidden; }
     .pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
@@ -60,8 +60,8 @@ customElements.get("phx-app-gallery") || customElements.define("phx-app-gallery"
 export class PhxAppCopy extends LitElement {
   static properties = { project: {}, doc: {}, token: {}, appTitle: {}, projects: { state: true }, target: { state: true }, busy: { state: true } };
   static styles = [base, css`
-    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(460px, 92vw); box-shadow: 0 18px 50px rgb(0 0 0 / .2); }
-    dialog::backdrop { background: rgb(0 0 0 / .35); }
+    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(460px, 92vw); box-shadow: 0 18px 50px color-mix(in srgb, var(--shade) 20%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     dialog h2 { font-size: 18px; margin-bottom: 8px; }
     label { display: grid; gap: 4px; margin: 10px 0; font-size: 14px; }
     .row { justify-content: flex-end; }
@@ -121,8 +121,8 @@ export const signedIn = () => !!currentUser.get();
 export class PhxAppDevices extends LitElement {
   static properties = { project: {}, doc: {}, devices: { attribute: false }, grants: { attribute: false } };
   static styles = [base, css`
-    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(480px, 92vw); box-shadow: 0 18px 50px rgb(0 0 0 / .2); }
-    dialog::backdrop { background: rgb(0 0 0 / .35); }
+    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(480px, 92vw); box-shadow: 0 18px 50px color-mix(in srgb, var(--shade) 20%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     dialog h2 { font-size: 18px; margin-bottom: 8px; }
     ul { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
     li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); }

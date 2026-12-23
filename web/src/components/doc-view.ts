@@ -74,7 +74,7 @@ export class PhxDocView extends Watched(LitElement) {
   static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, picks: { state: true }, changing: { state: true }, deciding: { state: true }, queue: { state: true }, colorMenu: { state: true } };
   static styles = [base, unsafeCSS(prose), css`
     .color-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; padding: 4px; min-width: 200px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px color-mix(in srgb, var(--shade) 14%, transparent);
       transform-origin: top left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     .color-menu button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); text-align: left; }
@@ -129,7 +129,7 @@ export class PhxDocView extends Watched(LitElement) {
     dialog.zoom.diagram phx-zoom-pane > :not([slot]) { margin: 0; }
     dialog.zoom { border: none; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh; overflow: visible;
       transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); @starting-style { opacity: 0; transform: scale(.97); } }
-    dialog.zoom::backdrop { background: color-mix(in srgb, #000 70%, transparent); }
+    dialog.zoom::backdrop { background: color-mix(in srgb, var(--shade) 70%, transparent); }
     dialog.zoom figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
     dialog.zoom img { max-width: 94vw; max-height: 86vh; border-radius: var(--radius); object-fit: contain; cursor: zoom-out; }
     dialog.zoom figcaption { color: var(--on-color); font-size: 14px; }
@@ -143,7 +143,7 @@ export class PhxDocView extends Watched(LitElement) {
     button.icon[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
     button.icon[aria-pressed="true"] .ico { fill: currentColor; }
     .small { font-size: 13px; padding: 3px 9px; }
-    .draft { border-left-color: var(--warn, var(--accent)); justify-content: space-between; }
+    .draft { border-left-color: var(--signal); justify-content: space-between; }
     .draft .who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .diff { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; background: var(--surface); margin: -6px 0 18px; }
     .diff div { white-space: pre-wrap; word-break: break-word; padding: 0 12px 0 28px; position: relative; min-height: 1.55em; }

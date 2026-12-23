@@ -65,8 +65,8 @@ export class PhxAppFrame extends LitElement {
     .stage { display: grid; justify-items: center; height: 100%; }
     iframe { display: block; width: 100%; height: 100%; min-height: 240px; border: 0; background: #fff; border-radius: inherit; }
     :host([auto-height]) iframe { height: 400px; }
-    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(460px, 92vw); box-shadow: 0 18px 50px rgb(0 0 0 / .2); }
-    dialog::backdrop { background: rgb(0 0 0 / .35); }
+    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(460px, 92vw); box-shadow: 0 18px 50px color-mix(in srgb, var(--shade) 20%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     dialog h2 { font-size: 18px; margin-bottom: 8px; }
     dialog ul { margin: 8px 0 14px; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
     dialog .row { justify-content: flex-end; }
@@ -135,7 +135,7 @@ export class PhxAppFrame extends LitElement {
     if (!w) return;
     const cs = getComputedStyle(document.documentElement);
     const tokens: Record<string, string> = {};
-    for (const k of ["bg", "surface", "surface2", "line", "fg", "muted", "accent", "accent-soft", "good", "bad", "signal", "font-body", "font-mono"]) tokens[k] = cs.getPropertyValue(`--${k}`).trim();
+    for (const k of ["bg", "surface", "surface2", "line", "fg", "muted", "accent", "accent-soft", "good", "bad", "signal", "on-color", "font-body", "font-mono"]) tokens[k] = cs.getPropertyValue(`--${k}`).trim();
     w.postMessage({ phx: 1, event: "theme", dark: this.dark ?? isDark(), tokens }, "*");
   };
 
@@ -701,7 +701,7 @@ function App() {
 createRoot(document.getElementById("root")!).render(<App />);
 `,
   "style.css": `body { font-family: var(--phx-font-body, system-ui, sans-serif); margin: 24px; color: var(--phx-fg, #1f1a17); background: var(--phx-bg, #fff); }
-button { font: inherit; padding: 8px 14px; border-radius: var(--radius); border: 0; background: var(--phx-accent, #b84a0c); color: #fff; cursor: pointer; }
+button { font: inherit; padding: 8px 14px; border-radius: var(--radius); border: 0; background: var(--phx-accent, #b84a0c); color: var(--phx-on-color, #fff); cursor: pointer; }
 `,
 };
 

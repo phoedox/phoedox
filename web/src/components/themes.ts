@@ -481,7 +481,7 @@ export class PhxThemeEditor extends LitElement {
     .top input.name { flex: 1 1 220px; font-size: 20px; font-weight: 600; font-family: var(--font-display); }
     .top .chip { white-space: nowrap; }
     dialog.ai { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(480px, 92vw); }
-    dialog.ai::backdrop { background: rgb(0 0 0 / .35); }
+    dialog.ai::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     dialog.ai form { display: grid; gap: 12px; }
     dialog.ai textarea { min-height: 80px; font-family: var(--font-body); }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 22px; align-items: start; }

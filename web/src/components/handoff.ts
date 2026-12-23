@@ -52,8 +52,8 @@ export class PhxHandoff extends LitElement {
     ul.list li { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; font-size: 14px; }
     ul.list li small { grid-column: 2; color: var(--muted); font-size: 12.5px; }
     .st-merged { color: var(--good); } .st-pr { color: var(--accent); } .st-failed, .bad { color: var(--bad); } .st-closed { color: var(--muted); }
-    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(860px, 96vw); max-height: 92dvh; box-shadow: 0 18px 50px rgb(0 0 0 / .2); }
-    dialog::backdrop { background: rgb(0 0 0 / .35); }
+    dialog { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(860px, 96vw); max-height: 92dvh; box-shadow: 0 18px 50px color-mix(in srgb, var(--shade) 20%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     dialog h2 { font-size: 18px; margin: 0 0 6px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 12px; }
     .grid .wide { grid-column: 1 / -1; }

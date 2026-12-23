@@ -39,8 +39,8 @@ export class PhxPluginDoc extends LitElement {
     .state { font-size: 12.5px; color: var(--muted); }
     .error { font-size: 12.5px; color: var(--bad); }
     .avatars { display: flex; gap: 3px; }
-    .avatars span { width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 600; display: grid; place-items: center; }
-    .notice { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--line); border-left: 3px solid var(--warn, var(--accent));
+    .avatars span { width: 24px; height: 24px; border-radius: 50%; color: var(--on-color); font-size: 10.5px; font-weight: 600; display: grid; place-items: center; }
+    .notice { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--line); border-left: 3px solid var(--signal);
       border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; background: var(--surface); font-size: 13.5px; }
   `];
   project = "";

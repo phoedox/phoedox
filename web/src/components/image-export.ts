@@ -49,7 +49,7 @@ export class PhxImageExport extends LitElement {
   };
   static styles = [base, css`
     dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 20px 22px; width: min(720px, calc(100vw - 32px)); background: var(--bg); color: var(--fg); }
-    dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     h2 { margin: 0 0 14px; font-size: 18px; display: flex; gap: 8px; align-items: center; }
     .grid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
     @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }

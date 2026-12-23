@@ -23,7 +23,7 @@ export class PhxTaskDocs extends LitElement {
     .add { position: relative; margin-top: 6px; }
     .add input { width: 100%; }
     .hits { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 2px); display: grid; gap: 1px; padding: 4px; max-height: 240px; overflow: auto;
-      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px color-mix(in srgb, var(--shade) 12%, transparent); }
     .hits button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); text-align: left; }
     .hits button:hover, .hits button:focus-visible { background: var(--surface2); outline: none; }
     p.hint { font-size: 12px; margin: 4px 0 0; }

@@ -68,7 +68,7 @@ export class PhxAIChat extends LitElement {
     .ask .hint { font-size: 11px; color: var(--muted); }
     .ask .answered { margin: 0; font-size: 13px; white-space: pre-wrap; color: var(--muted); display: flex; gap: 6px; }
     .ask fieldset:disabled .opt { cursor: default; opacity: 0.85; }
-    .notice { font-size: 13px; color: var(--muted); border-left: 3px solid var(--warn, var(--accent)); padding: 4px 10px; }
+    .notice { font-size: 13px; color: var(--muted); border-left: 3px solid var(--signal); padding: 4px 10px; }
     .empty { margin: auto 0; display: grid; gap: 10px; color: var(--muted); font-size: 14px; }
     .empty .starters { display: grid; gap: 6px; }
     .empty .starters button { justify-content: flex-start; font-weight: 400; text-align: left; }

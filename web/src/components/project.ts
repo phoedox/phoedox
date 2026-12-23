@@ -78,7 +78,7 @@ export class PhxProject extends Watched(LitElement) {
        Settings → Appearance). It peeks out a little and slides in on hover. */
     .chattab { position: fixed; right: 0; top: 50%; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px;
       padding: 12px 7px; border: 1px solid var(--line); border-right: 0; border-radius: calc(var(--radius) * 1.25) 0 0 calc(var(--radius) * 1.25); background: var(--surface); color: var(--muted);
-      font: 600 12.5px var(--font-body); cursor: pointer; box-shadow: -4px 0 14px rgb(0 0 0 / .06);
+      font: 600 12.5px var(--font-body); cursor: pointer; box-shadow: -4px 0 14px color-mix(in srgb, var(--shade) 6%, transparent);
       transform: translate(3px, -50%); transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
     .chattab span { writing-mode: vertical-rl; letter-spacing: .02em; }
     .chattab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -165,11 +165,11 @@ export class PhxProject extends Watched(LitElement) {
     .tools .menu kbd { margin-left: auto; font: 11px var(--font-mono); opacity: .7; }
     aside a .num.bad { color: var(--bad); font-weight: 600; opacity: 1; }
     .tools .menu { position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; z-index: 10; display: flex; flex-direction: column; gap: 1px; padding: 4px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px color-mix(in srgb, var(--shade) 12%, transparent);
       transform-origin: bottom left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     .ctx { position: fixed; z-index: 50; min-width: 220px; max-width: 280px; display: flex; flex-direction: column; gap: 1px; padding: 4px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px color-mix(in srgb, var(--shade) 14%, transparent);
       transform-origin: top left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     .ctx button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); text-align: left; }
@@ -194,11 +194,11 @@ export class PhxProject extends Watched(LitElement) {
       .mbar button { padding: 6px 10px; }
       .mbar .where { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       aside { position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(300px, 86vw); height: 100dvh; top: 0;
-        border-right: 1px solid var(--line); box-shadow: 0 0 40px rgb(0 0 0 / .18);
+        border-right: 1px solid var(--line); box-shadow: 0 0 40px color-mix(in srgb, var(--shade) 18%, transparent);
         transform: translateX(-100%); visibility: hidden;
         transition: transform var(--dur-drawer) var(--ease-drawer), visibility 0s linear var(--dur-drawer); }
       aside.open { transform: none; visibility: visible; transition: transform var(--dur-drawer) var(--ease-drawer), visibility 0s; }
-      .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgb(0 0 0 / .35); opacity: 0; pointer-events: none;
+      .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: color-mix(in srgb, var(--shade) 35%, transparent); opacity: 0; pointer-events: none;
         transition: opacity var(--dur-drawer) var(--ease-out); }
       .scrim.open { opacity: 1; pointer-events: auto; }
     }

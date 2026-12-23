@@ -115,7 +115,7 @@ export class PhxBudgetRequest extends LitElement {
   static properties = { org: {}, orgName: {}, open: { type: Boolean, reflect: true }, busy: { state: true } };
   static styles = [base, css`
     dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); padding: 18px; width: min(440px, calc(100vw - 32px)); }
-    dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     form { display: grid; gap: 10px; }
     h3 { margin: 0; font-size: 17px; }
     .actions { display: flex; gap: 8px; justify-content: flex-end; }

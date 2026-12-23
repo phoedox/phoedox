@@ -19,7 +19,7 @@ export class PhxUserMenu extends Watched(LitElement) {
 
     /* Opened a few times a day: short, from the trigger corner. */
     [role="menu"] { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 230px; padding: 6px;
-      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 10px 30px rgb(0 0 0 / .14);
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade) 14%, transparent);
       transform-origin: top right; opacity: 0; transform: scale(.97); visibility: hidden;
       transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast); }
     :host([data-open]) [role="menu"] { opacity: 1; transform: none; visibility: visible;

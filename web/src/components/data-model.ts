@@ -55,7 +55,7 @@ export class PhxDataModel extends Watched(LitElement) {
     .head p { margin: 0 auto 0 0; max-width: 60ch; }
     .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: calc(var(--radius) * 1.125); background: var(--surface2); }
     .seg button { background: transparent; color: var(--muted); padding: 5px 12px; font-size: 13px; }
-    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 8%, transparent); }
     .grid { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
     .list { display: flex; flex-direction: column; gap: 12px; position: sticky; top: calc(var(--header-h, 56px) + 12px); }
     .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 4px; }

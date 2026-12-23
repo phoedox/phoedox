@@ -230,8 +230,8 @@ const defaultAppHTML = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <style>
-    body { font-family: system-ui, sans-serif; margin: 24px; color: #1f1a17; }
-    [data-theme=dark] body { background: #14110f; color: #eee7e1; }
+    body { font-family: var(--phx-font-body, system-ui, sans-serif); margin: 24px; color: var(--phx-fg, #1f1a17); background: var(--phx-bg, #fff); }
+    [data-theme=dark] body { color: var(--phx-fg, #eee7e1); background: var(--phx-bg, #14110f); }
   </style>
 </head>
 <body>

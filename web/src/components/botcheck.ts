@@ -40,7 +40,7 @@ export class PhxBotcheck extends LitElement {
     .box h3 { margin: 0; font-size: 14.5px; }
     .stage { position: relative; width: 100%; max-width: 300px; border-radius: var(--radius); overflow: hidden; touch-action: none; }
     .stage img.bg { display: block; width: 100%; height: auto; }
-    .stage img.piece { position: absolute; left: 0; top: 0; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); border-radius: calc(var(--radius) * 0.375); pointer-events: none; }
+    .stage img.piece { position: absolute; left: 0; top: 0; box-shadow: 0 2px 8px color-mix(in srgb, var(--shade) 35%, transparent); border-radius: calc(var(--radius) * 0.375); pointer-events: none; }
     .rot { width: 160px; height: 160px; border-radius: 50%; overflow: hidden; margin: 0 auto; }
     .rot img { width: 100%; height: 100%; display: block; }
     input[type=range] { width: 100%; max-width: 300px; }

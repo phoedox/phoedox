@@ -16,7 +16,7 @@ export class PhxCommentBox extends LitElement {
     :host { display: block; position: relative; }
     textarea { width: 100%; min-height: 64px; resize: vertical; box-sizing: border-box; font: inherit; }
     ul { position: absolute; z-index: 5; left: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none; min-width: 240px; max-width: 100%;
-      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: var(--shadow, 0 6px 24px rgb(0 0 0 / 12%)); }
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: var(--shadow, 0 6px 24px color-mix(in srgb, var(--shade) 12%, transparent)); }
     li { padding: 6px 8px; border-radius: calc(var(--radius) * 0.875); cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
     li[aria-selected="true"] { background: var(--accent-soft); }
     li small { color: var(--muted); }

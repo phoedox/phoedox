@@ -96,7 +96,7 @@ export class PhxAIProviders extends LitElement {
     .load header small { color: var(--muted); }
     .load ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 320px; overflow: auto; }
     .load li label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: start; font-size: 13px; padding: 4px; border-radius: calc(var(--radius) * 0.75); }
-    .load li label:hover { background: var(--hover); }
+    .load li label:hover { background: var(--surface2); }
     .load li .diff { grid-column: 2; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .load li .diff b { color: var(--fg); font-weight: 600; }
     .load .new { font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 99px; padding: 0 6px; margin-left: 4px; }

@@ -23,7 +23,7 @@ export class PhxProjectSwitcher extends Watched(LitElement) {
     .pi.none { background: var(--surface2); color: var(--muted); }
     .pop { position: absolute; top: calc(100% + 6px); left: 0; width: 320px; max-width: calc(100vw - 32px); z-index: 40; padding: 8px;
       display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25);
-      box-shadow: 0 14px 34px rgb(0 0 0 / .18); transform-origin: top left;
+      box-shadow: 0 14px 34px color-mix(in srgb, var(--shade) 18%, transparent); transform-origin: top left;
       transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow: auto; }

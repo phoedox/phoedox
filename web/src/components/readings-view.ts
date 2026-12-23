@@ -34,7 +34,7 @@ export class PhxReadings extends LitElement {
     .cross { stroke: var(--muted); stroke-width: 1; }
     .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
     .tip { position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; background: var(--surface); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 4px 8px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); font-variant-numeric: tabular-nums; }
+      border-radius: var(--radius); padding: 4px 8px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 2px 8px color-mix(in srgb, var(--shade) 8%, transparent); font-variant-numeric: tabular-nums; }
     .hit { fill: transparent; cursor: crosshair; }
     table { width: 100%; font-size: 13px; border-collapse: collapse; }
     td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }

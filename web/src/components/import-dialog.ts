@@ -43,7 +43,7 @@ export class PhxImportDialog extends LitElement {
   static styles = [base, css`
     :host { display: block; }
     dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 20px 22px; width: min(680px, calc(100vw - 32px)); background: var(--bg); color: var(--fg); }
-    dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     h2 { margin: 0 0 4px; font-size: 18px; display: flex; gap: 8px; align-items: center; }
     .lead { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
     .search { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.125); padding: 6px 10px; background: var(--surface); margin-bottom: 10px; }

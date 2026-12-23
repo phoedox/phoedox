@@ -27,7 +27,7 @@ export class PhxCreateDialog extends LitElement {
     dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 20px 22px; width: min(640px, calc(100vw - 32px)); background: var(--bg); color: var(--fg);
       opacity: 1; transform: none; transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
       @starting-style { opacity: 0; transform: scale(.97); } }
-    dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
+    dialog::backdrop { background: color-mix(in srgb, var(--shade) 35%, transparent); }
     h2 { margin: 0 0 4px; font-size: 18px; }
     .where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
     .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
