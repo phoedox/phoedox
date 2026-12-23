@@ -29,8 +29,8 @@ export class PhxLocations extends LitElement {
     li { margin: 3px 0; }
     .node { display: inline-flex; gap: 6px; align-items: center; }
     .count { color: var(--muted); font-size: 13px; }
-    #map { height: 380px; border-radius: 12px; border: 1px solid var(--line); margin: 8px 0 20px; z-index: 0; }
-    .consent { border: 1px dashed var(--line); border-radius: 12px; padding: 16px; margin: 8px 0 20px; display: grid; gap: 10px; justify-items: start; }
+    #map { height: 380px; border-radius: calc(var(--radius) * 1.5); border: 1px solid var(--line); margin: 8px 0 20px; z-index: 0; }
+    .consent { border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.5); padding: 16px; margin: 8px 0 20px; display: grid; gap: 10px; justify-items: start; }
     .pin { color: var(--accent); }
     .placing { font-size: 14px; }
   `];

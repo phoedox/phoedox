@@ -18,7 +18,7 @@ export class PhxAdminOverview extends LitElement {
   static properties = { version: { state: true }, users: { state: true }, orgs: { state: true }, backups: { state: true }, settings: { state: true }, license: { state: true } };
   static styles = [base, settingsUI, css`
     .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-    .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; color: var(--fg); text-decoration: none; }
+    .tile { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 14px 16px; display: grid; gap: 4px; color: var(--fg); text-decoration: none; }
     .tile .k { color: var(--muted); font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
     .tile .v { font: 600 22px var(--font-display); font-variant-numeric: tabular-nums; }
     .tile .s { font-size: 12.5px; color: var(--muted); }

@@ -19,7 +19,7 @@ export class PhxUserContentAdmin extends LitElement {
     :host { display: block; }
     form { display: grid; gap: 12px; padding: 0 18px 16px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .st { display: flex; gap: 10px; align-items: flex-start; margin: 0 18px 16px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 14px; }
+    .st { display: flex; gap: 10px; align-items: flex-start; margin: 0 18px 16px; padding: 10px 12px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 14px; }
     .st.ready { background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
     .st.failed { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
     .st code { font-size: 12.5px; word-break: break-all; }

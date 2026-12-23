@@ -15,13 +15,13 @@ export class PhxCalendarSettings extends LitElement {
   static properties = { project: {}, owner: { type: Boolean }, cals: { state: true }, feed: { state: true }, editing: { state: true }, busy: { state: true }, feedURL: { state: true }, kind: { state: true } };
   static styles = [base, css`
     :host { display: grid; gap: 14px; }
-    .cal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .cal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); }
     .cal b { display: block; }
     .cal small { color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cal .err { color: var(--bad); white-space: normal; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
     .acts { display: flex; gap: 6px; }
-    form { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    form { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 640px) { .two { grid-template-columns: 1fr; } .cal { grid-template-columns: auto minmax(0, 1fr); } .acts { grid-column: 1 / -1; } }
     .check { display: flex; gap: 8px; align-items: flex-start; }

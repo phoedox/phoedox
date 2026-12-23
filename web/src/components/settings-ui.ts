@@ -8,7 +8,7 @@ export const settingsUI = css`
   .page-head { display: grid; gap: 4px; margin-bottom: 18px; }
   .page-head h1 { font-size: 28px; }
   .page-head p { margin: 0; color: var(--muted); max-width: 62ch; }
-  .scard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
+  .scard { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); margin-bottom: 18px; }
   .scard > header { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; padding: 14px 18px 10px; }
   .scard > header h2 { font: 600 15px var(--font-body); margin: 0; }
   .scard > header p { margin: 0; color: var(--muted); font-size: 13px; }
@@ -21,7 +21,7 @@ export const settingsUI = css`
   .srow > .l span { display: block; color: var(--muted); font-size: 13px; }
   .srow > .c { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; min-width: 0; }
   .srow > .c > input:not([type="checkbox"]):not([type="radio"]), .srow > .c > select { flex: 1; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .seg button { height: 32px; padding: 0 11px; border: 0; border-radius: 0; background: var(--surface); color: var(--muted); font-weight: 500; }
   .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
   .seg button:active { transform: none; }
@@ -33,14 +33,14 @@ export const settingsUI = css`
   .slist > .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--line); }
   .slist .item .t b { display: block; font-weight: 500; overflow-wrap: anywhere; }
   .slist .item .t span { color: var(--muted); font-size: 13px; }
-  .slist .bx { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--surface2); color: var(--muted); }
+  .slist .bx { width: 34px; height: 34px; border-radius: calc(var(--radius) * 1.125); display: grid; place-items: center; background: var(--surface2); color: var(--muted); }
   .choices { display: grid; gap: 8px; padding: 0 18px 16px; }
-  .choice { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; color: var(--fg); font-size: 14px; }
+  .choice { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); cursor: pointer; color: var(--fg); font-size: 14px; }
   .choice input { grid-row: span 2; margin-top: 3px; width: auto; accent-color: var(--accent); }
   .choice b { font-weight: 500; } .choice span { color: var(--muted); font-size: 13px; }
   .choice:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
   .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
-  .swatches button { width: 26px; height: 26px; padding: 0; border-radius: 7px; border: 2px solid transparent; }
+  .swatches button { width: 26px; height: 26px; padding: 0; border-radius: calc(var(--radius) * 0.875); border: 2px solid transparent; }
   .swatches button[aria-pressed="true"] { border-color: var(--fg); }
   @media (prefers-reduced-motion: reduce) { .sw, .sw::after { transition: none; } }
   @media (max-width: 760px) {

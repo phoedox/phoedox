@@ -23,7 +23,7 @@ export class PhxFilePreview extends LitElement {
   };
   static styles = [base, css`
     dialog { width: min(1100px, calc(100vw - 32px)); height: min(820px, calc(100vh - 32px)); padding: 0; border: 1px solid var(--line);
-      border-radius: 14px; background: var(--surface); color: var(--fg); box-shadow: 0 24px 80px rgb(0 0 0 / .25);
+      border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); box-shadow: 0 24px 80px rgb(0 0 0 / .25);
       opacity: 1; transform: none; transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
       @starting-style { opacity: 0; transform: scale(.97); } }
     dialog:not([open]) { opacity: 0; transform: scale(.97); }
@@ -41,7 +41,7 @@ export class PhxFilePreview extends LitElement {
     .tbl { align-self: stretch; justify-self: stretch; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--surface); }
     .tbl .tools { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 12px; }
     .tbl .tools .muted { margin-right: auto; }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { border: 0; border-radius: 0; padding: 3px 10px; font-size: 12px; background: none; color: var(--muted); }
     .seg button[aria-pressed=true] { background: var(--surface2); color: var(--fg); }
     .scroll { overflow: auto; min-height: 0; }
@@ -56,11 +56,11 @@ export class PhxFilePreview extends LitElement {
     aside { border-left: 1px solid var(--line); padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
     aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--font-body); }
     ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    li { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: grid; gap: 4px; }
+    li { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; display: grid; gap: 4px; }
     li.cur { border-color: var(--accent); }
     li .row { gap: 6px; }
     li button, li .btn { padding: 2px 8px; font-size: 12px; }
-    .bar { height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
+    .bar { height: 4px; border-radius: calc(var(--radius) * 0.25); background: var(--surface2); overflow: hidden; }
     .bar span { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform var(--dur) var(--ease-out); }
     input[type=file] { display: none; }
     @media (max-width: 760px) { .body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } aside { border-left: 0; border-top: 1px solid var(--line); max-height: 40%; } }

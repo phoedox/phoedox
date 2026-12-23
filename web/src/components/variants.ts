@@ -83,7 +83,7 @@ export class PhxVariants extends LitElement {
     .tile .meta { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); }
     .tile .meta b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tile .meta small { grid-column: 2; color: var(--muted); font-size: 12px; }
-    .notice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 14px; border-radius: 0 8px 8px 0;
+    .notice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 14px; border-radius: 0 var(--radius) var(--radius) 0;
       background: var(--surface2); border-left: 3px solid var(--good); font-size: 14px; }
     .archived { display: grid; gap: 6px; margin-top: 8px; }
     .archived div { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius, 8px); }
@@ -355,7 +355,7 @@ export class PhxVariantNote extends LitElement {
   static properties = { project: {}, doc: { attribute: false }, view: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .notice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 14px; margin: 0 0 14px; border-radius: 0 8px 8px 0;
+    .notice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 14px; margin: 0 0 14px; border-radius: 0 var(--radius) var(--radius) 0;
       background: var(--surface2); border-left: 3px solid var(--accent); font-size: 14px; }
     .lbl { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-color); font-size: 12px; font-weight: 600; }
   `];

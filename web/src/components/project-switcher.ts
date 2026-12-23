@@ -12,25 +12,25 @@ export class PhxProjectSwitcher extends Watched(LitElement) {
   static properties = { path: {}, open: { state: true }, projects: { state: true }, query: { state: true }, active: { state: true } };
   static styles = [base, css`
     :host { position: relative; display: block; min-width: 0; }
-    .btn { display: flex; align-items: center; gap: 8px; max-width: 280px; height: var(--header-ctl, 34px); box-sizing: border-box; padding: 0 10px 0 5px; border-radius: 8px;
+    .btn { display: flex; align-items: center; gap: 8px; max-width: 280px; height: var(--header-ctl, 34px); box-sizing: border-box; padding: 0 10px 0 5px; border-radius: var(--radius);
       border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 500 14px var(--font-body); cursor: pointer;
       transition: border-color var(--dur-fast) ease; }
     @media (hover: hover) and (pointer: fine) { .btn:hover { border-color: var(--muted); } }
     .btn .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .btn .car { color: var(--muted); flex: none; transition: transform var(--dur-fast) var(--ease-out); }
     .btn[aria-expanded="true"] .car { transform: rotate(180deg); }
-    .pi { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--on-color); font: 600 10px var(--font-mono); flex: none; background: var(--accent); }
+    .pi { width: 24px; height: 24px; border-radius: calc(var(--radius) * 0.75); display: grid; place-items: center; color: var(--on-color); font: 600 10px var(--font-mono); flex: none; background: var(--accent); }
     .pi.none { background: var(--surface2); color: var(--muted); }
     .pop { position: absolute; top: calc(100% + 6px); left: 0; width: 320px; max-width: calc(100vw - 32px); z-index: 40; padding: 8px;
-      display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25);
       box-shadow: 0 14px 34px rgb(0 0 0 / .18); transform-origin: top left;
       transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow: auto; }
-    li { border-radius: 6px; }
+    li { border-radius: calc(var(--radius) * 0.75); }
     /* Entries are real links: middle-click, Ctrl/Cmd-click and the context
        menu open a project in a new tab; a plain click switches in place. */
-    li a { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 6px; color: inherit; text-decoration: none; }
+    li a { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); color: inherit; text-decoration: none; }
     li.act { background: var(--surface2); }
     li[aria-selected="true"] .n { color: var(--accent); }
     .n { font-weight: 500; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

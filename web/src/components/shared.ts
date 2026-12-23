@@ -41,7 +41,7 @@ export const base = css`
     appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box;
     width: 18px; height: 18px; min-width: 18px; min-height: 18px; padding: 0; margin: 0; vertical-align: -4px;
     display: inline-grid; place-content: center; cursor: pointer;
-    border: 1.5px solid color-mix(in srgb, var(--muted) 70%, var(--line)); border-radius: 5px; background: var(--input-bg, var(--surface));
+    border: 1.5px solid color-mix(in srgb, var(--muted) 70%, var(--line)); border-radius: calc(var(--radius) * 0.625); background: var(--input-bg, var(--surface));
     transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
   }
   input[type="radio"]:not(.raw) { border-radius: 50%; }
@@ -84,8 +84,8 @@ export const base = css`
 
 /** Collapsible form sections: <details class="sec" open><summary>${chev}…</summary><div class="body">…</div></details>. */
 export const foldCss = css`
-  details.sec { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 0 0 12px; }
-  details.sec > summary { list-style: none; cursor: pointer; padding: 10px 14px; font: 600 14px/1.2 var(--font-display); display: flex; gap: 8px; align-items: center; user-select: none; border-radius: 10px; }
+  details.sec { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); margin: 0 0 12px; }
+  details.sec > summary { list-style: none; cursor: pointer; padding: 10px 14px; font: 600 14px/1.2 var(--font-display); display: flex; gap: 8px; align-items: center; user-select: none; border-radius: calc(var(--radius) * 1.25); }
   details.sec > summary::-webkit-details-marker { display: none; }
   details.sec:not([open]) > summary { color: var(--muted); }
   details.sec > summary .count { color: var(--muted); font: 400 12.5px var(--font-body); }

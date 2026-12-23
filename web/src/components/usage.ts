@@ -36,23 +36,23 @@ export class PhxUsage extends LitElement {
     :host { display: block; }
     .up { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 18px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 22px; }
-    .tile { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; display: grid; gap: 6px; min-width: 0; }
+    .tile { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 14px 16px; display: grid; gap: 6px; min-width: 0; }
     .tile .k { font-size: 12.5px; color: var(--muted); }
     .tile .v { font: 600 22px var(--font-display, inherit); font-variant-numeric: tabular-nums; }
     .tile .v small { font: 400 13px var(--font-body, inherit); color: var(--muted); }
-    .meter { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; }
-    .meter span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+    .meter { height: 8px; border-radius: calc(var(--radius) * 0.5); background: var(--surface2); overflow: hidden; }
+    .meter span { display: block; height: 100%; background: var(--accent); border-radius: calc(var(--radius) * 0.5); }
     .meter span.warn { background: var(--signal); }
     .meter span.full { background: var(--bad); }
     h2 { font-size: 17px; margin: 22px 0 8px; display: flex; gap: 8px; align-items: center; }
-    .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); }
     table { border-collapse: collapse; width: 100%; font-size: 14px; }
     th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     td { padding: 8px 12px; border-bottom: 1px solid var(--surface2); }
     tr:last-child td { border-bottom: 0; }
     td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     td a { color: var(--fg); }
-    .share { display: inline-block; width: 60px; height: 6px; border-radius: 3px; background: var(--surface2); vertical-align: middle; margin-left: 8px; overflow: hidden; }
+    .share { display: inline-block; width: 60px; height: 6px; border-radius: calc(var(--radius) * 0.375); background: var(--surface2); vertical-align: middle; margin-left: 8px; overflow: hidden; }
     .share span { display: block; height: 100%; background: var(--accent); }
     .empty { color: var(--muted); font-size: 14px; padding: 10px 12px; }
     .muted { color: var(--muted); }

@@ -39,7 +39,7 @@ export class PhxAppShare extends LitElement {
     h2 { font-size: 18px; margin: 0 0 6px; }
     .grid { display: grid; gap: 14px; margin-top: 14px; }
     .modes { display: grid; gap: 8px; }
-    .modes label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; }
+    .modes label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); cursor: pointer; font-size: 14px; }
     .modes label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
     .modes label:has(input:disabled) { opacity: .55; cursor: not-allowed; }
     .modes small { grid-column: 2; color: var(--muted); font-size: 13px; }
@@ -47,11 +47,11 @@ export class PhxAppShare extends LitElement {
     .end { justify-content: flex-end; }
     .field { display: grid; gap: 4px; font-size: 14px; }
     .field small { color: var(--muted); font-size: 12.5px; }
-    .warn { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--signal) 12%, var(--surface)); font-size: 14px; }
+    .warn { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 12px; border-radius: calc(var(--radius) * 1.25); background: color-mix(in srgb, var(--signal) 12%, var(--surface)); font-size: 14px; }
     .warn .ico { color: var(--signal); }
     .warn label { grid-column: 2; display: flex; gap: 8px; align-items: center; justify-content: flex-start; font-weight: 600; }
     .warn input { width: auto; margin: 0; }
-    .src { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .src { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); overflow: hidden; }
     .src header { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--surface2); font-size: 13.5px; }
     .src pre { margin: 0; padding: 10px; font: 12px/1.5 var(--font-mono); max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
     .src .err { color: var(--bad); padding: 8px 10px; font-size: 13px; }

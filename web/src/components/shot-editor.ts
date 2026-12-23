@@ -22,7 +22,7 @@ export class PhxShotEditor extends LitElement {
     .hint { margin: 0; color: var(--muted); font-size: 12.5px; flex-basis: 100%; }
     .tools button[aria-pressed=true] { background: var(--accent); color: var(--on-color); border-color: var(--accent); }
     .stage { overflow: auto; display: grid; place-items: center; padding: 12px; min-height: 0; }
-    canvas { max-width: 100%; max-height: 100%; touch-action: none; cursor: crosshair; box-shadow: 0 2px 12px rgb(0 0 0 / 0.18); border-radius: 4px; }
+    canvas { max-width: 100%; max-height: 100%; touch-action: none; cursor: crosshair; box-shadow: 0 2px 12px rgb(0 0 0 / 0.18); border-radius: calc(var(--radius) * 0.5); }
   `];
 
   file?: Blob;

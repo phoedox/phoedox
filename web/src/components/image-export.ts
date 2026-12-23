@@ -48,26 +48,26 @@ export class PhxImageExport extends LitElement {
     preview: { state: true }, shot: { state: true }, busy: { state: true }, failed: { state: true },
   };
   static styles = [base, css`
-    dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: min(720px, calc(100vw - 32px)); background: var(--bg); color: var(--fg); }
+    dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 20px 22px; width: min(720px, calc(100vw - 32px)); background: var(--bg); color: var(--fg); }
     dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
     h2 { margin: 0 0 14px; font-size: 18px; display: flex; gap: 8px; align-items: center; }
     .grid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
     @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
-    .pv { border: 1px solid var(--line); border-radius: 10px; min-height: 180px; max-height: 60vh; overflow: auto; display: grid; place-items: center; padding: 12px;
+    .pv { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); min-height: 180px; max-height: 60vh; overflow: auto; display: grid; place-items: center; padding: 12px;
       background-color: var(--surface);
       background-image: linear-gradient(45deg, var(--surface2) 25%, transparent 25%, transparent 75%, var(--surface2) 75%), linear-gradient(45deg, var(--surface2) 25%, transparent 25%, transparent 75%, var(--surface2) 75%);
       background-size: 16px 16px; background-position: 0 0, 8px 8px; }
     .pv img { max-width: 100%; height: auto; display: block; }
-    .pv .muted { background: var(--surface); padding: 4px 8px; border-radius: 6px; }
+    .pv .muted { background: var(--surface); padding: 4px 8px; border-radius: calc(var(--radius) * 0.75); }
     fieldset { border: 0; padding: 0; margin: 0 0 14px; }
     legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; padding: 0; }
     .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-    .seg label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 13px; background: var(--surface); }
+    .seg label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; font-size: 13px; background: var(--surface); }
     .seg label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
     .seg label:has(input:disabled) { opacity: .5; cursor: not-allowed; }
     .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
     .seg input { position: absolute; opacity: 0; pointer-events: none; }
-    .sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); flex: none; }
+    .sw { width: 14px; height: 14px; border-radius: calc(var(--radius) * 0.5); border: 1px solid var(--line); flex: none; }
     .sw.transparent { background: repeating-conic-gradient(var(--surface2) 0 25%, var(--surface) 0 50%) 50% / 8px 8px; }
     .sw.light { background: #fff; }
     .sw.dark { background: #14110f; }

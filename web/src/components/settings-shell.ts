@@ -103,17 +103,17 @@ export class PhxSettingsShell extends Watched(LitElement) {
     .up { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); text-decoration: none; font-size: 13.5px; margin-bottom: -8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @media (hover: hover) and (pointer: fine) { .up:hover { color: var(--fg); } }
     .tag { justify-self: start; display: inline-flex; gap: 5px; align-items: center; font-size: 12px; color: var(--signal); background: var(--surface2); border-radius: 999px; padding: 2px 9px; }
-    .search { display: flex; gap: 8px; align-items: center; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); }
+    .search { display: flex; gap: 8px; align-items: center; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.125); background: var(--surface); color: var(--muted); }
     .search input { border: 0; outline: 0; background: transparent; padding: 0; height: 100%; }
     .search:focus-within { border-color: var(--accent); }
-    .search kbd { font: 11px var(--font-mono); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+    .search kbd { font: 11px var(--font-mono); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.625); padding: 0 5px; }
     nav { display: grid; gap: 14px; }
     .grp { display: grid; gap: 1px; }
     .gl { font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; }
-    nav a { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 8px; color: var(--fg); text-decoration: none; font-size: 14px; }
+    nav a { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: var(--radius); color: var(--fg); text-decoration: none; font-size: 14px; }
     nav a .ico { color: var(--muted); }
     nav a small { display: block; color: var(--muted); font-size: 12px; }
-    nav a mark { background: var(--accent-soft); color: inherit; border-radius: 3px; }
+    nav a mark { background: var(--accent-soft); color: inherit; border-radius: calc(var(--radius) * 0.375); }
     nav a[aria-current="page"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
     nav a[aria-current="page"] .ico { color: var(--accent); }
     @media (hover: hover) and (pointer: fine) { nav a:hover:not([aria-current="page"]) { background: var(--surface2); } }

@@ -22,13 +22,13 @@ export class PhxFeedbackStorage extends LitElement {
   static properties = { project: {}, data: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 16px; display: grid; gap: 10px; margin-bottom: 14px; }
+    .card { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); padding: 16px; display: grid; gap: 10px; margin-bottom: 14px; }
     .card h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
     .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
     .bar span { display: block; height: 100%; background: var(--accent); }
     .muted { color: var(--muted); font-size: 13px; margin: 0; }
     .offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-    .offer { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
+    .offer { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 12px; display: grid; gap: 6px; }
     .lot { display: flex; gap: 8px; font-size: 13.5px; align-items: center; }
     .lot.off { color: var(--muted); text-decoration: line-through; }
   `];

@@ -20,10 +20,10 @@ export class PhxDiscovered extends LitElement {
     :host { display: block; }
     .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
     .bar p { margin: 0 auto 0 0; color: var(--muted); max-width: 70ch; }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { border: 0; border-radius: 0; background: var(--surface); color: var(--muted); height: 32px; padding: 0 11px; }
     .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
-    .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); }
     table { border-collapse: collapse; width: 100%; font-size: 14px; }
     th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
     th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }

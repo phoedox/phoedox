@@ -18,7 +18,7 @@ export class PhxTokens extends SettingsList {
     :host { max-width: 760px; margin: 0 auto; padding: 28px 16px; }
     .scard { margin-top: 18px; }
     .mono { font-family: var(--font-mono); font-size: 12.5px; }
-    pre { background: var(--surface2); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; }
+    pre { background: var(--surface2); padding: 12px; border-radius: var(--radius); overflow-x: auto; font-size: 12.5px; }
     h2.page { font-size: 18px; margin: 28px 0 6px; }
   `];
   tokens: Token[] = [];

@@ -71,7 +71,7 @@ export class PhxCalendar extends LitElement {
     .chip { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; background: var(--surface); color: var(--fg); cursor: pointer; }
     .chip[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
     .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
-    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); overflow: hidden; background: var(--surface); }
     .wd { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 6px 8px; border-bottom: 1px solid var(--line); }
     .cell { min-height: 92px; padding: 4px 5px 6px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); display: grid; align-content: start; gap: 2px; min-width: 0; }
     .cell:nth-child(7n + 1) { border-left: 0; }
@@ -79,7 +79,7 @@ export class PhxCalendar extends LitElement {
     .cell.out .n { color: var(--muted); }
     .n { font-size: 12px; font-weight: 600; justify-self: start; padding: 1px 6px; border-radius: 999px; }
     .cell.today .n { background: var(--accent); color: var(--on-color); }
-    .ev { display: flex; gap: 5px; align-items: center; min-width: 0; font-size: 12px; line-height: 1.3; padding: 1px 5px; border-radius: 5px; border: 0; background: transparent; color: var(--fg); text-align: left; cursor: pointer; width: 100%; }
+    .ev { display: flex; gap: 5px; align-items: center; min-width: 0; font-size: 12px; line-height: 1.3; padding: 1px 5px; border-radius: calc(var(--radius) * 0.625); border: 0; background: transparent; color: var(--fg); text-align: left; cursor: pointer; width: 100%; }
     .ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ev.done span { text-decoration: line-through; color: var(--muted); }
     @media (hover: hover) and (pointer: fine) { .ev:hover { background: var(--surface2); } .chip:hover { border-color: var(--accent); } }
@@ -88,7 +88,7 @@ export class PhxCalendar extends LitElement {
     .list { display: grid; gap: 14px; }
     .day h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 4px; text-transform: none; }
     .day h3.today { color: var(--accent); }
-    .row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); margin-bottom: 4px; cursor: pointer; text-align: left; width: 100%; color: var(--fg); font: inherit; }
+    .row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 6px 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.125); background: var(--surface); margin-bottom: 4px; cursor: pointer; text-align: left; width: 100%; color: var(--fg); font: inherit; }
     .row .time { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .row .what { display: flex; gap: 6px; align-items: center; min-width: 0; }
     .row .what b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
@@ -290,7 +290,7 @@ export class PhxCalendarDoc extends LitElement {
   static properties = { project: {}, doc: { attribute: false }, canEdit: { type: Boolean }, editing: { state: true }, spec: { state: true }, cals: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .filters { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
+    .filters { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); margin-bottom: 14px; }
     .opts { display: flex; gap: 12px; flex-wrap: wrap; }
     .opts label { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; }
     .top { display: flex; justify-content: flex-end; margin-bottom: 6px; }

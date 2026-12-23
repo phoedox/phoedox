@@ -9,7 +9,7 @@ import { toast } from "./toasts";
 export class PhxDocShare extends LitElement {
   static properties = { project: { attribute: false }, doc: { attribute: false }, sharing: { state: true }, groups: { state: true }, links: { state: true }, created: { state: true } };
   static styles = [base, css`
-    dialog { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg);
+    dialog { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg);
       box-shadow: 0 24px 80px rgb(0 0 0 / .25); transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
       @starting-style { opacity: 0; transform: scale(.97); } }
     dialog:not([open]) { opacity: 0; transform: scale(.97); }

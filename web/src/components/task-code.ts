@@ -17,7 +17,7 @@ export class PhxTaskCode extends LitElement {
     :host { display: block; }
     h3 { font-size: 13px; margin: 4px 0 6px; color: var(--muted); font-weight: 600; display: flex; gap: 6px; align-items: center; }
     ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-    li { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 5px 8px; border-radius: 8px; background: var(--surface2); }
+    li { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 5px 8px; border-radius: var(--radius); background: var(--surface2); }
     li a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
     li code { font-size: 12px; }
     li .auto { font-size: 11px; color: var(--muted); }

@@ -41,14 +41,14 @@ export class PhxHistory extends LitElement {
     .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; margin-top: 16px; }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
     ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; max-height: 70vh; overflow-y: auto; }
-    ol button { width: 100%; text-align: left; display: block; background: none; border: 0; border-radius: 8px; padding: 8px 10px; color: var(--fg); font-weight: 400; }
+    ol button { width: 100%; text-align: left; display: block; background: none; border: 0; border-radius: var(--radius); padding: 8px 10px; color: var(--fg); font-weight: 400; }
     ol button[aria-current="true"] { background: var(--accent-soft); }
     @media (hover: hover) and (pointer: fine) { ol button:hover { background: var(--surface2); } ol button[aria-current="true"]:hover { background: var(--accent-soft); } }
     ol .v { font-weight: 600; font-size: 14px; } ol .meta { font-size: 12.5px; color: var(--muted); }
     .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; margin-bottom: 10px; }
     .bar label { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
     .bar select { width: auto; }
-    .diff { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: var(--surface); }
+    .diff { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; background: var(--surface); }
     .diff div { white-space: pre-wrap; word-break: break-word; padding: 0 12px 0 28px; position: relative; min-height: 1.55em; }
     .diff div::before { position: absolute; left: 10px; color: var(--muted); }
     .diff .add { background: color-mix(in srgb, var(--good) 14%, transparent); } .diff .add::before { content: "+"; color: var(--good); }

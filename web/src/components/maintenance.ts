@@ -19,11 +19,11 @@ export class PhxMaintenance extends LitElement {
     :host { display: block; margin-top: 12px; }
     h2 { display: flex; gap: 8px; align-items: center; }
     ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-    li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--surface); }
+    li { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 8px 12px; background: var(--surface); }
     li header { display: flex; gap: 8px; align-items: center; }
     li header b { margin-right: auto; }
     .meta { font-size: 13px; color: var(--muted); }
-    form { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 8px; }
+    form { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 12px; margin-top: 8px; }
     .row select, .row input[type=number] { width: auto; }
     .row input[type=number] { max-width: 90px; }
   `];

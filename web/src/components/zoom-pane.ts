@@ -20,7 +20,7 @@ export class PhxZoomPane extends LitElement {
     .view.panning { cursor: grabbing; user-select: none; }
     .sizer { position: relative; }
     .content { transform-origin: 0 0; position: absolute; inset: 0 auto auto 0; }
-    .bar { justify-self: var(--zoom-bar-align, end); display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+    .bar { justify-self: var(--zoom-bar-align, end); display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
     .bar button { border: 0; background: transparent; color: var(--muted); padding: 4px 7px; min-height: 0; font: 12px var(--font-mono); display: inline-flex; align-items: center; }
     .bar .pct { min-width: 4.2em; justify-content: center; }
     /* Further actions of the host (comment, export as image …) after the zoom buttons. */

@@ -17,15 +17,15 @@ export class PhxRequestBlock extends Watched(LitElement) {
     check: { state: true }, monitorForm: { state: true } };
   static styles = [base, css`
     :host { display: block; margin: 0 0 1em; }
-    .box { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+    .box { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); overflow: hidden; }
     .line { display: flex; gap: 10px; align-items: center; padding: 10px 12px; flex-wrap: wrap; }
-    .m { font: 700 12px var(--font-mono); padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--fg); }
+    .m { font: 700 12px var(--font-mono); padding: 3px 8px; border-radius: calc(var(--radius) * 0.75); background: var(--accent-soft); color: var(--fg); }
     .url { font-family: var(--font-mono); font-size: 13px; flex: 1; min-width: 0; word-break: break-all; }
-    .var { background: var(--surface2); border-radius: 4px; padding: 0 4px; color: var(--accent); }
+    .var { background: var(--surface2); border-radius: calc(var(--radius) * 0.5); padding: 0 4px; color: var(--accent); }
     .line button { margin-left: auto; }
     details { border-top: 1px solid var(--line); padding: 6px 12px; font-size: 13px; }
     summary { cursor: pointer; color: var(--muted); }
-    pre { font-family: var(--font-mono); font-size: 12.5px; background: var(--surface2); padding: 8px 10px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; margin: 6px 0; max-height: 360px; overflow-y: auto; }
+    pre { font-family: var(--font-mono); font-size: 12.5px; background: var(--surface2); padding: 8px 10px; border-radius: calc(var(--radius) * 0.75); overflow-x: auto; white-space: pre-wrap; word-break: break-word; margin: 6px 0; max-height: 360px; overflow-y: auto; }
     ul { list-style: none; padding: 0; margin: 6px 0; font-family: var(--font-mono); font-size: 12.5px; }
     li { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; }
     .ok { color: var(--good); } .bad { color: var(--bad); }
@@ -35,7 +35,7 @@ export class PhxRequestBlock extends Watched(LitElement) {
       transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
       @starting-style { opacity: 0; transform: translateY(-4px); } }
     @media (prefers-reduced-motion: reduce) { .result { transition: opacity var(--dur) ease; @starting-style { opacity: 0; transform: none; } } }
-    .status { font: 700 13px var(--font-mono); padding: 2px 8px; border-radius: 6px; }
+    .status { font: 700 13px var(--font-mono); padding: 2px 8px; border-radius: calc(var(--radius) * 0.75); }
     .status.good { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
     .status.bad { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
     .meta { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }

@@ -28,10 +28,10 @@ export class PhxFeedback extends LitElement {
   static properties = { project: {}, list: { state: true }, detail: { state: true }, filter: { state: true }, boards: { state: true }, boardCols: { state: true }, busy: { state: true }, ents: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .pub { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; }
+    .pub { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 10px 12px; display: grid; gap: 6px; }
     .comments { display: grid; gap: 8px; }
     .pcomment { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 4px; }
-    .pcomment.pending { background: color-mix(in srgb, var(--signal) 8%, transparent); border-radius: 8px; padding: 8px; }
+    .pcomment.pending { background: color-mix(in srgb, var(--signal) 8%, transparent); border-radius: var(--radius); padding: 8px; }
     .pcomment .body { white-space: pre-wrap; font-size: 14px; }
     .chip.warn { background: color-mix(in srgb, var(--signal) 18%, var(--surface)); }
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
@@ -39,27 +39,27 @@ export class PhxFeedback extends LitElement {
     .split { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
     @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
     .list { display: grid; gap: 6px; }
-    .row { text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font-weight: 400; }
+    .row { text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); color: var(--fg); font-weight: 400; }
     .row[aria-current=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     .row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .row small { color: var(--muted); }
-    .prio { font: 600 11px var(--font-mono); padding: 2px 6px; border-radius: 6px; background: var(--surface2); }
+    .prio { font: 600 11px var(--font-mono); padding: 2px 6px; border-radius: calc(var(--radius) * 0.75); background: var(--surface2); }
     .prio.p1 { background: color-mix(in srgb, var(--bad) 18%, var(--surface)); color: var(--bad); }
     .prio.p2 { background: color-mix(in srgb, var(--signal) 20%, var(--surface)); color: var(--signal); }
     .count { font-size: 12px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; }
-    .pane { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 16px; display: grid; gap: 14px; min-width: 0; }
+    .pane { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); padding: 16px; display: grid; gap: 14px; min-width: 0; }
     .pane h2 { margin: 0; font-size: 19px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
     .report { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
     .report .meta { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
     .report .body { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .report .reply { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface2); border-radius: 0 8px 8px 0; }
+    .report .reply { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface2); border-radius: 0 var(--radius) var(--radius) 0; }
     .fields { font-size: 13px; display: flex; gap: 6px; flex-wrap: wrap; }
-    .fields span { background: var(--surface2); border-radius: 6px; padding: 2px 8px; }
+    .fields span { background: var(--surface2); border-radius: calc(var(--radius) * 0.75); padding: 2px 8px; }
     .att { display: flex; gap: 8px; flex-wrap: wrap; }
-    .att img { max-width: 160px; max-height: 120px; border-radius: 8px; border: 1px solid var(--line); }
-    .att video { max-width: 240px; border-radius: 8px; }
-    .att a.file { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+    .att img { max-width: 160px; max-height: 120px; border-radius: var(--radius); border: 1px solid var(--line); }
+    .att video { max-width: 240px; border-radius: var(--radius); }
+    .att a.file { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 8px; }
     .tickets { display: grid; gap: 6px; }
     .ticket { display: flex; gap: 8px; align-items: center; font-size: 14px; }
     .ticket .done { color: var(--good); }
@@ -67,7 +67,7 @@ export class PhxFeedback extends LitElement {
     .muted { color: var(--muted); font-size: 13px; }
     .empty { color: var(--muted); padding: 24px 0; }
     details summary { cursor: pointer; }
-    .ai { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--surface2); font-size: 13.5px; }
+    .ai { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 13.5px; }
     .ai > div { display: grid; gap: 6px; }
     .chip.spam { background: var(--tb-red); color: var(--tc-red); }
     .report select, .actions select { width: auto; max-width: 100%; }

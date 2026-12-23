@@ -43,7 +43,7 @@ export class PhxPluginsAdmin extends LitElement {
     .perms code { font-size: 12px; color: var(--muted); }
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .bar button, .bar .btn { padding: 4px 10px; font-size: 13px; }
-    .warn { border-left: 3px solid var(--bad); padding: 8px 12px; background: var(--surface2); border-radius: 0 8px 8px 0; font-size: 14px; }
+    .warn { border-left: 3px solid var(--bad); padding: 8px 12px; background: var(--surface2); border-radius: 0 var(--radius) var(--radius) 0; font-size: 14px; }
     .warn.soft { border-left-color: var(--signal); }
     form.inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     form.inline input { flex: 1; min-width: 200px; }
@@ -56,7 +56,7 @@ export class PhxPluginsAdmin extends LitElement {
     textarea { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 12px; }
     /* Store: one compact list (ADR on the Roadmap card "Browse the store"). */
     .updates { display: grid; gap: 8px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
-      border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+      border-radius: calc(var(--radius) * 1.5); padding: 12px 14px; margin-bottom: 12px; }
     .updates header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .updates header b { flex: 1; }
     .urow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
@@ -67,7 +67,7 @@ export class PhxPluginsAdmin extends LitElement {
     .tools label.tg { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; white-space: nowrap; }
     .tools label.tg input { width: auto; margin: 0; }
     .count { margin-left: auto; font: 12.5px var(--font-mono); color: var(--muted); }
-    .slist { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+    .slist { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); overflow: hidden; }
     .srow { display: grid; grid-template-columns: 30px minmax(0, 190px) minmax(0, 150px) minmax(0, 1fr) auto 20px; gap: 12px; align-items: center;
       padding: 8px 12px; border-top: 1px solid var(--line); cursor: pointer; }
     .slist > .srow:first-child { border-top: 0; }

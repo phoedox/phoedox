@@ -41,23 +41,23 @@ export class PhxAIChat extends LitElement {
     .budget select.model { width: auto; max-width: 100%; padding: 3px 6px; font-size: 12px; }
     .log { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
     .msg { max-width: 100%; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
-    .msg.user { align-self: flex-end; max-width: 88%; background: var(--accent-soft); padding: 8px 12px; border-radius: 12px 12px 4px 12px; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; max-width: 88%; background: var(--accent-soft); padding: 8px 12px; border-radius: calc(var(--radius) * 1.5) calc(var(--radius) * 1.5) calc(var(--radius) * 0.5) calc(var(--radius) * 1.5); white-space: pre-wrap; }
     .msg.ai :first-child { margin-top: 0; }
     .msg.ai :last-child { margin-bottom: 0; }
-    .msg.ai pre { overflow: auto; background: var(--surface2); padding: 8px; border-radius: 8px; font-size: 12px; }
+    .msg.ai pre { overflow: auto; background: var(--surface2); padding: 8px; border-radius: var(--radius); font-size: 12px; }
     .msg.ai table { border-collapse: collapse; font-size: 13px; }
     .msg.ai td, .msg.ai th { border: 1px solid var(--line); padding: 3px 6px; }
     .tool { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); padding: 2px 8px; border-radius: 999px; background: var(--surface2); width: fit-content; }
     .tool.err { color: var(--bad); }
     .tool a { color: inherit; }
-    .proposal { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; background: var(--bg); }
+    .proposal { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px; display: grid; gap: 8px; background: var(--bg); }
     .proposal h3 { font-size: 13px; font-family: var(--font-body); display: flex; gap: 6px; align-items: center; }
-    .proposal label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; font-size: 13px; padding: 6px; border-radius: 8px; background: var(--surface); cursor: pointer; }
+    .proposal label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; font-size: 13px; padding: 6px; border-radius: var(--radius); background: var(--surface); cursor: pointer; }
     .proposal label input { width: auto; margin-top: 3px; }
     .proposal .desc { color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .proposal .done { font-size: 13px; }
     .proposal .done ul { margin: 4px 0 0; padding-left: 18px; }
-    .ask { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 10px; background: var(--bg); }
+    .ask { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px; display: grid; gap: 10px; background: var(--bg); }
     .ask fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
     .ask legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .ask .opts { display: grid; gap: 4px; }

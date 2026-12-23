@@ -49,7 +49,7 @@ export class PhxProjectSettings extends LitElement {
     :host { display: block; }
     .scard > .body > p:first-child { margin-top: 0; }
     fieldset.vis { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
-    label.radio { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+    label.radio { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
     label.radio:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
     label.radio:has(input:disabled) { cursor: default; opacity: .6; }
     label.radio input { width: auto; margin-top: 3px; }
@@ -63,7 +63,7 @@ export class PhxProjectSettings extends LitElement {
     table { border-collapse: collapse; width: 100%; max-width: 760px; } td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
     .chip.bad { color: var(--bad); }
     .secret { border-color: var(--accent); }
-    fieldset.langs { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 12px; margin: 0; display: grid; gap: 10px; }
+    fieldset.langs { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 14px 12px; margin: 0; display: grid; gap: 10px; }
     fieldset.langs legend { font-weight: 600; padding: 0 4px; }
     fieldset.langs p { margin: 0; font-size: 13px; }
     .checks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }

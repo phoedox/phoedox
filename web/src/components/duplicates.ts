@@ -15,7 +15,7 @@ export class PhxDuplicates extends LitElement {
   static styles = [base, css`
     :host { display: block; }
     :host([hidden]) { display: none; }
-    .box { border: 1px solid var(--signal); background: color-mix(in srgb, var(--signal) 8%, var(--surface)); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+    .box { border: 1px solid var(--signal); background: color-mix(in srgb, var(--signal) 8%, var(--surface)); border-radius: calc(var(--radius) * 1.5); padding: 10px 14px; margin-bottom: 14px; }
     h2 { font-size: 15px; margin: 0 0 6px; display: flex; gap: 6px; align-items: center; }
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }

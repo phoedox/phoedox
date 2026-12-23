@@ -36,11 +36,11 @@ export class PhxBotcheck extends LitElement {
   static properties = { place: {}, visible: { state: true }, blocked: { state: true }, emailFallback: { state: true }, busy: { state: true }, error: { state: true }, value: { state: true }, emailStep: { state: true }, provider: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px; display: grid; gap: 10px; margin-top: 4px; }
+    .box { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 12px; display: grid; gap: 10px; margin-top: 4px; }
     .box h3 { margin: 0; font-size: 14.5px; }
-    .stage { position: relative; width: 100%; max-width: 300px; border-radius: 8px; overflow: hidden; touch-action: none; }
+    .stage { position: relative; width: 100%; max-width: 300px; border-radius: var(--radius); overflow: hidden; touch-action: none; }
     .stage img.bg { display: block; width: 100%; height: auto; }
-    .stage img.piece { position: absolute; left: 0; top: 0; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); border-radius: 3px; pointer-events: none; }
+    .stage img.piece { position: absolute; left: 0; top: 0; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); border-radius: calc(var(--radius) * 0.375); pointer-events: none; }
     .rot { width: 160px; height: 160px; border-radius: 50%; overflow: hidden; margin: 0 auto; }
     .rot img { width: 100%; height: 100%; display: block; }
     input[type=range] { width: 100%; max-width: 300px; }

@@ -81,13 +81,13 @@ export class PhxApp extends Watched(LitElement) {
     .brand { font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--fg); text-decoration: none; display: flex; align-items: center; gap: 8px; }
     .brand img { width: 26px; height: 26px; }
     .crumb { color: var(--muted); text-decoration: none; display: flex; align-items: center; gap: 8px; }
-    .pi { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--surface); background: var(--accent); font: 600 10px var(--font-mono); }
+    .pi { width: 22px; height: 22px; border-radius: calc(var(--radius) * 0.75); display: grid; place-items: center; color: var(--surface); background: var(--accent); font: 600 10px var(--font-mono); }
     nav { margin-left: auto; display: flex; gap: 6px; align-items: center; }
     nav a, nav button { font-size: 13px; }
-    nav a { color: var(--muted); text-decoration: none; display: inline-flex; gap: 6px; align-items: center; height: var(--header-ctl, 34px); box-sizing: border-box; padding: 0 8px; border-radius: 6px; }
+    nav a { color: var(--muted); text-decoration: none; display: inline-flex; gap: 6px; align-items: center; height: var(--header-ctl, 34px); box-sizing: border-box; padding: 0 8px; border-radius: calc(var(--radius) * 0.75); }
     @media (hover: hover) and (pointer: fine) { nav a:hover { color: var(--fg); } }
     button.search { font-weight: 500; color: var(--muted); height: var(--header-ctl, 34px); box-sizing: border-box; padding: 0 10px; }
-    kbd { font: 11px var(--font-mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--muted); }
+    kbd { font: 11px var(--font-mono); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.5); padding: 1px 5px; color: var(--muted); }
     .crumb { min-width: 0; } .crumb .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* Phones: icons only in the bar, the labels stay as accessible names. */
     .unfocus { position: fixed; top: 10px; right: 12px; z-index: 20; padding: 5px 10px; font-size: 13px; background: var(--surface); }

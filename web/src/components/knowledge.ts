@@ -41,7 +41,7 @@ export class PhxKnowledge extends Watched(LitElement) {
     nav.tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; color: var(--muted); text-decoration: none; font-size: 14px;
       border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color var(--dur-fast) ease; }
     nav.tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
-    nav.tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+    nav.tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: calc(var(--radius) * 0.75); }
     @media (hover: hover) and (pointer: fine) { nav.tabs a:hover { color: var(--fg); } }
   `];
   project = "";

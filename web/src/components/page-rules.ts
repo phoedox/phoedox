@@ -20,7 +20,7 @@ export class PhxPageRules extends LitElement {
   static properties = { project: {}, doc: {}, version: {}, canEdit: { type: Boolean }, mode: {}, rules: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; background: var(--surface); font-size: 14px; }
+    .banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 14px; margin: 0 0 16px; background: var(--surface); font-size: 14px; }
     .banner.warn { border-color: var(--warn, var(--accent)); }
     .banner span { flex: 1; min-width: 200px; }
     details { margin: 28px 0 0; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }

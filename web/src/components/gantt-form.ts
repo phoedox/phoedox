@@ -20,7 +20,7 @@ export class PhxGanttForm extends LitElement {
     label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
     label.check { display: flex; gap: 6px; align-items: center; color: var(--fg); font-size: 13px; }
     label.check input { width: auto; }
-    .part { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 8px; background: var(--bg); }
+    .part { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: grid; gap: 8px; background: var(--bg); }
     .part header { display: flex; gap: 8px; align-items: center; }
     .part header input { flex: 1; font-weight: 600; }
     .part header .count { color: var(--muted); font-size: 12.5px; white-space: nowrap; }

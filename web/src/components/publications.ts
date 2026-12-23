@@ -21,11 +21,11 @@ export class PhxPublications extends LitElement {
   static styles = [base, css`
     :host { display: block; max-width: 900px; margin: 0 auto; padding: 28px 16px; }
     .cards { display: grid; gap: 12px; margin: 16px 0 24px; }
-    .card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--surface); display: grid; gap: 6px; }
+    .card { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 14px 16px; background: var(--surface); display: grid; gap: 6px; }
     .card .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .card h2 { font-size: 17px; margin: 0; flex: 1; }
     .url { font-family: var(--font-mono); font-size: 13px; }
-    form { display: grid; gap: 12px; max-width: 620px; padding: 16px; border: 1px dashed var(--line); border-radius: 12px; }
+    form { display: grid; gap: 12px; max-width: 620px; padding: 16px; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.5); }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
     .checks label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; }

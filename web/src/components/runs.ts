@@ -52,7 +52,7 @@ export class PhxRunsList extends LitElement {
     :host { display: block; }
     h3 { font-size: 13px; margin: 4px 0 6px; color: var(--muted); font-weight: 600; display: flex; gap: 6px; align-items: center; }
     ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-    li a { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 6px 8px; border-radius: 8px; background: var(--surface2); color: var(--fg); text-decoration: none; }
+    li a { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 6px 8px; border-radius: var(--radius); background: var(--surface2); color: var(--fg); text-decoration: none; }
     li a:hover { background: color-mix(in srgb, var(--accent) 10%, var(--surface2)); }
     .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -114,13 +114,13 @@ export class PhxRunView extends LitElement {
     .stopreq { color: var(--signal); font-size: 13px; display: flex; gap: 6px; align-items: center; }
     .results { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
     .results a { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); text-decoration: none; }
-    .summary { background: var(--surface2); border-radius: 10px; padding: 10px 14px; margin: 8px 0; font-size: 14px; }
+    .summary { background: var(--surface2); border-radius: calc(var(--radius) * 1.25); padding: 10px 14px; margin: 8px 0; font-size: 14px; }
     .bad { color: var(--bad); }
     .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; background: var(--bg); padding: 8px 0; z-index: 1; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
     .bar input[type=range] { flex: 1; min-width: 140px; }
     .bar select { width: auto; }
     ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    li.ev { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--surface); }
+    li.ev { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 8px 12px; background: var(--surface); }
     li.message.user { background: var(--surface2); }
     li.error { border-color: var(--bad); }
     .head { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
@@ -128,7 +128,7 @@ export class PhxRunView extends LitElement {
     .head time { margin-left: auto; }
     .text { font-size: 14px; overflow-wrap: anywhere; }
     .text :first-child { margin-top: 0; } .text :last-child { margin-bottom: 0; }
-    pre { margin: 4px 0 0; padding: 8px 10px; background: var(--surface2); border-radius: 8px; overflow: auto; font-size: 12.5px; max-height: 420px; }
+    pre { margin: 4px 0 0; padding: 8px 10px; background: var(--surface2); border-radius: var(--radius); overflow: auto; font-size: 12.5px; max-height: 420px; }
     pre.diff span { display: block; white-space: pre; }
     pre.diff .add { background: color-mix(in srgb, var(--good) 16%, transparent); }
     pre.diff .del { background: color-mix(in srgb, var(--bad) 16%, transparent); }

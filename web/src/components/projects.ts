@@ -43,7 +43,7 @@ export class PhxProjects extends Watched(LitElement) {
     .search { flex: 1 1 220px; max-width: 340px; position: relative; display: block; }
     .search input[type="search"] { width: 100%; padding-left: 36px; }
     .search .sicon { position: absolute; left: 11px; pointer-events: none; top: 50%; transform: translateY(-50%); color: var(--muted); display: inline-flex; }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { border: 0; border-radius: 0; background: none; padding: 6px 9px; color: var(--muted); }
     .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
     h2.sec { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; margin: 22px 0 8px; }
@@ -80,15 +80,15 @@ export class PhxProjects extends Watched(LitElement) {
     .chip { display: inline-flex; gap: 4px; align-items: center; border-radius: 999px; padding: 1px 8px; background: var(--surface2); color: var(--muted); white-space: nowrap; }
     .chip.warn { background: var(--accent-soft); color: var(--fg); }
     .chip.bad { color: var(--bad); }
-    .pin { position: relative; z-index: 1; background: none; border: 0; padding: 4px; color: var(--muted); display: inline-flex; border-radius: 6px; }
+    .pin { position: relative; z-index: 1; background: none; border: 0; padding: 4px; color: var(--muted); display: inline-flex; border-radius: calc(var(--radius) * 0.75); }
     .pin[aria-pressed="true"] { color: var(--accent); }
     .pin[aria-pressed="true"] svg { fill: currentColor; }
-    .list { display: grid; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+    .list { display: grid; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); overflow: hidden; background: var(--surface); }
     .lrow { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--line); }
     .lrow:first-child { border-top: 0; }
     .lrow .stats { border: 0; padding: 0; }
-    .empty { display: grid; gap: 12px; justify-items: start; padding: 28px; border: 1px dashed var(--line); border-radius: 12px; }
-    dialog { width: min(680px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); padding: 20px;
+    .empty { display: grid; gap: 12px; justify-items: start; padding: 28px; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.5); }
+    dialog { width: min(680px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); padding: 20px;
       box-shadow: 0 18px 48px rgb(0 0 0 / .25); }
     dialog::backdrop { background: rgb(0 0 0 / .45); }
     @media (max-width: 560px) { .tiles .tile:nth-child(n+3) { display: none; } }
@@ -100,7 +100,7 @@ export class PhxProjects extends Watched(LitElement) {
     fieldset.tpl legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
     fieldset.tpl label { position: relative; cursor: pointer; }
     fieldset.tpl input { position: absolute; opacity: 0; }
-    fieldset.tpl span { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); height: 100%; box-sizing: border-box; font-size: 14px; }
+    fieldset.tpl span { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); height: 100%; box-sizing: border-box; font-size: 14px; }
     fieldset.tpl span .ico { color: var(--accent); }
     fieldset.tpl small { color: var(--muted); font-size: 12.5px; }
     fieldset.tpl input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

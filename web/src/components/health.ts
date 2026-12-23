@@ -17,7 +17,7 @@ export class PhxHealth extends LitElement {
     [role="tab"] { all: unset; display: inline-flex; gap: 7px; align-items: center; padding: 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px;
       color: var(--muted); font-size: 14.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
     [role="tab"][aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
-    [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+    [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: calc(var(--radius) * 0.75); }
     @media (hover: hover) and (pointer: fine) { [role="tab"]:hover { color: var(--fg); } }
   `];
 

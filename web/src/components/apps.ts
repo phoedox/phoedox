@@ -70,7 +70,7 @@ export class PhxAppFrame extends LitElement {
     dialog h2 { font-size: 18px; margin-bottom: 8px; }
     dialog ul { margin: 8px 0 14px; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
     dialog .row { justify-content: flex-end; }
-    dialog pre { background: var(--surface2); border-radius: 8px; padding: 10px; font: 12.5px/1.5 var(--font-mono); white-space: pre-wrap; max-height: 260px; overflow: auto; }
+    dialog pre { background: var(--surface2); border-radius: var(--radius); padding: 10px; font: 12.5px/1.5 var(--font-mono); white-space: pre-wrap; max-height: 260px; overflow: auto; }
     .lvl { display: grid; gap: 8px; margin: 12px 0; }
     .lvl div { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
     .lvl div .ico { color: var(--accent); margin-top: 2px; }
@@ -584,7 +584,7 @@ export class PhxAppView extends LitElement {
     :host([full]) { position: fixed; inset: var(--header-h) 0 0 0; z-index: 40; display: flex; flex-direction: column; padding: 10px 14px 0; background: var(--bg); }
     :host([full]) .box { flex: 1; height: auto; min-height: 0; margin: 0 -14px; border-radius: 0; border: 0; border-top: 1px solid var(--line); }
     phx-app-frame { height: 100%; }
-    .errs { color: var(--bad); font: 12.5px/1.5 var(--font-mono); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); padding: 10px 12px; border-radius: 8px; margin-bottom: 10px; white-space: pre-wrap; }
+    .errs { color: var(--bad); font: 12.5px/1.5 var(--font-mono); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); padding: 10px 12px; border-radius: var(--radius); margin-bottom: 10px; white-space: pre-wrap; }
   `];
 
   project = "";
@@ -701,7 +701,7 @@ function App() {
 createRoot(document.getElementById("root")!).render(<App />);
 `,
   "style.css": `body { font-family: var(--phx-font-body, system-ui, sans-serif); margin: 24px; color: var(--phx-fg, #1f1a17); background: var(--phx-bg, #fff); }
-button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: var(--phx-accent, #b84a0c); color: #fff; cursor: pointer; }
+button { font: inherit; padding: 8px 14px; border-radius: var(--radius); border: 0; background: var(--phx-accent, #b84a0c); color: #fff; cursor: pointer; }
 `,
 };
 
@@ -724,7 +724,7 @@ export class PhxAppEditor extends LitElement {
     .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
     .left { display: grid; grid-template-rows: auto 1fr; min-height: 0; border-right: 1px solid var(--line); }
     .tabs { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); overflow-x: auto; background: var(--bg); }
-    .tabs button { border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); font-weight: 500; font-size: 13px; padding: 6px 10px; border: 1px solid transparent; border-bottom: 0; white-space: nowrap; }
+    .tabs button { border-radius: var(--radius) var(--radius) 0 0; background: transparent; color: var(--muted); font-weight: 500; font-size: 13px; padding: 6px 10px; border: 1px solid transparent; border-bottom: 0; white-space: nowrap; }
     .tabs button[aria-selected="true"] { background: var(--surface); color: var(--fg); border-color: var(--line); margin-bottom: -1px; }
     .tabs button.add { color: var(--accent); }
     phx-code-editor.code { min-height: 0; height: 100%; }
@@ -732,7 +732,7 @@ export class PhxAppEditor extends LitElement {
     .manifest { padding: 14px; overflow: auto; display: grid; gap: 14px; align-content: start; background: var(--surface); }
     .manifest h3 { font-size: 14px; }
     .levels { display: grid; gap: 6px; }
-    .levels label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; }
+    .levels label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); cursor: pointer; font-size: 14px; }
     .levels label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
     .levels input { grid-row: span 2; width: auto; margin-top: 3px; accent-color: var(--accent); }
     .levels span { color: var(--muted); font-size: 12.5px; }
@@ -740,16 +740,16 @@ export class PhxAppEditor extends LitElement {
     .src input, .src select { padding: 6px 8px; font-size: 13px; }
     .right { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; background: var(--bg); }
     .pvbar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { height: 30px; padding: 0 9px; border: 0; border-radius: 0; background: var(--surface); color: var(--muted); font-weight: 500; font-size: 12.5px; }
     .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
     .pv { padding: 12px; min-height: 0; overflow: auto; display: grid; }
-    .pv phx-app-frame { height: 100%; min-height: 300px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; justify-self: center; width: 100%; }
+    .pv phx-app-frame { height: 100%; min-height: 300px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); overflow: hidden; background: #fff; justify-self: center; width: 100%; }
     .console { max-height: 180px; overflow: auto; border-top: 1px solid var(--line); background: var(--surface); font: 12px/1.5 var(--font-mono); }
     .console summary { padding: 6px 10px; cursor: pointer; font-family: var(--font-body); font-size: 13px; }
     .console div { padding: 3px 10px; border-top: 1px solid var(--surface2); white-space: pre-wrap; overflow-wrap: anywhere; }
     .console .error { color: var(--bad); } .console .warn { color: var(--signal); }
-    .count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: var(--on-color); font-size: 11px; margin-left: 4px; }
+    .count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: calc(var(--radius) * 1.125); background: var(--bad); color: var(--on-color); font-size: 11px; margin-left: 4px; }
     @media (max-width: 900px) { :host { height: auto; } .split { grid-template-columns: 1fr; } .left { min-height: 60vh; } .right { min-height: 70vh; } }
   `];
 

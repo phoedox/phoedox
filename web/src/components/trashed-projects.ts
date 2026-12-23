@@ -17,7 +17,7 @@ export class PhxTrashedProjects extends LitElement {
     :host { display: block; margin-top: 26px; }
     summary { cursor: pointer; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
     ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; max-width: 760px; }
-    li { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    li { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); }
     li b { display: block; }
     li span { color: var(--muted); font-size: 13px; }
   `];

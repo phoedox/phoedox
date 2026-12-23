@@ -27,7 +27,7 @@ export class PhxTabs extends HTMLElement {
     root.innerHTML = `<style>
       :host { display: block; margin: 1em 0; }
       [role=tablist] { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
-      button { font: inherit; font-size: 14px; padding: 7px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; border-radius: 6px 6px 0 0; }
+      button { font: inherit; font-size: 14px; padding: 7px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; border-radius: calc(var(--radius) * 0.75) calc(var(--radius) * 0.75) 0 0; }
       button[aria-selected=true] { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
       @media (hover: hover) and (pointer: fine) { button:hover { background: var(--surface2); } }
       button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -199,7 +199,7 @@ export class PhxCompare extends HTMLElement {
     const c = parseCompare(src);
     const style = `<style>
       :host { display: block; margin: 1em 0; }
-      .wrap { border: 1px solid var(--line); border-radius: 10px; overflow: auto; background: var(--surface); }
+      .wrap { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); overflow: auto; background: var(--surface); }
       table { border-collapse: collapse; width: 100%; font: 12.5px/1.5 var(--font-mono, monospace); table-layout: fixed; }
       th { text-align: left; font: 600 12px var(--font-body, sans-serif); color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--surface2); }
       td { padding: 0 8px; vertical-align: top; white-space: pre-wrap; word-break: break-word; }

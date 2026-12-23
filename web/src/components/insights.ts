@@ -24,7 +24,7 @@ export class PhxInsights extends LitElement {
     h2 { font-size: 18px; margin: 28px 0 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     h2 select { width: auto; margin-left: auto; font-size: 14px; font-weight: 400; }
-    .card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface); margin-bottom: 12px; }
+    .card { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 12px 14px; background: var(--surface); margin-bottom: 12px; }
     ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: 14px; }
     .tag { font-size: 12px; color: var(--muted); margin-left: 6px; }
     .stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }

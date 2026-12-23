@@ -46,7 +46,7 @@ export function confirmReturnNotice() {
 export class PhxConfirmIdentity extends LitElement {
   static properties = { info: { state: true }, busy: { state: true }, error: { state: true } };
   static styles = [base, css`
-    dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: min(440px, calc(100vw - 32px)); background: var(--bg); color: var(--fg); }
+    dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 20px 22px; width: min(440px, calc(100vw - 32px)); background: var(--bg); color: var(--fg); }
     dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
     h2 { margin: 0 0 6px; font-size: 18px; display: flex; gap: 8px; align-items: center; }
     p { margin: 0 0 14px; color: var(--muted); line-height: 1.5; font-size: 14px; }

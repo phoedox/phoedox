@@ -17,7 +17,7 @@ export class PhxMemberBudgets extends LitElement {
   static properties = { org: {}, data: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); }
     table { border-collapse: collapse; width: 100%; font-size: 14px; }
     th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     td { padding: 6px 10px; border-bottom: 1px solid var(--surface2); vertical-align: middle; }
@@ -25,11 +25,11 @@ export class PhxMemberBudgets extends LitElement {
     td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .lim { display: flex; gap: 6px; align-items: center; }
     .lim input { max-width: 120px; }
-    .meter { height: 6px; width: 80px; border-radius: 3px; background: var(--surface2); overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+    .meter { height: 6px; width: 80px; border-radius: calc(var(--radius) * 0.375); background: var(--surface2); overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
     .meter span { display: block; height: 100%; background: var(--accent); }
     .meter span.warn { background: var(--signal); }
     .meter span.full { background: var(--bad); }
-    .req { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; display: grid; gap: 8px; margin-bottom: 8px; }
+    .req { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 10px 12px; display: grid; gap: 8px; margin-bottom: 8px; }
     .req .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .req select { width: auto; }
     .muted { color: var(--muted); }
@@ -114,7 +114,7 @@ customElements.get("phx-member-budgets") || customElements.define("phx-member-bu
 export class PhxBudgetRequest extends LitElement {
   static properties = { org: {}, orgName: {}, open: { type: Boolean, reflect: true }, busy: { state: true } };
   static styles = [base, css`
-    dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); padding: 18px; width: min(440px, calc(100vw - 32px)); }
+    dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg); padding: 18px; width: min(440px, calc(100vw - 32px)); }
     dialog::backdrop { background: rgb(0 0 0 / 0.35); }
     form { display: grid; gap: 10px; }
     h3 { margin: 0; font-size: 17px; }

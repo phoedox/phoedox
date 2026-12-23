@@ -28,7 +28,7 @@ export class PhxAccount extends LitElement {
     p { margin: 0 0 12px; line-height: 1.55; }
     ul.facts { margin: 0 0 14px; padding-left: 20px; line-height: 1.55; }
     .hint { font-size: 13.5px; color: var(--muted); }
-    .box { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+    .box { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 14px 16px; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
     .box.bad { border-color: var(--bad); }
     details.box summary { cursor: pointer; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

@@ -43,14 +43,14 @@ export class PhxGraphView extends LitElement {
     .kf[aria-pressed="false"] { opacity: .45; }
     .kf:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .kf .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-    .kf.rel .dot { border-radius: 2px; background: var(--muted); }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .kf.rel .dot { border-radius: calc(var(--radius) * 0.25); background: var(--muted); }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { border: 0; border-radius: 0; padding: 4px 10px; font-size: 12.5px; background: none; color: var(--muted); }
     .seg button[aria-pressed=true] { background: var(--surface2); color: var(--fg); }
     .steps { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); }
     .steps button { padding: 2px 8px; }
     .steps b { color: var(--fg); min-width: 1ch; text-align: center; }
-    .stage { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+    .stage { position: relative; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); overflow: hidden; }
     svg.g { display: block; width: 100%; height: min(70vh, 720px); touch-action: none; cursor: grab; user-select: none; }
     svg.g.panning { cursor: grabbing; }
     svg.g:focus { outline: none; }

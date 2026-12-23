@@ -40,7 +40,7 @@ export class PhxEntityView extends Watched(LitElement) {
     ul.vulns { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 13.5px; } ul.vulns a { font-family: var(--font-mono); font-size: 12px; margin-right: 6px; }
     header { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 18px; }
     header .title { flex: 1; min-width: 220px; }
-    .kic { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; flex: none;
+    .kic { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: calc(var(--radius) * 1.375); flex: none;
       color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
     section { display: flex; flex-direction: column; gap: 8px; }
@@ -52,8 +52,8 @@ export class PhxEntityView extends Watched(LitElement) {
     li.rel { display: flex; align-items: center; gap: 8px; font-size: 14px; }
     li.rel .rl { color: var(--muted); }
     li.rel button { margin-left: auto; padding: 2px 6px; }
-    form.add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
-    svg.hood { width: 100%; max-width: 680px; margin-inline: auto; height: auto; max-height: min(520px, 60vh); display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    form.add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; padding: 10px; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.25); }
+    svg.hood { width: 100%; max-width: 680px; margin-inline: auto; height: auto; max-height: min(520px, 60vh); display: block; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); }
     .n { cursor: pointer; }
     .n circle { fill: var(--surface); stroke: var(--c); stroke-width: 1.5; }
     .n.me circle { fill: color-mix(in srgb, var(--c) 16%, var(--surface)); stroke-width: 2.5; }

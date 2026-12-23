@@ -42,17 +42,17 @@ export class PhxImportDialog extends LitElement {
   };
   static styles = [base, css`
     :host { display: block; }
-    dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: min(680px, calc(100vw - 32px)); background: var(--bg); color: var(--fg); }
+    dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 20px 22px; width: min(680px, calc(100vw - 32px)); background: var(--bg); color: var(--fg); }
     dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
     h2 { margin: 0 0 4px; font-size: 18px; display: flex; gap: 8px; align-items: center; }
     .lead { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
-    .search { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; background: var(--surface); margin-bottom: 10px; }
+    .search { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.125); padding: 6px 10px; background: var(--surface); margin-bottom: 10px; }
     .search input { border: 0; outline: 0; background: none; padding: 0; width: 100%; min-width: 0; }
     .search .ico { color: var(--muted); flex: none; }
     .list { max-height: min(56vh, 520px); overflow: auto; display: grid; gap: 12px; padding-right: 2px; }
     .grp { display: grid; gap: 4px; }
     .grp h3 { margin: 0; font: 600 11.5px var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: flex; gap: 6px; align-items: center; }
-    .items { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+    .items { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); overflow: hidden; }
     .item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 16px; gap: 10px; align-items: center; width: 100%; text-align: left;
       padding: 9px 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--fg); font: inherit; cursor: pointer; }
     .items > .item:first-child { border-top: 0; }
@@ -67,9 +67,9 @@ export class PhxImportDialog extends LitElement {
     .item .chev { color: var(--muted); }
     .none { color: var(--muted); font-size: 14px; margin: 4px 0; }
     @media (max-width: 560px) { .item { grid-template-columns: 22px minmax(0, 1fr) 16px; } .item .ext { display: none; } }
-    .drop { display: grid; gap: 10px; justify-items: start; border: 1px dashed var(--line); border-radius: 12px; padding: 18px; background: var(--surface); }
+    .drop { display: grid; gap: 10px; justify-items: start; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.5); padding: 18px; background: var(--surface); }
     .drop.over { border-color: var(--accent); background: var(--accent-soft); }
-    .summary { display: grid; gap: 4px; margin: 0; padding: 12px 14px; list-style: none; border-radius: 10px; background: var(--surface2); font-size: 14px; }
+    .summary { display: grid; gap: 4px; margin: 0; padding: 12px 14px; list-style: none; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 14px; }
     .summary b { font-variant-numeric: tabular-nums; }
     .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
     .row .sp { flex: 1; }

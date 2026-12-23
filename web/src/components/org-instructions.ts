@@ -23,7 +23,7 @@ export class PhxOrgInstructions extends LitElement {
     li { display: flex; gap: 8px; align-items: center; font-size: 14px; }
     li small, .muted { color: var(--muted); font-size: 13px; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
-    pre.read { white-space: pre-wrap; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 13.5px; }
+    pre.read { white-space: pre-wrap; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); font-size: 13.5px; }
     h3 { font-size: 14px; margin: 14px 0 4px; }
     input.budget { width: 120px; }
   `];

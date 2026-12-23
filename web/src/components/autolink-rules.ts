@@ -16,7 +16,7 @@ export class PhxAutoLinkRules extends LitElement {
     .rule input, .rule select { padding: 6px 8px; font-size: 13px; }
     .rule input.pat { font-family: var(--font-mono); }
     .help { color: var(--muted); font-size: 13px; padding: 0 18px 12px; margin: 0; }
-    .help code { font-size: 12px; background: var(--surface2); padding: 1px 5px; border-radius: 4px; }
+    .help code { font-size: 12px; background: var(--surface2); padding: 1px 5px; border-radius: calc(var(--radius) * 0.5); }
     .acts { display: flex; gap: 8px; padding: 4px 18px 16px; }
     @media (max-width: 760px) { .rule { grid-template-columns: 1fr 1fr; } }
   `];

@@ -27,9 +27,9 @@ export class PhxDocForm extends LitElement {
     @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
       label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
     label.check input { width: auto; margin: 0; }
-    fieldset.opts { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; display: grid; gap: 10px; margin: 0; }
+    fieldset.opts { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 12px 12px; display: grid; gap: 10px; margin: 0; }
     fieldset.opts legend { padding: 0 4px; font-weight: 600; font-size: 14px; }
-    .opt { display: grid; gap: 6px; padding: 10px; border-radius: 8px; background: var(--surface2); }
+    .opt { display: grid; gap: 6px; padding: 10px; border-radius: var(--radius); background: var(--surface2); }
     .opt .head { display: flex; gap: 8px; align-items: center; }
     .opt .head input { flex: 1; }
     .opt textarea { min-height: 70px; }

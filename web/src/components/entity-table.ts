@@ -34,14 +34,14 @@ export class PhxEntityTable extends LitElement {
     .split { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; align-items: start; }
     nav.kinds { display: flex; flex-direction: column; gap: 10px; position: sticky; top: calc(var(--header-h, 56px) + 12px); }
     nav.kinds .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 3px; }
-    nav.kinds button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px;
+    nav.kinds button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: calc(var(--radius) * 0.75);
       font-size: 14px; color: var(--muted); cursor: pointer; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
     nav.kinds button small { margin-left: auto; font-family: var(--font-mono); font-size: 11px; }
     nav.kinds button[aria-current="true"] { background: var(--accent-soft); color: var(--fg); }
     nav.kinds button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     @media (hover: hover) and (pointer: fine) { nav.kinds button:hover { background: var(--surface2); color: var(--fg); } }
-    .kic { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
-    .empty { border: 1px dashed var(--line); border-radius: 12px; padding: 28px 20px; text-align: center; display: grid; gap: 10px; justify-items: center; }
+    .kic { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: calc(var(--radius) * 0.75); flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+    .empty { border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.5); padding: 28px 20px; text-align: center; display: grid; gap: 10px; justify-items: center; }
     @media (max-width: 860px) {
       .split { grid-template-columns: minmax(0, 1fr); }
       nav.kinds { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 6px; scrollbar-width: thin; }
@@ -52,8 +52,8 @@ export class PhxEntityTable extends LitElement {
     }
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 10px; }
     .bar select, .bar input { width: auto; }
-    .cond { display: inline-flex; gap: 4px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px 2px 8px; background: var(--surface); font-size: 13px; }
-    .wrap { overflow: auto; border: 1px solid var(--line); border-radius: 10px; max-height: 70vh; }
+    .cond { display: inline-flex; gap: 4px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 4px 2px 8px; background: var(--surface); font-size: 13px; }
+    .wrap { overflow: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); max-height: 70vh; }
     table { border-collapse: collapse; width: 100%; font-size: 14px; }
     th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; white-space: nowrap; }
     td.v { max-width: 32ch; overflow: hidden; text-overflow: ellipsis; }
@@ -61,9 +61,9 @@ export class PhxEntityTable extends LitElement {
     td input { border: 1px solid transparent; background: transparent; padding: 2px 4px; min-width: 90px; width: 100%; }
     td input:hover, td input:focus { border-color: var(--line); background: var(--bg); }
     tr.sel td { background: var(--accent-soft); }
-    .bulk { position: sticky; bottom: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .bulk { position: sticky; bottom: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; margin-top: 8px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); }
     .bulk select, .bulk input { width: auto; }
-    .imp { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
+    .imp { border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
   `];
   project = "";
   /** Shown inside the knowledge graph area: kinds as a list on the left. */

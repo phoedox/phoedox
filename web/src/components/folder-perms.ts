@@ -16,7 +16,7 @@ const ROLES = ["none", "reader", "editor"] as const;
 export class PhxFolderPerms extends LitElement {
   static properties = { project: { attribute: false }, folder: {}, view: { state: true }, groups: { state: true }, who: { state: true }, busy: { state: true } };
   static styles = [base, css`
-    dialog { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg);
+    dialog { width: min(560px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); color: var(--fg);
       box-shadow: 0 24px 80px rgb(0 0 0 / .25); transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
       @starting-style { opacity: 0; transform: scale(.97); } }
     dialog:not([open]) { opacity: 0; transform: scale(.97); }
@@ -25,7 +25,7 @@ export class PhxFolderPerms extends LitElement {
     header h2 { font-size: 17px; margin-right: auto; overflow-wrap: anywhere; }
     .body { padding: 14px 16px 18px; display: grid; gap: 14px; }
     p.hint { margin: 0; font-size: 13px; color: var(--muted); }
-    p.lock { margin: 0; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--surface2); }
+    p.lock { margin: 0; font-size: 13px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface2); }
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     li { display: flex; gap: 8px; align-items: center; font-size: 14px; }
     li .who { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }

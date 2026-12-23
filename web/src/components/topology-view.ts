@@ -12,7 +12,7 @@ export class PhxTopologyView extends LitElement {
   static properties = { project: {}, embedded: { type: Boolean, reflect: true }, layout: { state: true }, model: { state: true }, error: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .wrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); max-height: calc(100dvh - 220px); }
+    .wrap { overflow: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); max-height: calc(100dvh - 220px); }
     svg { display: block; margin: 0 auto; }
     line { stroke: var(--muted); stroke-width: 1.5; }
     line.uplink { stroke-dasharray: 6 5; }

@@ -28,7 +28,7 @@ export class PhxFeedbackSettings extends LitElement {
   static properties = { project: {}, portals: { state: true }, edit: { state: true }, name: { state: true }, handle: { state: true }, busy: { state: true }, shownKey: { state: true } };
   static styles = [base, settingsUI, css`
     :host { display: block; }
-    .card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 16px; display: grid; gap: 12px; margin-bottom: 14px; }
+    .card { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); padding: 16px; display: grid; gap: 12px; margin-bottom: 14px; }
     .card h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     table.dns { border-collapse: collapse; font-size: 13px; width: 100%; }
@@ -40,9 +40,9 @@ export class PhxFeedbackSettings extends LitElement {
     .field-row > button { justify-self: start; width: auto; }
     input[type=color] { height: 38px; padding: 3px; cursor: pointer; }
     .list { display: grid; gap: 8px; }
-    .item { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); flex-wrap: wrap; }
+    .item { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 12px; background: var(--surface); flex-wrap: wrap; }
     .muted { color: var(--muted); font-size: 13px; }
-    code.key { word-break: break-all; background: var(--surface2); padding: 4px 8px; border-radius: 6px; }
+    code.key { word-break: break-all; background: var(--surface2); padding: 4px 8px; border-radius: calc(var(--radius) * 0.75); }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   `];
 
@@ -332,7 +332,7 @@ customElements.get("phx-feedback-settings") || customElements.define("phx-feedba
 export class PhxMyFeedback extends LitElement {
   static properties = { items: { state: true } };
   static styles = [base, settingsUI, css`
-    .item { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; display: grid; gap: 4px; margin-bottom: 8px; }
+    .item { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 12px 14px; display: grid; gap: 4px; margin-bottom: 8px; }
     .muted { color: var(--muted); font-size: 13px; }
     .answer { border-left: 3px solid var(--accent); padding-left: 10px; white-space: pre-wrap; font-size: 14px; }
   `];

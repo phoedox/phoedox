@@ -28,7 +28,7 @@ export class PhxOrgDomain extends LitElement {
     .ok { color: var(--good); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
     p.hint { font-size: 13px; margin: 6px 0; }
-    .plan { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 8px 10px; border-radius: 8px; margin: 0 0 10px; background: var(--accent-soft); }
+    .plan { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 8px 10px; border-radius: var(--radius); margin: 0 0 10px; background: var(--accent-soft); }
     .plan.locked { background: var(--surface2); }
   `];
   org = "";

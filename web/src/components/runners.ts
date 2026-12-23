@@ -16,14 +16,14 @@ export class PhxRunners extends LitElement {
   static styles = [base, css`
     :host { display: block; max-width: 760px; }
     ul { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
-    li { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    li { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); }
     li .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
     li small { color: var(--muted); font-size: 12px; }
     .on { color: var(--good); } .off { color: var(--muted); }
     form { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
     form label { flex: 1; min-width: 200px; }
-    .token { display: grid; gap: 6px; padding: 12px; border-radius: 10px; background: var(--surface2); font-size: 13.5px; margin-top: 8px; }
-    .token pre { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font: 12.5px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+    .token { display: grid; gap: 6px; padding: 12px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 13.5px; margin-top: 8px; }
+    .token pre { margin: 0; padding: 8px 10px; border-radius: var(--radius); background: var(--bg); border: 1px solid var(--line); font: 12.5px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all; }
     .muted { color: var(--muted); font-size: 13px; }
   `];
   project = "";

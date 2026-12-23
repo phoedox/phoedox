@@ -77,7 +77,7 @@ export class PhxProject extends Watched(LitElement) {
     /* Tab at the right screen edge that opens the AI chat (switchable in
        Settings → Appearance). It peeks out a little and slides in on hover. */
     .chattab { position: fixed; right: 0; top: 50%; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px;
-      padding: 12px 7px; border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; background: var(--surface); color: var(--muted);
+      padding: 12px 7px; border: 1px solid var(--line); border-right: 0; border-radius: calc(var(--radius) * 1.25) 0 0 calc(var(--radius) * 1.25); background: var(--surface); color: var(--muted);
       font: 600 12.5px var(--font-body); cursor: pointer; box-shadow: -4px 0 14px rgb(0 0 0 / .06);
       transform: translate(3px, -50%); transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
     .chattab span { writing-mode: vertical-rl; letter-spacing: .02em; }
@@ -88,7 +88,7 @@ export class PhxProject extends Watched(LitElement) {
     :host([sidehidden]) aside { display: none; }
     .reopen { display: none; }
     :host([sidehidden]) .reopen { display: grid; place-items: center; position: fixed; left: 0; top: calc(var(--header-h) + 12px); z-index: 6;
-      width: 26px; height: 34px; padding: 0; border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; background: var(--surface); color: var(--muted); cursor: pointer; }
+      width: 26px; height: 34px; padding: 0; border: 1px solid var(--line); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; background: var(--surface); color: var(--muted); cursor: pointer; }
     @media (hover: hover) and (pointer: fine) { :host([sidehidden]) .reopen:hover { color: var(--fg); border-color: var(--muted); } }
     /* Drag the right edge to resize; arrow keys work on the focused edge. */
     .resize { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
@@ -98,7 +98,7 @@ export class PhxProject extends Watched(LitElement) {
     aside.closing > :not(.resize) { opacity: .35; transition: opacity var(--dur-fast) ease; }
     .resize:focus-visible::after, .resize.dragging::after { background: var(--accent); }
     @media (hover: hover) and (pointer: fine) { .resize:hover::after { background: var(--line); } }
-    .collapse { all: unset; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--muted); font-size: 14px; cursor: pointer; }
+    .collapse { all: unset; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); color: var(--muted); font-size: 14px; cursor: pointer; }
     .collapse:focus-visible { outline: 2px solid var(--accent); }
     @media (hover: hover) and (pointer: fine) { .collapse:hover { background: var(--surface2); color: var(--fg); } }
     .collapse kbd { margin-left: auto; font: 11px var(--font-mono); opacity: .7; }
@@ -113,11 +113,11 @@ export class PhxProject extends Watched(LitElement) {
     .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 10px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; }
     .lbl { display: flex; align-items: center; gap: 4px; }
     .empty-folder { display: block; padding: 3px 10px 3px 26px; color: var(--muted); font-size: 13px; font-style: italic; }
-    .lbl .fold { all: unset; display: flex; align-items: center; gap: 4px; cursor: pointer; flex: 1; min-width: 0; border-radius: 4px; }
+    .lbl .fold { all: unset; display: flex; align-items: center; gap: 4px; cursor: pointer; flex: 1; min-width: 0; border-radius: calc(var(--radius) * 0.5); }
     .lbl .fold:focus-visible { outline: 2px solid var(--accent); }
     .lbl .fold .ico:first-child { transition: transform var(--dur-fast) var(--ease-out); flex: none; }
     .lbl .fold[aria-expanded="false"] .ico:first-child { transform: rotate(-90deg); }
-    .lbl .add { all: unset; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: var(--muted); cursor: pointer; opacity: 0; }
+    .lbl .add { all: unset; display: grid; place-items: center; width: 20px; height: 20px; border-radius: calc(var(--radius) * 0.625); color: var(--muted); cursor: pointer; opacity: 0; }
     .lbl .add:focus-visible { opacity: 1; outline: 2px solid var(--accent); }
     @media (hover: hover) and (pointer: fine) { .grp:hover > .lbl .add { opacity: 1; } .lbl .add:hover { background: var(--surface2); color: var(--fg); } }
     @media (hover: none) { .lbl .add { opacity: 1; } }
@@ -128,32 +128,32 @@ export class PhxProject extends Watched(LitElement) {
     /* Folders are rows with a folder icon in the type of the pages, on every
        level; only Favorites and Uncategorized stay small section headings. */
     .lbl .fold .ico + .ico { flex: none; }
-    .sub > .lbl { font-size: 14px; letter-spacing: normal; text-transform: none; font-weight: 500; padding: 5px 8px; border-radius: 6px; }
+    .sub > .lbl { font-size: 14px; letter-spacing: normal; text-transform: none; font-weight: 500; padding: 5px 8px; border-radius: calc(var(--radius) * 0.75); }
     .sub > .lbl .fold { gap: 6px; }
     @media (hover: hover) and (pointer: fine) { .sub > .lbl:hover { background: var(--surface2); color: var(--fg); } }
     .sub .empty-folder { padding-left: 8px; }
     .grp { display: flex; flex-direction: column; gap: 1px; }
     .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 4px; }
-    aside a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px;
+    aside a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); color: var(--muted); text-decoration: none; font-size: 14px;
       transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
     aside a.on { background: var(--accent-soft); color: var(--fg); }
     @media (hover: hover) and (pointer: fine) { aside a:hover { background: var(--surface2); color: var(--fg); } }
     aside a .ext { margin-left: auto; opacity: .7; }
     aside a .num { margin-left: auto; font-family: var(--font-mono); font-size: 11px; opacity: .8; }
     /* Favorites: a slightly highlighted group at the top. */
-    .grp.favs { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); border-radius: 8px; padding: 6px 0 4px; }
+    .grp.favs { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); border-radius: var(--radius); padding: 6px 0 4px; }
     aside a .mark { margin-left: auto; opacity: .6; }
     aside a[draggable="true"] { cursor: grab; }
     aside a.drop { box-shadow: inset 0 2px 0 var(--accent); }
     aside .drop-before { box-shadow: inset 0 2px 0 var(--accent); }
     aside .drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
-    aside .drop-into { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 6px; }
+    aside .drop-into { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: calc(var(--radius) * 0.75); }
     /* One tool row (ADR-0076): New, then icon buttons and the ⋯ menu. */
     .tools { display: flex; align-items: center; gap: 4px; padding: 8px 10px 10px; border-top: 1px solid var(--line); background: var(--surface); }
     .tools .new { position: relative; flex: 1; min-width: 0; }
     .tools .new > button { width: 100%; justify-content: flex-start; }
     .irow { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-    .ib { all: unset; position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); cursor: pointer; box-sizing: border-box; }
+    .ib { all: unset; position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius); color: var(--muted); cursor: pointer; box-sizing: border-box; }
     .ib:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .ib.on, .ib[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
     @media (hover: hover) and (pointer: fine) { .ib:hover:not(.on):not([aria-pressed="true"]) { background: var(--surface2); color: var(--fg); } }
@@ -165,14 +165,14 @@ export class PhxProject extends Watched(LitElement) {
     .tools .menu kbd { margin-left: auto; font: 11px var(--font-mono); opacity: .7; }
     aside a .num.bad { color: var(--bad); font-weight: 600; opacity: 1; }
     .tools .menu { position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; z-index: 10; display: flex; flex-direction: column; gap: 1px; padding: 4px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .12);
       transform-origin: bottom left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
     .ctx { position: fixed; z-index: 50; min-width: 220px; max-width: 280px; display: flex; flex-direction: column; gap: 1px; padding: 4px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .14);
       transform-origin: top left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
-    .ctx button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: 6px; text-align: left; }
+    .ctx button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); text-align: left; }
     .ctx button:hover, .ctx button:focus-visible { background: var(--surface2); outline: none; }
     .ctx button.danger { color: var(--bad); }
     .ctx hr { border: 0; border-top: 1px solid var(--line); margin: 3px 4px; }

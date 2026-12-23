@@ -23,7 +23,7 @@ export class PhxDecisions extends Watched(LitElement) {
     .search .ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
     .search input { padding-left: 32px; }
     .filters { display: flex; gap: 6px; flex-wrap: wrap; }
-    th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; border-radius: 4px; }
+    th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; border-radius: calc(var(--radius) * 0.5); }
     th button:focus-visible { outline: 2px solid var(--accent); }
     th[aria-sort="ascending"] .ico, th[aria-sort="descending"] .ico { color: var(--fg); }
     th[aria-sort="ascending"] .ico { transform: rotate(180deg); }

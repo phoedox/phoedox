@@ -18,21 +18,21 @@ export class PhxAttachments extends LitElement {
   };
   static styles = [base, css`
     :host { display: block; }
-    section { border: 1px dashed transparent; border-radius: 12px; padding: 4px; margin: -4px;
+    section { border: 1px dashed transparent; border-radius: calc(var(--radius) * 1.5); padding: 4px; margin: -4px;
       transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
     section.over { border-color: var(--accent); background: var(--accent-soft); }
     .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     h2 { font-size: 16px; margin-right: auto; }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
     li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center;
-      background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
-    .thumb { width: 44px; height: 44px; border-radius: 6px; display: grid; place-items: center; overflow: hidden; background: var(--surface2); color: var(--muted); }
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 6px 8px; }
+    .thumb { width: 44px; height: 44px; border-radius: calc(var(--radius) * 0.75); display: grid; place-items: center; overflow: hidden; background: var(--surface2); color: var(--muted); }
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
     .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
     .meta { font-size: 12px; color: var(--muted); }
     .acts { display: flex; gap: 4px; }
     .acts button, .acts a { padding: 4px 7px; }
-    .bar { height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; margin-top: 4px; }
+    .bar { height: 4px; border-radius: calc(var(--radius) * 0.25); background: var(--surface2); overflow: hidden; margin-top: 4px; }
     .bar span { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform var(--dur) var(--ease-out); }
     .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
     input[type=file] { display: none; }

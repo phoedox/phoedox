@@ -22,7 +22,7 @@ export class PhxBackgroundAI extends LitElement {
     .k { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
     .v { font-size: 22px; font-weight: 600; font-family: var(--font-display); }
     .v small { font-size: 13px; color: var(--muted); font-weight: 400; }
-    .bar { height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+    .bar { height: 6px; border-radius: calc(var(--radius) * 0.375); background: var(--surface2); overflow: hidden; }
     .bar i { display: block; height: 100%; background: var(--accent); }
     .bar i.full { background: var(--bad); }
     .meta { font-size: 12.5px; color: var(--muted); }

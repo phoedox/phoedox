@@ -12,7 +12,7 @@ export class PhxSigningKeys extends LitElement {
   static styles = [base, css`
     :host { display: block; }
     ul { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; max-width: 760px; }
-    li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; background: var(--surface); }
+    li { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 12px; display: grid; gap: 6px; background: var(--surface); }
     .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .top b { margin-right: auto; }
     code { font-size: 12px; word-break: break-all; }

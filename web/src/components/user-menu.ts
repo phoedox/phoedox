@@ -19,7 +19,7 @@ export class PhxUserMenu extends Watched(LitElement) {
 
     /* Opened a few times a day: short, from the trigger corner. */
     [role="menu"] { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 230px; padding: 6px;
-      background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .14);
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 10px 30px rgb(0 0 0 / .14);
       transform-origin: top right; opacity: 0; transform: scale(.97); visibility: hidden;
       transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast); }
     :host([data-open]) [role="menu"] { opacity: 1; transform: none; visibility: visible;
@@ -28,7 +28,7 @@ export class PhxUserMenu extends Watched(LitElement) {
     .head { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
     .head b { display: block; font-size: 14px; }
     .head span { font-size: 12.5px; color: var(--muted); word-break: break-all; }
-    [role="menuitem"] { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border-radius: 6px; border: 0;
+    [role="menuitem"] { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border-radius: calc(var(--radius) * 0.75); border: 0;
       background: none; color: var(--fg); font: inherit; font-size: 14px; font-weight: 400; text-decoration: none; cursor: pointer; }
     [role="menuitem"]:focus-visible { outline: none; background: var(--surface2); }
     @media (hover: hover) and (pointer: fine) { [role="menuitem"]:hover { background: var(--surface2); } }

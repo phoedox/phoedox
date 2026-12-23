@@ -69,20 +69,20 @@ registerBlock<Annotated>({
     const style = document.createElement("style");
     style.textContent = `${BLOCK_CSS}
       .blk { padding: 12px; }
-      .stage { position: relative; line-height: 0; border-radius: 8px; overflow: hidden; background: var(--surface2); }
+      .stage { position: relative; line-height: 0; border-radius: var(--radius); overflow: hidden; background: var(--surface2); }
       .stage img { display: block; width: 100%; height: auto; }
       .stage.placing { cursor: crosshair; outline: 2px dashed var(--accent); outline-offset: -2px; }
       .mk { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 13px/22px var(--font-body, system-ui); text-align: center; box-shadow: 0 1px 4px rgb(0 0 0 / .4); padding: 0; transition: transform var(--dur, 150ms) var(--ease-out, ease-out); }
       .mk.on { transform: scale(1.25); }
       .empty { padding: 30px 12px; line-height: 1.4; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
       ol { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-      li { display: flex; gap: 10px; align-items: baseline; padding: 4px 6px; border-radius: 6px; }
+      li { display: flex; gap: 10px; align-items: baseline; padding: 4px 6px; border-radius: calc(var(--radius) * 0.75); }
       li.on { background: var(--surface2); }
       li .n { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 700 12px/22px var(--font-body, system-ui); text-align: center; }
       li a { color: var(--accent); }
       .foot { display: flex; gap: 8px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
       .add { display: flex; gap: 6px; margin-top: 8px; }
-      .add input { flex: 1; font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+      .add input { flex: 1; font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.75); background: var(--bg); color: var(--fg); }
       @media (prefers-reduced-motion: reduce) { .mk { transition: none; } }`;
     const box = document.createElement("div");
     box.className = "blk";

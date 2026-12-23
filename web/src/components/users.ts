@@ -24,7 +24,7 @@ export class PhxUsers extends Watched(LitElement) {
       @starting-style { opacity: 0; transform: translateY(-4px); } }
     @media (prefers-reduced-motion: reduce) { .result { transition: opacity var(--dur) ease; @starting-style { opacity: 0; transform: none; } } }
     .result p { margin: 0; }
-    code { font-family: var(--font-mono); font-size: 13px; word-break: break-all; background: var(--surface2); padding: 8px 10px; border-radius: 6px; user-select: all; }
+    code { font-family: var(--font-mono); font-size: 13px; word-break: break-all; background: var(--surface2); padding: 8px 10px; border-radius: calc(var(--radius) * 0.75); user-select: all; }
     ul { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-direction: column; }
     li { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line); }
     li.off .who { opacity: .6; }

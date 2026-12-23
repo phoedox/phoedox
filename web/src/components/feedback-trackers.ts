@@ -18,10 +18,10 @@ export class PhxFeedbackTrackers extends LitElement {
   static properties = { project: {}, trackers: { state: true }, secrets: { state: true }, kind: { state: true }, busy: { state: true }, open: { state: true } };
   static styles = [base, settingsUI, css`
     :host { display: block; }
-    .card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 16px; display: grid; gap: 12px; margin-bottom: 14px; }
+    .card { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); background: var(--surface); padding: 16px; display: grid; gap: 12px; margin-bottom: 14px; }
     .card h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-    .item { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+    .item { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 8px 12px; }
     .item div { flex: 1; min-width: 0; }
     .item small { color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .muted { color: var(--muted); font-size: 13px; margin: 0; }

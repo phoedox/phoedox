@@ -11,20 +11,20 @@ export const docTypeIcon: Record<Doc["type"], string> = { markdown: "FileText", 
 export class PhxTaskDocs extends LitElement {
   static properties = { project: {}, task: {}, docs: {}, canEdit: { type: Boolean }, all: { state: true }, query: { state: true }, busy: { state: true }, running: { state: true } };
   static styles = [base, css`
-    li.app { display: block; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    li.app { display: block; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); overflow: hidden; }
     button.run { margin-left: auto; padding: 2px 8px; font-size: 12.5px; }
     :host { display: block; }
     h3 { font-size: 13px; margin: 4px 0 6px; color: var(--muted); font-weight: 600; display: flex; gap: 6px; align-items: center; }
     ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-    li { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 5px 8px; border-radius: 8px; background: var(--surface2); }
+    li { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 5px 8px; border-radius: var(--radius); background: var(--surface2); }
     li a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
     li .ref { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
     li button { padding: 2px; }
     .add { position: relative; margin-top: 6px; }
     .add input { width: 100%; }
     .hits { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 2px); display: grid; gap: 1px; padding: 4px; max-height: 240px; overflow: auto;
-      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
-    .hits button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: 6px; text-align: left; }
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+    .hits button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); text-align: left; }
     .hits button:hover, .hits button:focus-visible { background: var(--surface2); outline: none; }
     p.hint { font-size: 12px; margin: 4px 0 0; }
   `];
@@ -122,7 +122,7 @@ export class PhxDocTasks extends LitElement {
     :host { display: block; }
     h2 { font-size: 15px; margin: 24px 0 8px; display: flex; gap: 6px; align-items: center; }
     ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-    li a { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--fg); text-decoration: none; font-size: 14px; }
+    li a { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--fg); text-decoration: none; font-size: 14px; }
     li a .board { margin-left: auto; color: var(--muted); font-size: 12px; }
     li a.done span:first-of-type { text-decoration: line-through; color: var(--muted); }
     @media (hover: hover) and (pointer: fine) { li a:hover { border-color: var(--accent); } }

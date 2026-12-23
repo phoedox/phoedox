@@ -33,12 +33,12 @@ export class PhxBotAdmin extends LitElement {
     .scard > .tbl + .pad, .scard > .bars + .tbl { margin-top: 0; }
     .scard > .tbl:last-child { margin-bottom: 16px; }
     .pad { padding: 12px 18px 16px; }
-    .prov { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; background: var(--surface); }
+    .prov { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 12px; display: grid; gap: 8px; background: var(--surface); }
     .prov header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
     label.check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
     label.check input { width: auto; margin-top: 3px; }
-    .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); }
     table { border-collapse: collapse; width: 100%; font-size: 14px; }
     th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     td { padding: 6px 10px; border-bottom: 1px solid var(--surface2); }
@@ -46,10 +46,10 @@ export class PhxBotAdmin extends LitElement {
     td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
     td select { width: auto; }
     .bars { display: flex; align-items: flex-end; gap: 3px; height: 60px; padding: 6px 0; }
-    .bars span { flex: 1; background: var(--bad); border-radius: 2px 2px 0 0; min-height: 1px; opacity: 0.8; }
-    .snippet { font-size: 13px; background: var(--surface2); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
+    .bars span { flex: 1; background: var(--bad); border-radius: calc(var(--radius) * 0.25) calc(var(--radius) * 0.25) 0 0; min-height: 1px; opacity: 0.8; }
+    .snippet { font-size: 13px; background: var(--surface2); border-radius: var(--radius); padding: 8px 10px; white-space: pre-wrap; }
     .muted { color: var(--muted); font-size: 13px; }
-    .pol { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
+    .pol { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   `];
 

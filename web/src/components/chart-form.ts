@@ -19,7 +19,7 @@ export class PhxChartForm extends LitElement {
     label.check { display: flex; gap: 6px; align-items: center; color: var(--fg); }
     label.check input { width: auto; }
     input, select { font-size: 13.5px; }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 12px; font-size: 13px; }
     .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -31,7 +31,7 @@ export class PhxChartForm extends LitElement {
     button.icon { padding: 4px; border: 0; background: transparent; color: var(--muted); }
     @media (hover: hover) and (pointer: fine) { button.icon:hover { color: var(--bad); } }
     .add { justify-self: start; display: inline-flex; gap: 5px; align-items: center; font-size: 13px; padding: 5px 10px; }
-    .series { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 10px; background: var(--bg); }
+    .series { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: grid; gap: 10px; background: var(--bg); }
     .series header { display: flex; gap: 8px; align-items: center; }
     .series header input { flex: 1; }
     .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }

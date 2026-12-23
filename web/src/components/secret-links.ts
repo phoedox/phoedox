@@ -13,7 +13,7 @@ const styles = css`
   textarea { min-height: 140px; font-family: var(--font-mono); }
   .link { display: flex; gap: 8px; align-items: center; }
   .link input { flex: 1; font-family: var(--font-mono); font-size: 13px; }
-  .secret { white-space: pre-wrap; word-break: break-all; font-family: var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .secret { white-space: pre-wrap; word-break: break-all; font-family: var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 12px 14px; }
   .note { font-size: 13px; color: var(--muted); }
 `;
 

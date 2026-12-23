@@ -20,11 +20,11 @@ interface DPAVersion { id: string; version: string; bodyEn: string; bodyDe: stri
 interface DPAAdmin { versions: DPAVersion[]; placeholder: boolean; placeholderEn: string; placeholderDe: string }
 
 const text = css`
-  .doc { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px 18px; background: var(--surface); font-size: 14px; line-height: 1.55; }
+  .doc { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 4px 18px; background: var(--surface); font-size: 14px; line-height: 1.55; }
   .doc h1 { font-size: 18px; } .doc h2 { font-size: 15px; }
   .muted { color: var(--muted); font-size: 13px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
-  .state { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 14px; }
+  .state { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 14px; }
   .state.ok { background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
   .state.todo { background: color-mix(in srgb, var(--signal) 14%, var(--surface)); }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }

@@ -32,7 +32,7 @@ export class PhxTranslate extends LitElement {
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
     @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
     label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0; }
-    .src { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+    .src { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 14px 16px; }
     .src h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--font-body); margin: 0 0 8px; }
     .src h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 4px; }
     form { display: grid; gap: 12px; }

@@ -15,13 +15,13 @@ export class PhxDiagnosis extends LitElement {
   static properties = { project: {}, entity: {}, d: { state: true }, error: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; margin-bottom: 18px; }
-    .box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; display: grid; gap: 10px; }
+    .box { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 12px 14px; display: grid; gap: 10px; }
     .head { display: flex; gap: 8px; align-items: center; }
     .head h2 { font-size: 16px; margin: 0; flex: 1; }
     .result { font-size: 14px; display: flex; gap: 6px; align-items: center; }
     .result.ok { color: var(--good); } .result.broken { color: var(--bad); } .result.incomplete, .result.none { color: var(--muted); }
     ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    li.hop { display: grid; gap: 2px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 120px; font-size: 14px; }
+    li.hop { display: grid; gap: 2px; padding: 6px 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); min-width: 120px; font-size: 14px; }
     li.hop.down { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
     li.hop .name { display: flex; gap: 6px; align-items: center; font-weight: 600; }
     .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--muted); }

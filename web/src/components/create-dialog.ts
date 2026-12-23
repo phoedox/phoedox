@@ -24,14 +24,14 @@ function darkMedia() {
 export class PhxCreateDialog extends LitElement {
   static properties = { project: {}, step: { state: true }, category: { state: true }, folderError: { state: true }, pages: { state: true }, formType: { state: true }, formKind: { state: true } };
   static styles = [base, css`
-    dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: min(640px, calc(100vw - 32px)); background: var(--bg); color: var(--fg);
+    dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 20px 22px; width: min(640px, calc(100vw - 32px)); background: var(--bg); color: var(--fg);
       opacity: 1; transform: none; transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), overlay var(--dur) allow-discrete, display var(--dur) allow-discrete;
       @starting-style { opacity: 0; transform: scale(.97); } }
     dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
     h2 { margin: 0 0 4px; font-size: 18px; }
     .where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
     .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-    .choice { display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: left; padding: 12px; border-radius: 10px;
+    .choice { display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: left; padding: 12px; border-radius: calc(var(--radius) * 1.25);
       border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; cursor: pointer;
       transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
     @media (hover: hover) and (pointer: fine) { .choice:hover { border-color: var(--accent); } }
@@ -39,37 +39,37 @@ export class PhxCreateDialog extends LitElement {
     .choice .name { display: flex; gap: 8px; align-items: center; font-weight: 600; }
     .choice .desc { color: var(--muted); font-size: 13px; line-height: 1.4; }
     /* Miniature previews of each type. */
-    .pv { height: 92px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
-    .pv i { display: block; height: 6px; border-radius: 3px; background: var(--line); }
+    .pv { height: 92px; border-radius: calc(var(--radius) * 0.75); background: var(--bg); border: 1px solid var(--line); padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+    .pv i { display: block; height: 6px; border-radius: calc(var(--radius) * 0.375); background: var(--line); }
     .pv i.h { height: 9px; width: 55%; background: var(--muted); opacity: .55; }
     .pv i.s { width: 70%; } .pv i.xs { width: 40%; }
-    .pv .chips { display: flex; gap: 4px; } .pv .chips b { height: 9px; width: 34px; border-radius: 5px; background: var(--accent-soft); }
+    .pv .chips { display: flex; gap: 4px; } .pv .chips b { height: 9px; width: 34px; border-radius: calc(var(--radius) * 0.625); background: var(--accent-soft); }
     .pv .chips b.ok { background: color-mix(in srgb, var(--good) 30%, transparent); }
     .pv .sec { font: 600 7px var(--font-body); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
-    .pv .tbl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; } .pv .tbl i { height: 7px; border-radius: 1px; }
+    .pv .tbl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; } .pv .tbl i { height: 7px; border-radius: calc(var(--radius) * 0.125); }
     .pv.flow { flex-direction: row; align-items: center; gap: 4px; }
-    .pv.flow b { flex: 1; height: 16px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--line); }
+    .pv.flow b { flex: 1; height: 16px; border-radius: calc(var(--radius) * 0.5); background: var(--surface2); border: 1px solid var(--line); }
     .pv.flow b.ok { background: color-mix(in srgb, var(--good) 20%, var(--surface)); }
     .pv.flow i { width: 8px; height: 2px; background: var(--muted); }
-    .pv .card { display: flex; flex-direction: column; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 5px; }
+    .pv .card { display: flex; flex-direction: column; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.625); }
     .pv.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-    .pv.tiles b { height: 14px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--good); }
+    .pv.tiles b { height: 14px; border-radius: calc(var(--radius) * 0.5); background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--good); }
     .pv.tiles b.bad { border-left-color: var(--bad); }
     .pv.er { flex-direction: row; align-items: center; gap: 4px; }
-    .pv.er > span { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: 4px; }
+    .pv.er > span { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.5); }
     .pv.er em { width: 10px; height: 2px; background: var(--muted); }
     .pv.link { align-items: center; justify-content: center; gap: 8px; color: var(--accent); }
     .pv.link i { width: 60%; }
     .pv.board { flex-direction: row; gap: 5px; }
-    .pv.app .win { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 5px; border: 1px solid var(--line); border-top-width: 5px; border-radius: 5px; }
-    .pv.app b { height: 9px; border-radius: 3px; background: var(--surface2); }
+    .pv.app .win { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 5px; border: 1px solid var(--line); border-top-width: 5px; border-radius: calc(var(--radius) * 0.625); }
+    .pv.app b { height: 9px; border-radius: calc(var(--radius) * 0.375); background: var(--surface2); }
     .pv.app b.ok { width: 45%; background: var(--accent); }
     .pv.plan svg { width: 100%; height: 100%; }
     .pv.plan path { fill: var(--surface2); stroke: var(--muted); stroke-width: 1.2; stroke-linejoin: round; }
     .pv.plan circle { fill: var(--accent); }
-    .pv.board > span { flex: 1; display: flex; flex-direction: column; gap: 4px; background: var(--surface2); border-radius: 4px; padding: 4px; }
+    .pv.board > span { flex: 1; display: flex; flex-direction: column; gap: 4px; background: var(--surface2); border-radius: calc(var(--radius) * 0.5); padding: 4px; }
     .pv.board i.h { width: 70%; height: 6px; }
-    .pv.board b { display: block; height: 12px; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); }
+    .pv.board b { display: block; height: 12px; border-radius: calc(var(--radius) * 0.375); background: var(--surface); border: 1px solid var(--line); }
     .pv.board b.ok { background: color-mix(in srgb, var(--good) 20%, var(--surface)); }
     .pv.plugin { align-items: center; justify-content: center; color: var(--accent); }
     .pv.shot { padding: 0; }

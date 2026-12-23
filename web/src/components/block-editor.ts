@@ -64,7 +64,7 @@ export class PhxBlockEditor extends LitElement {
     header { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
     header h2 { margin: 0; font-size: 17px; display: flex; gap: 8px; align-items: center; }
     header .sp { flex: 1; }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 12px; font-size: 13px; display: inline-flex; gap: 5px; align-items: center; }
     .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
     main { display: grid; grid-template-columns: minmax(340px, 46%) 1fr; min-height: 0; }
@@ -73,16 +73,16 @@ export class PhxBlockEditor extends LitElement {
     .left phx-code-editor { height: 100%; }
     .right { min-height: 0; overflow: auto; padding: 18px 22px; display: grid; align-content: start; gap: 10px; }
     .hint { color: var(--muted); font-size: 13px; margin: 0; max-width: 80ch; }
-    .problem { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 0 8px 8px 0; padding: 8px 12px; background: var(--surface); font-size: 13px; }
+    .problem { border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 0 var(--radius) var(--radius) 0; padding: 8px 12px; background: var(--surface); font-size: 13px; }
     .problem b { color: var(--bad); }
-    .card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 16px; min-height: 200px; --zoom-max: calc(100dvh - 170px); }
+    .card { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 16px; min-height: 200px; --zoom-max: calc(100dvh - 170px); }
     select { width: auto; }
     .switch { margin: 0 0 10px; }
     .switch button { font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
     .gallery { display: grid; gap: 12px; }
     .gallery > button.ghost { justify-self: start; }
     .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-    .kindbtn { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font-size: 13px; }
+    .kindbtn { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); color: var(--fg); font-size: 13px; }
     .kindbtn span { color: var(--muted); font-size: 11.5px; font-weight: 400; }
     @media (hover: hover) and (pointer: fine) { .kindbtn:hover { border-color: var(--accent); } }
     @media (max-width: 860px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } .left { border-right: 0; border-bottom: 1px solid var(--line); } }

@@ -100,14 +100,14 @@ export class PhxMermaid extends HTMLElement {
     } catch (e) {
       if (isStaleBuild(e)) {
         // Not an error in the diagram: the tab is older than the last update.
-        root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:0 8px 8px 0;padding:8px 12px;background:var(--surface);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
-          button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}</style>
+        root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:0 var(--radius) var(--radius) 0;padding:8px 12px;background:var(--surface);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+          button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);color:var(--fg);cursor:pointer}</style>
           <div class="err" role="status"><span>${t("app.updated").replace(/</g, "&lt;")}</span><button type="button">${t("app.reload").replace(/</g, "&lt;")}</button></div>`;
         root.querySelector("button")?.addEventListener("click", () => location.reload());
         return;
       }
       const msg = (e instanceof Error ? e.message : String(e)).replace(/</g, "&lt;");
-      root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:0 8px 8px 0;padding:8px 12px;background:var(--surface)}
+      root.innerHTML = `<style>:host{display:block;margin:.8em 0}.err{border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:0 var(--radius) var(--radius) 0;padding:8px 12px;background:var(--surface)}
         b{display:block;font-size:13px;color:var(--bad);margin-bottom:4px}pre{margin:0;white-space:pre-wrap;font:12px/1.45 var(--font-mono);color:var(--muted)}</style>
         <div class="err" role="alert"><b>${t("block.mermaid_error").replace(/</g, "&lt;")}</b><pre>${msg}</pre></div>`;
     } finally {
@@ -157,7 +157,7 @@ export class PhxEmbed extends LitElement {
   static properties = { url: { attribute: "data-url" }, kind: { attribute: "data-kind" }, on: { state: true } };
   static styles = [base, css`
     :host { display: block; margin: .8em 0; }
-    .frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--surface2); }
+    .frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: calc(var(--radius) * 1.25); overflow: hidden; border: 1px solid var(--line); background: var(--surface2); }
     .frame.page { aspect-ratio: auto; height: 480px; resize: vertical; }
     iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .consent { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 16px; text-align: center; font-size: 14px; }
@@ -165,7 +165,7 @@ export class PhxEmbed extends LitElement {
     .consent .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
     .consent label.always { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); width: auto; }
     .consent label.always input { width: auto; margin: 0; }
-    a.card { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+    a.card { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface);
       color: var(--fg); text-decoration: none; }
     @media (hover: hover) and (pointer: fine) { a.card:hover { border-color: var(--muted); } }
     a.card .u { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -228,7 +228,7 @@ customElements.get("phx-embed") || customElements.define("phx-embed", PhxEmbed);
 /** <time datetime> as date, time, date and time, or a live countdown. */
 export class PhxTime extends LitElement {
   static properties = { datetime: {}, kind: { attribute: "data-kind" }, now: { state: true } };
-  static styles = css`:host { display: inline; } .t { background: var(--surface2); border-radius: 5px; padding: 0 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }`;
+  static styles = css`:host { display: inline; } .t { background: var(--surface2); border-radius: calc(var(--radius) * 0.625); padding: 0 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }`;
   datetime = "";
   kind = "date";
   now = Date.now();
@@ -274,7 +274,7 @@ customElements.get("phx-time") || customElements.define("phx-time", PhxTime);
 export class PhxBoardEmbed extends LitElement {
   static properties = { board: { attribute: "data-board" }, project: { attribute: "data-project" }, doc: { state: true }, missing: { state: true } };
   static styles = [base, css`
-    :host { display: block; margin: 1em 0; padding: 10px 12px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    :host { display: block; margin: 1em 0; padding: 10px 12px 4px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); }
     .head { display: flex; gap: 8px; align-items: center; font-weight: 600; }
     .head a { color: var(--fg); text-decoration: none; }
   `];
@@ -316,7 +316,7 @@ customElements.get("phx-board-embed") || customElements.define("phx-board-embed"
 export class PhxWhiteboardEmbed extends LitElement {
   static properties = { board: { attribute: "data-board" }, project: { attribute: "data-project" }, doc: { state: true }, missing: { state: true } };
   static styles = [base, css`
-    :host { display: block; margin: 1em 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+    :host { display: block; margin: 1em 0; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); overflow: hidden; }
     .head { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 600; }
     .head a { color: var(--fg); text-decoration: none; margin-right: auto; }
     .pic { padding: 0; }
@@ -356,7 +356,7 @@ customElements.get("phx-whiteboard-embed") || customElements.define("phx-whitebo
 export class PhxAppEmbed extends LitElement {
   static properties = { app: { attribute: "data-app" }, project: { attribute: "data-project" }, info: { state: true }, title: { state: true }, missing: { state: true } };
   static styles = [base, css`
-    :host { display: block; margin: 1em 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+    :host { display: block; margin: 1em 0; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); overflow: hidden; }
     .head { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 600; }
     .head a { color: var(--fg); text-decoration: none; margin-right: auto; }
   `];
@@ -396,12 +396,12 @@ customElements.get("phx-app-embed") || customElements.define("phx-app-embed", Ph
 export const blockStyles = `
   phx-include { display: block; border-left: 3px solid var(--line); padding-left: 14px; margin: 1em 0; }
   phx-include .include-src { font-size: 12.5px; margin: .3em 0 0; }
-  .callout { display: flex; gap: 10px; padding: 10px 14px; border-radius: 10px; margin: .8em 0; background: var(--tb-gray); }
+  .callout { display: flex; gap: 10px; padding: 10px 14px; border-radius: calc(var(--radius) * 1.25); margin: .8em 0; background: var(--tb-gray); }
   .callout .ci { flex: none; padding-top: 2px; color: var(--tc-gray); }
   .callout .cc { min-width: 0; flex: 1; } .callout .cc > :first-child { margin-top: 0; } .callout .cc > :last-child { margin-bottom: 0; }
   .callout .ct { font-weight: 600; margin-bottom: .3em; }
   details.callout.fold { display: block; padding: 0; }
-  details.callout.fold > summary { display: flex; gap: 10px; align-items: center; padding: 10px 14px; cursor: pointer; list-style: none; border-radius: 10px; }
+  details.callout.fold > summary { display: flex; gap: 10px; align-items: center; padding: 10px 14px; cursor: pointer; list-style: none; border-radius: calc(var(--radius) * 1.25); }
   details.callout.fold > summary::-webkit-details-marker { display: none; }
   details.callout.fold > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-fast, 150ms) var(--ease-out, ease-out); opacity: .6; }
   details.callout.fold[open] > summary::after { transform: rotate(45deg); }
@@ -414,11 +414,11 @@ export const blockStyles = `
   phx-tabs > section.tab { padding: 2px 0; }
   phx-tabs:defined > section.tab > .tab-h { display: none; }
   phx-tabs > section.tab > .tab-h { margin: .8em 0 .3em; font-size: 1em; }
-  phx-tabs > section.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  phx-tabs > section.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: calc(var(--radius) * 0.5); }
   @media print { phx-tabs > section.tab { display: block !important; } phx-tabs > section.tab > .tab-h { display: block !important; } }
   phx-steps { display: block; }
   phx-steps .step-progress { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); margin-bottom: .4em; }
-  phx-steps .step-progress .bar { flex: 1; max-width: 220px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden; }
+  phx-steps .step-progress .bar { flex: 1; max-width: 220px; height: 6px; border-radius: calc(var(--radius) * 0.375); background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden; }
   phx-steps .step-progress .bar > span { display: block; height: 100%; background: var(--good); transition: width var(--dur, 200ms) var(--ease-out, ease-out); }
   phx-steps ol.steps { list-style: none; padding-left: 0; counter-reset: step; }
   phx-steps ol.steps > li { position: relative; padding-left: 36px; margin: .5em 0; counter-increment: step; }
@@ -432,7 +432,7 @@ export const blockStyles = `
   ${["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"].map((c) => `
   .callout.cb-${c} { background: var(--tb-${c}); } .callout.cb-${c} .ci { color: var(--tc-${c}); }
   .ci.ic-${c} { color: var(--tc-${c}) !important; }
-  .tc-${c} { color: var(--tc-${c}); } .tb-${c} { background: var(--tb-${c}); border-radius: 3px; padding: 0 2px; }`).join("")}
+  .tc-${c} { color: var(--tc-${c}); } .tb-${c} { background: var(--tb-${c}); border-radius: calc(var(--radius) * 0.375); padding: 0 2px; }`).join("")}
 `;
 
 interface SchemaBlock { documentId: string; slug: string; title: string; sql: string }
@@ -531,7 +531,7 @@ export class PhxStatus extends LitElement {
   static styles = [base, css`
     :host { display: block; margin: 1em 0; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-    a.tile { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); text-decoration: none;
+    a.tile { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); color: var(--fg); text-decoration: none;
       border-left: 4px solid var(--muted); }
     a.tile.ok { border-left-color: var(--good); } a.tile.warn { border-left-color: var(--signal); } a.tile.down, a.tile.fail { border-left-color: var(--bad); }
     .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -593,7 +593,7 @@ interface EntityDetail { entity: { slug: string; name: string; kind: string; att
 export class PhxEntityCard extends LitElement {
   static properties = { src: { attribute: "data-src" }, project: { attribute: "data-project" }, d: { state: true }, missing: { state: true } };
   static styles = [base, css`
-    :host { display: block; margin: 1em 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    :host { display: block; margin: 1em 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); }
     .head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
     .head a { font-weight: 700; font-size: 16px; color: var(--fg); text-decoration: none; }
     dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 8px 0 0; font-size: 13.5px; }
@@ -689,7 +689,7 @@ export class PhxQueryBlock extends LitElement {
   static properties = { query: { attribute: "data-query" }, project: { attribute: "data-project" }, r: { state: true }, missing: { state: true } };
   static styles = [base, css`
     :host { display: block; margin: 1em 0; }
-    .wrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .wrap { overflow: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); }
     table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
     th, td { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; white-space: nowrap; }
     th { background: var(--surface); }
@@ -742,8 +742,8 @@ export class PhxMapBlock extends LitElement {
   static properties = { src: { attribute: "data-src" }, project: { attribute: "data-project" }, on: { state: true }, note: { state: true } };
   static styles = [base, css`
     :host { display: block; margin: 1em 0; }
-    .map { height: 360px; border-radius: 12px; border: 1px solid var(--line); z-index: 0; }
-    .consent { border: 1px dashed var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 8px; justify-items: start; font-size: 14px; }
+    .map { height: 360px; border-radius: calc(var(--radius) * 1.5); border: 1px solid var(--line); z-index: 0; }
+    .consent { border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.5); padding: 14px; display: grid; gap: 8px; justify-items: start; font-size: 14px; }
     .trk { stroke: var(--accent); stroke-width: 4px; fill: none; }
     .pin { color: var(--accent); }
     .note { font-size: 12.5px; }

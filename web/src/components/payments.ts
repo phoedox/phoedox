@@ -47,12 +47,12 @@ export class PhxPaymentsAdmin extends LitElement {
     :host { display: block; }
     .body { padding: 0 18px 16px; display: grid; gap: 10px; }
     .hint { color: var(--muted); font-size: 13px; margin: 0; }
-    .note { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 12px; border-radius: 10px; background: var(--surface2); font-size: 13.5px; }
+    .note { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 12px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 13.5px; }
     .note.warn { background: color-mix(in srgb, var(--signal) 12%, var(--surface)); }
     .note ul { margin: 4px 0 0; padding-left: 18px; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     input.key { font-family: var(--font-mono); width: min(380px, 100%); }
-    code.copy { background: var(--surface2); padding: 4px 8px; border-radius: 6px; font-size: 12.5px; word-break: break-all; }
+    code.copy { background: var(--surface2); padding: 4px 8px; border-radius: calc(var(--radius) * 0.75); font-size: 12.5px; word-break: break-all; }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
     th { color: var(--muted); font-weight: 600; font-size: 12.5px; }

@@ -16,7 +16,7 @@ export class PhxSnapshots extends LitElement {
   static properties = { project: {}, canEdit: { type: Boolean }, owner: { type: Boolean }, list: { state: true }, open: { state: true }, docs: { state: true }, cmp: { state: true }, changes: { state: true }, adding: { state: true } };
   static styles = [base, css`
     :host { display: block; margin-bottom: 18px; }
-    .box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .box { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); }
     header { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 14px; flex-wrap: wrap; }
     header h2 { font-size: 16px; display: flex; gap: 8px; align-items: center; }
     .snaps { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 14px 12px; }

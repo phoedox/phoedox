@@ -53,23 +53,23 @@ export class PhxDataModel extends Watched(LitElement) {
     :host { display: block; }
     .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
     .head p { margin: 0 auto 0 0; max-width: 60ch; }
-    .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--surface2); }
+    .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: calc(var(--radius) * 1.125); background: var(--surface2); }
     .seg button { background: transparent; color: var(--muted); padding: 5px 12px; font-size: 13px; }
     .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
     .grid { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
     .list { display: flex; flex-direction: column; gap: 12px; position: sticky; top: calc(var(--header-h, 56px) + 12px); }
     .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 4px; }
-    .kind { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px;
+    .kind { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: calc(var(--radius) * 0.75);
       font-size: 14px; color: var(--muted); cursor: pointer; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
     .kind small { margin-left: auto; font-family: var(--font-mono); font-size: 11px; }
     .kind.on { background: var(--accent-soft); color: var(--fg); }
     .kind:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     @media (hover: hover) and (pointer: fine) { .kind:hover { background: var(--surface2); color: var(--fg); } }
     .list .more { border: none; background: none; color: var(--muted); font-size: 13px; justify-content: flex-start; padding: 4px 8px; }
-    .kic { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; flex: none;
+    .kic { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: calc(var(--radius) * 0.75); flex: none;
       color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
-    .kic.big { width: 44px; height: 44px; border-radius: 12px; }
-    .sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .kic.big { width: 44px; height: 44px; border-radius: calc(var(--radius) * 1.5); }
+    .sheet { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); overflow: hidden; }
     .sheet > header { display: flex; gap: 14px; align-items: center; padding: 18px 20px; flex-wrap: wrap; }
     .sheet > header .t { flex: 1 1 240px; min-width: 0; }
     .sheet > header h2 { font-size: 22px; margin: 0; }
@@ -97,7 +97,7 @@ export class PhxDataModel extends Watched(LitElement) {
     .cnt { font-family: var(--font-mono); font-size: 12px; color: var(--muted); white-space: nowrap; text-decoration: none; }
     a.cnt:hover { color: var(--fg); }
     .sub { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
-    form.add { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+    form.add { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; padding: 10px 12px; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.25); }
     form.add label.field { flex: 1 1 150px; }
     form.add .sentence { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: 1 1 100%; font-size: 14px; }
     form.add .sentence input, form.add .sentence select { width: auto; flex: 1 1 140px; }
@@ -105,11 +105,11 @@ export class PhxDataModel extends Watched(LitElement) {
     label.check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
     label.check input { width: auto; }
     .icons { display: flex; flex-wrap: wrap; gap: 4px; }
-    .icons label { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; color: var(--muted); }
+    .icons label { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius); border: 1px solid var(--line); cursor: pointer; color: var(--muted); }
     .icons input { position: absolute; opacity: 0; pointer-events: none; }
     .icons label:has(input:checked) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
     .icons label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
-    svg.ov { width: 100%; height: auto; max-height: 72vh; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    svg.ov { width: 100%; height: auto; max-height: 72vh; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); }
     .ov .nd { cursor: pointer; }
     .ov .nd circle { fill: var(--surface); stroke: var(--c); stroke-width: 2; }
     .ov .nd .ico { color: var(--c); }

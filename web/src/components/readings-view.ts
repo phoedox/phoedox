@@ -18,7 +18,7 @@ export class PhxReadings extends LitElement {
     section { margin: 20px 0; display: grid; gap: 12px; }
     .head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; flex: 1; }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { border: 0; border-radius: 0; background: none; padding: 4px 10px; font-size: 13px; color: var(--muted); }
     .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); font-weight: 600; }
     figure { margin: 0; display: grid; gap: 4px; }
@@ -34,7 +34,7 @@ export class PhxReadings extends LitElement {
     .cross { stroke: var(--muted); stroke-width: 1; }
     .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
     .tip { position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; background: var(--surface); border: 1px solid var(--line);
-      border-radius: 8px; padding: 4px 8px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); font-variant-numeric: tabular-nums; }
+      border-radius: var(--radius); padding: 4px 8px; font-size: 12.5px; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); font-variant-numeric: tabular-nums; }
     .hit { fill: transparent; cursor: crosshair; }
     table { width: 100%; font-size: 13px; border-collapse: collapse; }
     td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }

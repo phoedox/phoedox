@@ -77,14 +77,14 @@ export class PhxSafeStorage extends LitElement {
   static styles = [base, settingsUI, css`
     :host { display: block; }
     .slist > .item { grid-template-columns: auto minmax(0, 1fr) auto; }
-    .ico-box { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--surface2); color: var(--muted); }
+    .ico-box { width: 34px; height: 34px; border-radius: var(--radius); display: grid; place-items: center; background: var(--surface2); color: var(--muted); }
     .ico-box.key { color: var(--accent); }
     .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .chip { font-size: 11.5px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; }
     .t .why { display: block; color: var(--fg); font-size: 13px; margin-top: 2px; }
     details { margin-top: 4px; }
     details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
-    details pre { font: 11.5px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface2); padding: 8px; border-radius: 6px; margin: 6px 0 0; }
+    details pre { font: 11.5px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface2); padding: 8px; border-radius: calc(var(--radius) * 0.75); margin: 6px 0 0; }
     form.up { display: grid; gap: 10px; padding: 14px 18px 16px; }
     form.up .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
     label.opt { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; cursor: pointer; }

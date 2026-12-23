@@ -125,9 +125,9 @@ export class PhxAppDevices extends LitElement {
     dialog::backdrop { background: rgb(0 0 0 / .35); }
     dialog h2 { font-size: 18px; margin-bottom: 8px; }
     ul { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
-    li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+    li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); }
     li b { font-size: 14px; } li span { color: var(--muted); font-size: 12.5px; display: block; }
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .seg button { height: 30px; padding: 0 10px; border: 0; border-radius: 0; background: var(--surface); color: var(--muted); font-size: 12.5px; }
     .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
     .row { justify-content: flex-end; }

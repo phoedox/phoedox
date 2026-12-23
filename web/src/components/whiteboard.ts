@@ -109,12 +109,12 @@ export class PhxWhiteboard extends LitElement {
     :host([maximized]) .stage, :host([standalone]) .stage { border: 0; border-radius: 0; }
     .home { left: 10px; top: 10px; gap: 4px; padding: 4px 10px 4px 4px; font-size: 13px; max-width: min(320px, 28vw); }
     .home span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-    .bar a.ico { width: 34px; height: 34px; display: grid; place-items: center; color: var(--fg); border-radius: 7px; flex: none; }
+    .bar a.ico { width: 34px; height: 34px; display: grid; place-items: center; color: var(--fg); border-radius: calc(var(--radius) * 0.875); flex: none; }
     @media (hover: hover) and (pointer: fine) { .bar a.ico:hover { background: var(--surface2); } }
     .bar a.ico:focus-visible { outline: 2px solid var(--accent); }
     :host([still]) .stage { border: 0; border-radius: 0; }
     :host([still]) svg.board { pointer-events: none; }
-    .stage { position: absolute; inset: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--canvas, var(--bg)); touch-action: none; }
+    .stage { position: absolute; inset: 0; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); overflow: hidden; background: var(--canvas, var(--bg)); touch-action: none; }
     dialog.wbdlg { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); background: var(--surface); color: var(--fg); padding: 20px; width: min(560px, 94vw); box-shadow: 0 18px 50px rgb(0 0 0 / .2); }
     dialog.wbdlg::backdrop { background: rgb(0 0 0 / .35); }
     dialog.wbdlg h2 { font-size: 18px; margin: 0 0 6px; }
@@ -128,8 +128,8 @@ export class PhxWhiteboard extends LitElement {
     dialog.wbdlg textarea { width: 100%; min-height: 200px; box-sizing: border-box; font: 13px/1.5 var(--font-mono); margin: 10px 0 14px; }
     dialog.wbdlg .acts { display: flex; gap: 8px; justify-content: flex-end; }
     .apps { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
-    .apps .app { position: absolute; transform-origin: 0 0; pointer-events: auto; border-radius: 0 0 10px 10px; overflow: hidden; }
-    .apps .app.live { border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--line); overflow: auto; }
+    .apps .app { position: absolute; transform-origin: 0 0; pointer-events: auto; border-radius: 0 0 calc(var(--radius) * 1.25) calc(var(--radius) * 1.25); overflow: hidden; }
+    .apps .app.live { border-radius: calc(var(--radius) * 1.25); background: var(--surface); box-shadow: 0 0 0 1.5px var(--line); overflow: auto; }
     svg.board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; outline: none; }
     svg.board.t-hand, svg.board.panning { cursor: grab; }
     svg.board.panning { cursor: grabbing; }
@@ -137,16 +137,16 @@ export class PhxWhiteboard extends LitElement {
     svg.board.t-laser { cursor: crosshair; }
     svg.board.t-comment { cursor: cell; }
     .grid { fill: var(--line); }
-    .bar { position: absolute; z-index: 3; display: flex; gap: 2px; align-items: center; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.35); }
+    .bar { position: absolute; z-index: 3; display: flex; gap: 2px; align-items: center; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.35); }
     .tools { top: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 20px); overflow-x: auto; }
     .zoom button.flows { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
-    .bar button { position: relative; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--fg); border-radius: 7px; }
+    .bar button { position: relative; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--fg); border-radius: calc(var(--radius) * 0.875); }
     .bar button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
     @media (hover: hover) and (pointer: fine) { .bar button:hover:not([aria-pressed="true"]) { background: var(--surface2); } }
     .bar button kbd { position: absolute; right: 2px; bottom: 1px; font: 9px var(--font-mono); color: var(--muted); }
     .sep { width: 1px; height: 22px; background: var(--line); margin: 0 3px; flex: none; }
     .opts { top: 60px; left: 50%; transform: translateX(-50%); gap: 6px; padding: 4px 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-    .opts .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+    .opts .seg { display: inline-flex; border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.875); overflow: hidden; }
     .opts .seg button { width: auto; height: 26px; padding: 0 9px; border-radius: 0; font-size: 12px; }
     .opts .dot { display: block; border-radius: 50%; background: var(--laser, var(--bad)); }
     .zoom { left: 10px; bottom: 10px; }
@@ -158,9 +158,9 @@ export class PhxWhiteboard extends LitElement {
     .avatars { display: flex; }
     .avatars span { width: 22px; height: 22px; border-radius: 50%; margin-left: -6px; border: 2px solid var(--surface); display: grid; place-items: center; font: 600 9px var(--font-body); color: var(--on-color); }
     .side { right: 10px; bottom: 10px; }
-    .count { position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; border-radius: 8px; background: var(--accent); color: var(--on-color); font: 600 10px/15px var(--font-body); }
+    .count { position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; border-radius: var(--radius); background: var(--accent); color: var(--on-color); font: 600 10px/15px var(--font-body); }
     .stylebar { position: absolute; z-index: 3; right: 10px; top: 56px; width: 244px; max-height: calc(100% - 120px); overflow: auto; padding: 10px; display: grid; gap: 8px;
-      background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.35); font-size: 12px; }
+      background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.35); font-size: 12px; }
     .stylebar h4 { margin: 0; font: 600 11px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     /* One row, or two full rows (swatchCols). */
     .swatches { display: grid; grid-template-columns: repeat(var(--cols, 9), auto); justify-content: start; gap: 3px; }
@@ -168,9 +168,9 @@ export class PhxWhiteboard extends LitElement {
     .sw.custom input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
     .sw.custom.on { outline: 2px solid var(--accent); outline-offset: 1px; }
     .sw.custom:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-    .sw { width: 22px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid var(--line); }
+    .sw { width: 22px; height: 22px; padding: 0; border-radius: calc(var(--radius) * 0.75); border: 1px solid var(--line); }
     .sw[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
-    .seg2 { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+    .seg2 { display: flex; border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.875); overflow: hidden; }
     .seg2 button { flex: 1; height: 26px; padding: 0 6px; border: 0; border-radius: 0; background: var(--surface); color: var(--fg); font-size: 12px; }
     .seg2 button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
     .row { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -179,37 +179,37 @@ export class PhxWhiteboard extends LitElement {
     .editbox.top { align-items: flex-start; justify-content: flex-start; }
     .editbox div { width: 100%; max-height: 100%; outline: none; text-align: center; font-family: var(--font-hand, var(--font-body)); line-height: 1.15; color: var(--fg); white-space: pre-wrap; word-break: break-word; caret-color: var(--accent); }
     .editbox.top div { text-align: left; }
-    .pop { position: absolute; z-index: 5; width: 290px; padding: 12px; display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.4);
+    .pop { position: absolute; z-index: 5; width: 290px; padding: 12px; display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.4);
       font-size: 13px; animation: rise var(--dur) var(--ease-out); }
     @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
     @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
     .pop textarea, .pop input[type="url"], .pop input[type="search"] { width: 100%; box-sizing: border-box; }
     .pop .as { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
     .pop textarea { min-height: 70px; resize: vertical; }
-    .pop canvas { width: 100%; height: 110px; border: 1px dashed var(--line); border-radius: 8px; touch-action: none; background: var(--surface2); }
+    .pop canvas { width: 100%; height: 110px; border: 1px dashed var(--line); border-radius: var(--radius); touch-action: none; background: var(--surface2); }
     .pop .who { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
     .pop .msg { white-space: pre-wrap; overflow-wrap: anywhere; }
     .pop .reply { border-left: 2px solid var(--line); padding-left: 8px; }
     .pop .acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
     .pop .acts button { white-space: nowrap; }
     .pop ul { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow: auto; display: grid; gap: 2px; }
-    .pop li button { width: 100%; display: flex; gap: 8px; align-items: center; text-align: left; padding: 5px 6px; border: 0; background: transparent; color: var(--fg); border-radius: 6px; }
+    .pop li button { width: 100%; display: flex; gap: 8px; align-items: center; text-align: left; padding: 5px 6px; border: 0; background: transparent; color: var(--fg); border-radius: calc(var(--radius) * 0.75); }
     @media (hover: hover) and (pointer: fine) { .pop li button:hover { background: var(--surface2); } }
     .pop .muted { color: var(--muted); font-size: 12px; }
-    .panel { position: absolute; z-index: 4; right: 10px; top: 56px; bottom: 56px; width: min(300px, calc(100% - 20px)); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    .panel { position: absolute; z-index: 4; right: 10px; top: 56px; bottom: 56px; width: min(300px, calc(100% - 20px)); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5);
       box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.35); }
     .panel header { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); font-weight: 600; }
     .panel .list { flex: 1; overflow: auto; padding: 8px; display: grid; gap: 6px; align-content: start; }
-    .panel .thread { padding: 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; display: grid; gap: 4px; text-align: left; background: var(--surface); color: var(--fg); }
+    .panel .thread { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; display: grid; gap: 4px; text-align: left; background: var(--surface); color: var(--fg); }
     .panel .thread.done { opacity: 0.6; }
     .empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
     .empty .tpls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin-top: 12px; pointer-events: auto; }
     .empty .tpls button { height: 30px; padding: 0 10px; font-size: 13px; }
-    .menu { position: absolute; z-index: 6; width: 240px; padding: 4px; display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    .menu { position: absolute; z-index: 6; width: 240px; padding: 4px; display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25);
       box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.45); font-size: 13px; transform-origin: var(--mo, top left); animation: menu-in 120ms var(--ease-out); }
     @keyframes menu-in { from { opacity: 0; transform: scale(0.97); } }
     @media (prefers-reduced-motion: reduce) { .menu { animation: menu-fade 120ms ease; } @keyframes menu-fade { from { opacity: 0; } } }
-    .menu .mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); font-size: 13px; text-align: left; }
+    .menu .mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: calc(var(--radius) * 0.75); background: transparent; color: var(--fg); font-size: 13px; text-align: left; }
     .menu .mi:focus-visible { outline: none; background: var(--surface2); }
     @media (hover: hover) and (pointer: fine) { .menu .mi:hover:not([disabled]) { background: var(--surface2); } }
     .menu .mi[disabled] { opacity: 0.45; }
@@ -224,10 +224,10 @@ export class PhxWhiteboard extends LitElement {
     .menu .fmt { display: grid; gap: 6px; padding: 4px 8px 6px; }
     .menu .fmt .lbl { font-size: 11px; color: var(--muted); }
     .menu .fmt .swatches { gap: 3px; }
-    .menu .fmt .sw { width: 19px; height: 19px; border-radius: 5px; }
+    .menu .fmt .sw { width: 19px; height: 19px; border-radius: calc(var(--radius) * 0.625); }
     .menu .fmt .seg2 button { height: 24px; font-size: 11.5px; }
     .menu .icons { display: flex; gap: 2px; padding: 2px 4px; }
-    .menu .icons button { width: 30px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--fg); }
+    .menu .icons button { width: 30px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; border-radius: calc(var(--radius) * 0.75); background: transparent; color: var(--fg); }
     @media (hover: hover) and (pointer: fine) { .menu .icons button:hover { background: var(--surface2); } }
     .menu .icons button:focus-visible { outline: none; background: var(--surface2); }
     .menu .note { padding: 2px 8px 4px; font-size: 11px; color: var(--muted); }
@@ -238,7 +238,7 @@ export class PhxWhiteboard extends LitElement {
     .stylebar label.check input { width: auto; }
     .stylebar input, .stylebar select, .stylebar textarea { width: 100%; box-sizing: border-box; font-size: 12.5px; }
     .stylebar .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .stylebar .act { display: grid; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; position: relative; }
+    .stylebar .act { display: grid; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); position: relative; }
     .stylebar .act > button.danger { justify-self: end; height: 24px; }
     .opts.comps { max-width: calc(100% - 20px); overflow-x: auto; }
     .opts.comps button { width: 30px; height: 30px; }
@@ -248,7 +248,7 @@ export class PhxWhiteboard extends LitElement {
     dialog.proto p.muted { margin: 0 0 8px; font-size: 12.5px; }
     dialog.proto .plist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
     dialog.proto .plist li { display: grid; grid-template-columns: 1fr 110px 1fr auto; gap: 6px; align-items: center; }
-    dialog.proto fieldset.pdata { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0 0 8px; display: grid; gap: 8px; }
+    dialog.proto fieldset.pdata { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px; margin: 0 0 8px; display: grid; gap: 8px; }
     dialog.proto fieldset.pdata textarea { min-height: 70px; margin: 0; }
     dialog.proto .acts { flex-wrap: wrap; margin-top: 16px; }
     dialog.proto .acts .btn { height: 34px; display: inline-flex; align-items: center; gap: 6px; }
@@ -889,7 +889,7 @@ export class PhxWhiteboard extends LitElement {
     const k = findKind(this.model, ent?.kind ?? "");
     g.appendChild(this.themed(rc.rectangle(x, y, w, h, { ...this.opts(e), fill: "var(--surface)", fillStyle: "solid" })));
     const fo = mk("foreignObject", { x, y, width: w, height: h }, g);
-    const badge = hx("div", `width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;background:${groupColor[k?.group ?? ""] ?? "var(--accent)"};color:var(--surface)`, [ico(k?.icon ?? "Waypoints", 20)]);
+    const badge = hx("div", `width:38px;height:38px;flex:none;border-radius:calc(var(--radius) * 1.25);display:grid;place-items:center;background:${groupColor[k?.group ?? ""] ?? "var(--accent)"};color:var(--surface)`, [ico(k?.icon ?? "Waypoints", 20)]);
     const name = hx("div", "font:600 16px var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis", [e.text || ent?.name || e.entity || ""]);
     const sub = hx("div", "font:12px var(--font-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis", [`@${e.entity ?? ""}${ent ? " · " + kindName(k, ent.kind) : ""}`]);
     const st = this.entStatus.get(e.entity ?? "");
@@ -907,7 +907,7 @@ export class PhxWhiteboard extends LitElement {
   private drawEmbed(e: WBElement, g: SVGGElement) {
     const x = e.x ?? 0, y = e.y ?? 0, w = e.w ?? 0, h = e.h ?? 0, pv: Preview = e.preview ?? {};
     const fo = mk("foreignObject", { x, y, width: w, height: h }, g);
-    const card = (...kids: Node[]) => hx("div", "box-sizing:border-box;width:100%;height:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;font:13px/1.35 var(--font-body);color:var(--fg)", kids);
+    const card = (...kids: Node[]) => hx("div", "box-sizing:border-box;width:100%;height:100%;border:1px solid var(--line);border-radius:calc(var(--radius) * 1.25);background:var(--surface);overflow:hidden;display:flex;flex-direction:column;font:13px/1.35 var(--font-body);color:var(--fg)", kids);
     const foot = (iconName: string, text: string) => {
       const a = hx("a", "color:var(--muted);display:flex;gap:6px;align-items:center;min-width:0;text-decoration:none", [ico(iconName, 12), hx("span", "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", [text])], { href: e.url ?? "#", target: "_blank", rel: "noopener noreferrer", "data-link": "1" });
       return hx("div", "display:flex;gap:6px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);font-size:11px;white-space:nowrap;overflow:hidden", [a]);
@@ -921,8 +921,8 @@ export class PhxWhiteboard extends LitElement {
         body = hx("iframe", "flex:1;border:0;width:100%", [], { src: player, allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowfullscreen: "", sandbox: "allow-scripts allow-same-origin allow-presentation allow-popups", referrerpolicy: "strict-origin-when-cross-origin", title: pv.title ?? "" });
       } else {
         body = hx("div", "flex:1;position:relative;cursor:pointer;background:linear-gradient(135deg,var(--tb-red),var(--tb-orange));display:grid;place-items:center", [
-          hx("div", "width:60px;height:42px;border-radius:12px;background:var(--tc-red);color:var(--on-color);display:grid;place-items:center", [ico("Play", 22)]),
-          hx("span", "position:absolute;left:10px;bottom:8px;right:10px;font-size:11px;background:var(--surface);border-radius:6px;padding:3px 7px;width:fit-content", [player ? t("wb.click_to_load") : t("wb.open_video")]),
+          hx("div", "width:60px;height:42px;border-radius:calc(var(--radius) * 1.5);background:var(--tc-red);color:var(--on-color);display:grid;place-items:center", [ico("Play", 22)]),
+          hx("span", "position:absolute;left:10px;bottom:8px;right:10px;font-size:11px;background:var(--surface);border-radius:calc(var(--radius) * 0.75);padding:3px 7px;width:fit-content", [player ? t("wb.click_to_load") : t("wb.open_video")]),
         ], { "data-load": e.id });
       }
       fo.append(card(body, hx("div", "padding:6px 10px 0", [title(pv.title || e.url || "")]), foot("Video", pv.site || "")));
@@ -952,7 +952,7 @@ export class PhxWhiteboard extends LitElement {
     }
     if (e.kind === "web" && this.webAllowed(e.url ?? "")) {
       const bar = hx("div", "display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--surface2);font:11px var(--font-mono);color:var(--muted)", [
-        hx("span", "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--surface);border-radius:6px;padding:2px 8px", [e.url ?? ""]), ico("Lock", 11)]);
+        hx("span", "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--surface);border-radius:calc(var(--radius) * 0.75);padding:2px 8px", [e.url ?? ""]), ico("Lock", 11)]);
       const body = loaded
         ? hx("iframe", "flex:1;border:0;width:100%;background:#fff", [], { src: e.url ?? "", sandbox: "allow-scripts allow-same-origin allow-forms allow-popups", referrerpolicy: "no-referrer", title: pv.title ?? "" })
         : hx("div", "flex:1;display:grid;place-items:center;align-content:center;gap:6px;text-align:center;padding:12px;cursor:pointer;color:var(--muted);font-size:12px", [ico("Globe", 22), hx("b", "color:var(--fg)", [pv.title || t("wb.website")]), t("wb.click_to_load_site")], { "data-load": e.id });
@@ -960,7 +960,7 @@ export class PhxWhiteboard extends LitElement {
       return;
     }
     fo.append(card(hx("div", "flex:1;display:flex;gap:10px;padding:10px 12px;min-height:0", [
-      hx("div", "width:48px;height:48px;flex:none;border-radius:8px;background:var(--tb-blue);color:var(--tc-blue);display:grid;place-items:center", [ico("BookOpen", 20)]),
+      hx("div", "width:48px;height:48px;flex:none;border-radius:var(--radius);background:var(--tb-blue);color:var(--tc-blue);display:grid;place-items:center", [ico("BookOpen", 20)]),
       hx("div", "min-width:0;display:grid;gap:2px;align-content:start", [title(pv.title || e.url || ""),
         hx("div", "color:var(--muted);font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden", [pv.description ?? ""])]),
     ]), foot("Link", pv.site || "")));

@@ -32,7 +32,7 @@ export class PhxLicenseAdmin extends LitElement {
   static styles = [base, settingsUI, css`
     :host { display: block; }
     .body { padding: 0 18px 16px; display: grid; gap: 12px; }
-    .state { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 14px; }
+    .state { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 14px; }
     .state.ok { background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
     .state.warn { background: color-mix(in srgb, var(--signal) 14%, var(--surface)); }
     .state.bad { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }

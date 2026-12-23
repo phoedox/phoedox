@@ -21,7 +21,7 @@ export class PhxMonitoring extends LitElement {
   static styles = [base, css`
     :host { display: block; max-width: 980px; margin: 0 auto; padding: 24px 16px 60px; }
     h2 { font-size: 18px; margin: 28px 0 10px; display: flex; gap: 8px; align-items: center; }
-    .card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface); margin-bottom: 12px; }
+    .card { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 12px 14px; background: var(--surface); margin-bottom: 12px; }
     .inc.open { border-left: 3px solid var(--bad); }
     .inc header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .inc header b { margin-right: auto; }

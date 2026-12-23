@@ -28,7 +28,7 @@ export class PhxModelCheck extends LitElement {
 
   static styles = [base, css`
     :host { display: block; }
-    .note { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; max-width: 620px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45;
+    .note { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; max-width: 620px; padding: 10px 12px; border-radius: calc(var(--radius) * 1.25); font-size: 13.5px; line-height: 1.45;
       background: color-mix(in srgb, var(--signal) 14%, var(--surface)); }
     .note .ico { flex: none; margin-top: 2px; color: var(--signal); }
     code { font: 12px var(--font-mono); }

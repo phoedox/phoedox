@@ -27,7 +27,7 @@ export class PhxOrgPrices extends LitElement {
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
     .models { display: grid; gap: 6px; }
     .models .r { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: end; }
-    .pv { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface2); font-size: 14px; display: grid; gap: 4px; }
+    .pv { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 12px; background: var(--surface2); font-size: 14px; display: grid; gap: 4px; }
     .pv .bad { color: var(--bad); }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 10px; }

@@ -16,7 +16,7 @@ export class PhxShortcutSettings extends Watched(LitElement) {
     table { width: 100%; border-collapse: collapse; }
     td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
     td.keys { white-space: nowrap; text-align: right; }
-    kbd { font: 12px var(--font-mono); border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; background: var(--surface); }
+    kbd { font: 12px var(--font-mono); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.625); padding: 2px 7px; background: var(--surface); }
     button.rec { min-width: 150px; }
     button.rec[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
     td button { padding: 3px 8px; font-size: 13px; }

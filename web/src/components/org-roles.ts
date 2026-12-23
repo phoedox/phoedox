@@ -21,18 +21,18 @@ export class PhxOrgRoles extends LitElement {
   static properties = { org: {}, admin: { type: Boolean }, view: { state: true }, edit: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: grid; gap: 10px; }
-    .role { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--surface); }
+    .role { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--surface); }
     .role strong { margin-right: auto; }
     .perms { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; }
     .chip.off { opacity: .45; text-decoration: line-through; }
-    form { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; background: var(--surface); }
+    form { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 12px; display: grid; gap: 10px; background: var(--surface); }
     fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
     legend { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
     label.perm { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: start; font-size: 14px; }
     label.perm input { width: auto; margin-top: 3px; }
     label.perm small { grid-column: 2; color: var(--muted); font-size: 12.5px; }
     p.hint { margin: 0; font-size: 13px; color: var(--muted); }
-    p.lock { margin: 0; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--surface2); }
+    p.lock { margin: 0; font-size: 13px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface2); }
   `];
   org = "";
   admin = false;

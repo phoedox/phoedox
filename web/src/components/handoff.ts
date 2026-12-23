@@ -65,21 +65,21 @@ export class PhxHandoff extends LitElement {
     .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: 6px; overflow-x: auto; }
     .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 6px 10px; color: var(--muted); white-space: nowrap; }
     .tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
-    .pane { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 12px 14px; max-height: 46dvh; overflow: auto; font-size: 14px; }
+    .pane { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 calc(var(--radius) * 1.25) calc(var(--radius) * 1.25); padding: 12px 14px; max-height: 46dvh; overflow: auto; font-size: 14px; }
     .pane pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12.5px/1.5 var(--font-mono); }
     .pane table { border-collapse: collapse; font-size: 13px; } .pane th, .pane td { border: 1px solid var(--line); padding: 3px 6px; text-align: left; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .end { justify-content: flex-end; margin-top: 16px; }
-    .note { padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 13.5px; margin-top: 10px; }
+    .note { padding: 10px 12px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 13.5px; margin-top: 10px; }
     .runs { grid-column: 1 / -1; }
-    .run { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; display: grid; gap: 6px; font-size: 13px; }
+    .run { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 8px 10px; margin-top: 6px; display: grid; gap: 6px; font-size: 13px; }
     .run .sum { margin: 0; }
     .run ol.log { margin: 6px 0 0; padding: 0 0 0 4px; list-style: none; display: grid; gap: 3px; max-height: 240px; overflow: auto; font-size: 12.5px; }
     .run ol.log code { font-size: 12px; overflow-wrap: anywhere; }
     .run-done { color: var(--good); } .run-failed, .run-cancelled { color: var(--bad); } .run-running, .run-queued { color: var(--accent); }
     button.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
     .modes { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; }
-    .modes label { display: flex; gap: 6px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; }
+    .modes label { display: flex; gap: 6px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); cursor: pointer; font-size: 14px; }
     .modes label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
     .modes input { width: auto; margin: 0; }
   `];
@@ -276,7 +276,7 @@ export class PhxHandoffSettings extends LitElement {
     .field { display: grid; gap: 4px; font-size: 14px; }
     .field small, .muted { color: var(--muted); font-size: 13px; }
     .modes { display: grid; gap: 6px; }
-    .modes label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; }
+    .modes label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); cursor: pointer; font-size: 14px; }
     .modes label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
     .modes input { width: auto; margin: 3px 0 0; }
     .modes small { grid-column: 2; color: var(--muted); font-size: 13px; }

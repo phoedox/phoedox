@@ -32,7 +32,7 @@ export class PhxPluginDoc extends LitElement {
   };
   static styles = [base, css`
     :host { display: block; }
-    .missing { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 6px; justify-items: start; background: var(--surface); }
+    .missing { border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.25); padding: 18px; display: grid; gap: 6px; justify-items: start; background: var(--surface); }
     .saving { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
     .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
     .bar .spacer { flex: 1; }
@@ -41,7 +41,7 @@ export class PhxPluginDoc extends LitElement {
     .avatars { display: flex; gap: 3px; }
     .avatars span { width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 600; display: grid; place-items: center; }
     .notice { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--line); border-left: 3px solid var(--warn, var(--accent));
-      border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; background: var(--surface); font-size: 13.5px; }
+      border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; background: var(--surface); font-size: 13.5px; }
   `];
   project = "";
   doc?: Doc;

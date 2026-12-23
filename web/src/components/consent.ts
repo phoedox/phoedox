@@ -16,8 +16,8 @@ export class PhxConsent extends Watched(LitElement) {
   static properties = { info: { state: true }, error: { state: true }, busy: { state: true } };
   static styles = [base, authPage, css`
     .who { display: flex; gap: 12px; align-items: center; }
-    .who .app { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--fg); flex: none; }
-    .scope { background: var(--surface2); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+    .who .app { width: 40px; height: 40px; border-radius: calc(var(--radius) * 1.25); display: grid; place-items: center; background: var(--accent-soft); color: var(--fg); flex: none; }
+    .scope { background: var(--surface2); border-radius: var(--radius); padding: 10px 12px; font-size: 14px; line-height: 1.5; }
     .warn { font-size: 13px; color: var(--muted); border-left: 3px solid var(--signal); padding-left: 10px; }
     .actions { display: flex; gap: 8px; } .actions button { flex: 1; justify-content: center; }
   `];

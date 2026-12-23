@@ -74,15 +74,15 @@ export class PhxAIProviders extends LitElement {
     source: { state: true }, loaded: { state: true }, picked: { state: true } };
   static styles = [base, css`
     :host { display: grid; gap: 10px; }
-    .prov { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; background: var(--surface); }
+    .prov { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 12px; display: grid; gap: 6px; background: var(--surface); }
     .prov header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .prov header strong { flex: 1; min-width: 0; }
     .prov header button { padding: 4px 8px; }
     .meta { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
     .models { display: flex; gap: 4px; flex-wrap: wrap; }
-    form { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; background: var(--surface); }
+    form { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 12px; display: grid; gap: 10px; background: var(--surface); }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .model { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 6px; background: var(--bg); }
+    .model { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; display: grid; gap: 6px; background: var(--bg); }
     .model .head { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
     .model input { padding: 5px 6px; font-size: 13px; }
     .model button { padding: 4px 6px; }
@@ -91,11 +91,11 @@ export class PhxAIProviders extends LitElement {
     .prices.tier .what input { width: 100%; }
     .tiers { display: grid; gap: 6px; }
     .tiers .add { justify-self: start; font-size: 12px; padding: 3px 8px; }
-    .load { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 8px; background: var(--bg); }
+    .load { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: grid; gap: 8px; background: var(--bg); }
     .load header { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
     .load header small { color: var(--muted); }
     .load ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 320px; overflow: auto; }
-    .load li label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: start; font-size: 13px; padding: 4px; border-radius: 6px; }
+    .load li label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: start; font-size: 13px; padding: 4px; border-radius: calc(var(--radius) * 0.75); }
     .load li label:hover { background: var(--hover); }
     .load li .diff { grid-column: 2; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .load li .diff b { color: var(--fg); font-weight: 600; }
@@ -105,7 +105,7 @@ export class PhxAIProviders extends LitElement {
     .loader select { width: auto; }
     .prices .what { font-size: 12px; color: var(--muted); align-self: center; }
     label.price { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
-    .mode { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .mode { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     .mode button { border: 0; border-radius: 0; background: var(--surface); color: var(--fg); padding: 4px 10px; font-size: 12.5px; }
     .mode button + button { border-left: 1px solid var(--line); }
     .mode button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }

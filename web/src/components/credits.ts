@@ -29,7 +29,7 @@ const shared = css`
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
   .offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-  .offer { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 6px; background: var(--surface); }
+  .offer { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 12px; display: grid; gap: 6px; background: var(--surface); }
   .offer b { font-size: 15px; }
   .wrap { overflow-x: auto; }
 `;

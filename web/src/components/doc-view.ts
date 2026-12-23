@@ -42,16 +42,16 @@ import { EXPORTABLE } from "../snapshot";
 export const prose = `
   .prose { line-height: 1.65; }
   .prose h1, .prose h2, .prose h3 { margin: 1.4em 0 .5em; }
-  .prose pre { background: var(--surface2); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+  .prose pre { background: var(--surface2); padding: 12px 14px; border-radius: var(--radius); overflow-x: auto; }
   .prose code { font-family: var(--font-mono); font-size: .9em; }
   /* Colour codes (ADR-0110): a swatch of the colour on a chip. */
-  .prose .color-code { display: inline-flex; align-items: center; gap: .35em; padding: 0 .4em; border-radius: 6px;
+  .prose .color-code { display: inline-flex; align-items: center; gap: .35em; padding: 0 .4em; border-radius: calc(var(--radius) * 0.75);
     background: var(--surface2); white-space: nowrap; line-height: 1.5; vertical-align: baseline; }
   .prose .color-swatch { width: .8em; height: .8em; border-radius: 50%; flex: none;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 22%, transparent); }
-  .prose a[title="mention"] { background: var(--accent-soft); padding: 0 5px; border-radius: 4px; text-decoration: none; }
+  .prose a[title="mention"] { background: var(--accent-soft); padding: 0 5px; border-radius: calc(var(--radius) * 0.5); text-decoration: none; }
   .prose table { border-collapse: collapse; } .prose td, .prose th { border: 1px solid var(--line); padding: 6px 10px; }
-  .prose img, .prose .ed-img img { max-width: 100%; height: auto; border-radius: 8px; vertical-align: middle; }
+  .prose img, .prose .ed-img img { max-width: 100%; height: auto; border-radius: var(--radius); vertical-align: middle; }
   .prose .ed-img { display: inline-block; max-width: 100%; }
   /* Task lists (- [ ] / - [x]): the form rule input { width: 100% } must not
      stretch their checkboxes; no bullet, the box (18px) in front of the text,
@@ -74,18 +74,18 @@ export class PhxDocView extends Watched(LitElement) {
   static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, picks: { state: true }, changing: { state: true }, deciding: { state: true }, queue: { state: true }, colorMenu: { state: true } };
   static styles = [base, unsafeCSS(prose), css`
     .color-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; padding: 4px; min-width: 200px;
-      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+      background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px rgb(0 0 0 / .14);
       transform-origin: top left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
       @starting-style { opacity: 0; transform: scale(.97); } }
-    .color-menu button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: 6px; text-align: left; }
+    .color-menu button { justify-content: flex-start; gap: 8px; background: none; border: 0; color: var(--fg); font-weight: 400; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); text-align: left; }
     .color-menu button:hover, .color-menu button:focus-visible { background: var(--surface2); outline: none; }
     @media (prefers-reduced-motion: reduce) { .color-menu { transition: opacity var(--dur-fast) ease; @starting-style { transform: none; } } }
-    .decide { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 18px 0; background: var(--surface); }
+    .decide { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 14px 16px; margin: 18px 0; background: var(--surface); }
     .decide h2 { margin-top: 0; display: flex; gap: 8px; align-items: center; }
     .decide fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
     .decide legend { padding: 0; margin-bottom: 8px; font-size: 14px; color: var(--muted); }
     .decide .opt { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line);
-      border-radius: 10px; cursor: pointer; transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+      border-radius: calc(var(--radius) * 1.25); cursor: pointer; transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
     .decide .opt input { margin: 3px 0 0; width: auto; }
     .decide .opt b { font-weight: 600; }
     .decide .opt .prose { grid-column: 2; font-size: 14px; }
@@ -96,13 +96,13 @@ export class PhxDocView extends Watched(LitElement) {
     .decide textarea { min-height: 72px; margin-top: 10px; }
     .decide .row { margin-top: 10px; }
     .dqueue { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 8px 12px;
-      border: 1px solid var(--line); border-radius: 10px; background: var(--accent-soft); font-size: 14px; }
+      border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--accent-soft); font-size: 14px; }
     .dqueue .what { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; }
     .dqueue .pos { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400; }
     .dqueue .row { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
     .dqueue .row a.btn, .dqueue .row button { padding: 4px 10px; font-size: 13px; }
     .answers { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; font-size: 14px; }
-    .answers li { display: grid; gap: 2px; padding: 8px 10px; border-left: 3px solid var(--line); background: var(--surface2); border-radius: 0 8px 8px 0; }
+    .answers li { display: grid; gap: 2px; padding: 8px 10px; border-left: 3px solid var(--line); background: var(--surface2); border-radius: 0 var(--radius) var(--radius) 0; }
     .answers li.none { border-left-color: var(--signal); }
     .answers li.chosen { border-left-color: var(--good); }
     .answers .who { color: var(--muted); font-size: 13px; }
@@ -115,13 +115,13 @@ export class PhxDocView extends Watched(LitElement) {
     section { margin-top: 18px; }
     section h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--font-body); margin-bottom: 4px; }
     .prose img, .prose phx-mermaid { cursor: zoom-in; }
-    dialog.zoom.diagram { width: 94vw; height: 90vh; background: var(--surface); border-radius: 12px; padding: 16px; overflow: hidden; --zoom-max: none; --zoom-height: 100%; --zoom-bar-align: start; }
+    dialog.zoom.diagram { width: 94vw; height: 90vh; background: var(--surface); border-radius: calc(var(--radius) * 1.5); padding: 16px; overflow: hidden; --zoom-max: none; --zoom-height: 100%; --zoom-bar-align: start; }
     dialog.zoom.diagram phx-zoom-pane { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
     dialog.zoom.diagram .close { top: 12px; right: 12px; }
     /* A block with its own pan and zoom fills the dialog below its actions. */
     dialog.zoom.canvas[open] { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
     dialog.zoom.canvas .cbar { display: flex; min-height: 32px; align-items: center; padding-right: 44px; }
-    dialog.zoom.canvas .cbar .zacts { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+    dialog.zoom.canvas .cbar .zacts { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
     dialog.zoom.canvas > phx-plugin-block { flex: 1; min-height: 0; margin: 0; }
     dialog.zoom .zacts { display: inline-flex; }
     dialog.zoom .zacts button { border: 0; background: transparent; color: var(--muted); padding: 4px 7px; min-height: 0; display: inline-flex; align-items: center; }
@@ -131,12 +131,12 @@ export class PhxDocView extends Watched(LitElement) {
       transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); @starting-style { opacity: 0; transform: scale(.97); } }
     dialog.zoom::backdrop { background: color-mix(in srgb, #000 70%, transparent); }
     dialog.zoom figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
-    dialog.zoom img { max-width: 94vw; max-height: 86vh; border-radius: 8px; object-fit: contain; cursor: zoom-out; }
+    dialog.zoom img { max-width: 94vw; max-height: 86vh; border-radius: var(--radius); object-fit: contain; cursor: zoom-out; }
     dialog.zoom figcaption { color: var(--on-color); font-size: 14px; }
     dialog.zoom .close { position: fixed; top: 16px; right: 16px; background: var(--surface); }
     @media (prefers-reduced-motion: reduce) { dialog.zoom { transition: opacity var(--dur) ease; @starting-style { opacity: 0; transform: none; } } }
     .notice.small-note { padding: 6px 12px; font-size: 13px; color: var(--muted); }
-    .notice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 16px; border-radius: 0 8px 8px 0;
+    .notice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 16px; border-radius: 0 var(--radius) var(--radius) 0;
       background: var(--surface2); border-left: 3px solid var(--accent); font-size: 14px; }
     .ref { font-family: var(--font-mono); font-size: 13px; }
     button.icon, a.btn.icon { padding: 7px 9px; }
@@ -145,7 +145,7 @@ export class PhxDocView extends Watched(LitElement) {
     .small { font-size: 13px; padding: 3px 9px; }
     .draft { border-left-color: var(--warn, var(--accent)); justify-content: space-between; }
     .draft .who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .diff { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: var(--surface); margin: -6px 0 18px; }
+    .diff { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; background: var(--surface); margin: -6px 0 18px; }
     .diff div { white-space: pre-wrap; word-break: break-word; padding: 0 12px 0 28px; position: relative; min-height: 1.55em; }
     .diff div::before { position: absolute; left: 10px; color: var(--muted); }
     .diff .add { background: color-mix(in srgb, var(--good) 14%, transparent); } .diff .add::before { content: "+"; color: var(--good); }
@@ -154,9 +154,9 @@ export class PhxDocView extends Watched(LitElement) {
     /* Comments on blocks: a bar marks commented blocks, buttons appear in the gutter next to the hovered block. */
     article { position: relative; }
     .prose > .commented { position: relative; }
-    .prose > .commented::before { content: ""; position: absolute; left: -14px; top: 3px; bottom: 3px; width: 3px; border-radius: 2px; background: var(--accent); }
+    .prose > .commented::before { content: ""; position: absolute; left: -14px; top: 3px; bottom: 3px; width: 3px; border-radius: calc(var(--radius) * 0.25); background: var(--accent); }
     .prose > phx-request-block.commented { box-shadow: -14px 0 0 -11px var(--accent); }
-    .prose > .flash { background: var(--accent-soft); border-radius: 6px; transition: background var(--dur) var(--ease-out); }
+    .prose > .flash { background: var(--accent-soft); border-radius: calc(var(--radius) * 0.75); transition: background var(--dur) var(--ease-out); }
     .cbtns { position: absolute; left: -38px; display: grid; gap: 4px; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) ease; }
     /* A bridge to the text, so moving the pointer over to the buttons keeps them. */
     .cbtns::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 14px; }

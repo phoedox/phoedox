@@ -12,13 +12,13 @@ export class PhxRackView extends LitElement {
   static properties = { project: {}, rack: { attribute: false }, edges: { attribute: false }, model: { attribute: false }, canEdit: { type: Boolean }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; margin-bottom: 18px; }
-    .box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; display: grid; gap: 12px; }
+    .box { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 12px 14px; display: grid; gap: 12px; }
     .wrap { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 18px; align-items: start; }
-    .rack { border: 2px solid var(--muted); border-radius: 6px; padding: 4px; background: var(--surface2); display: grid; gap: 2px; }
+    .rack { border: 2px solid var(--muted); border-radius: calc(var(--radius) * 0.75); padding: 4px; background: var(--surface2); display: grid; gap: 2px; }
     .slot { display: grid; grid-template-columns: 28px 1fr; align-items: stretch; min-height: 22px; font-size: 12.5px; }
     .slot .u { color: var(--muted); font-family: var(--font-mono); font-size: 11px; text-align: right; padding-right: 6px; align-self: center; }
-    .slot .empty { border: 1px dashed var(--line); border-radius: 3px; }
-    .dev { display: flex; gap: 6px; align-items: center; padding: 2px 8px; border-radius: 4px; background: var(--surface); border-left: 4px solid var(--c);
+    .slot .empty { border: 1px dashed var(--line); border-radius: calc(var(--radius) * 0.375); }
+    .dev { display: flex; gap: 6px; align-items: center; padding: 2px 8px; border-radius: calc(var(--radius) * 0.5); background: var(--surface); border-left: 4px solid var(--c);
       color: var(--fg); text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .dev .ico { color: var(--c); flex: none; }
     .dev.conflict { outline: 2px solid var(--bad); }

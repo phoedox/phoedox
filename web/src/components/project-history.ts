@@ -28,7 +28,7 @@ export class PhxProjectHistory extends LitElement {
     .filter select { min-width: 260px; max-width: 100%; }
     .cols { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
     @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
-    .points { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); max-height: calc(100dvh - var(--header-h) - 180px); overflow: auto; }
+    .points { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); max-height: calc(100dvh - var(--header-h) - 180px); overflow: auto; }
     .day { position: sticky; top: 0; z-index: 1; padding: 6px 12px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--surface2); }
     .points button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 9px 12px; border: 0; border-top: 1px solid var(--line);
       background: transparent; color: var(--fg); text-align: left; border-radius: 0; font-size: 14px; }
@@ -37,7 +37,7 @@ export class PhxProjectHistory extends LitElement {
     .points .t { min-width: 0; } .points .t b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .points .t span, .points .tm { font-size: 12.5px; color: var(--muted); }
     .points .ico { color: var(--muted); }
-    .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 16px 18px; display: grid; gap: 12px; }
+    .panel { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 16px 18px; display: grid; gap: 12px; }
     .panel h2 { font-size: 18px; margin: 0; }
     .sum { display: flex; gap: 8px; flex-wrap: wrap; }
     ul.ch { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -47,7 +47,7 @@ export class PhxProjectHistory extends LitElement {
     .chip.changed { background: var(--tb-blue); color: var(--tc-blue); } .chip.deleted { background: var(--tb-red); color: var(--tc-red); } .chip.created { background: var(--tb-green); color: var(--tc-green); }
     .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .warn { font-size: 13.5px; color: var(--muted); }
-    .confirm { border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
+    .confirm { border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); border-radius: calc(var(--radius) * 1.25); padding: 12px; display: grid; gap: 10px; }
     .more { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--accent); padding: 10px; }
   `];
 

@@ -26,7 +26,7 @@ export function storageBar(s: Storage) {
 
 export const storageStyles = css`
   .storage { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-  .sbar { width: 160px; height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+  .sbar { width: 160px; height: 6px; border-radius: calc(var(--radius) * 0.375); background: var(--surface2); overflow: hidden; }
   .sbar span { display: block; height: 100%; background: var(--accent); transform-origin: left; }
   .sbar span.full { background: var(--bad); }
 `;
@@ -42,7 +42,7 @@ export class PhxProjectFiles extends Watched(LitElement) {
     input[type=search] { max-width: 320px; margin-bottom: 14px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
     .tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-rows: 120px auto; border: 1px solid var(--line);
-      border-radius: 10px; overflow: hidden; background: var(--surface); transition: border-color var(--dur-fast) ease; }
+      border-radius: calc(var(--radius) * 1.25); overflow: hidden; background: var(--surface); transition: border-color var(--dur-fast) ease; }
     .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { .tile:hover { border-color: var(--muted); } }
     .pv { display: grid; place-items: center; background: var(--surface2); color: var(--muted); overflow: hidden; }
@@ -50,13 +50,13 @@ export class PhxProjectFiles extends Watched(LitElement) {
     .cap { padding: 8px 10px; font-size: 13px; min-width: 0; }
     .cap b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .cap span { color: var(--muted); font-size: 12px; }
-    .page { min-height: 60vh; border-radius: 12px; outline: 2px dashed transparent; outline-offset: 8px; transition: outline-color var(--dur-fast) ease; }
+    .page { min-height: 60vh; border-radius: calc(var(--radius) * 1.5); outline: 2px dashed transparent; outline-offset: 8px; transition: outline-color var(--dur-fast) ease; }
     .page.over { outline-color: var(--accent); }
     input[type=file] { display: none; }
     .pending { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; max-width: 420px; }
     .pending li { font-size: 13px; }
     .pending b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-    .bar { height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; margin-top: 4px; }
+    .bar { height: 4px; border-radius: calc(var(--radius) * 0.25); background: var(--surface2); overflow: hidden; margin-top: 4px; }
     .bar span { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform var(--dur) var(--ease-out); }
     @media (prefers-reduced-motion: reduce) { .bar span, .page { transition: none; } }
   `];

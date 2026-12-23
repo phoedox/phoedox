@@ -26,11 +26,11 @@ export class PhxAuditLog extends LitElement {
     td.when { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
     .via { display: inline-flex; gap: 4px; align-items: center; }
     code { font-size: 12px; }
-    pre { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; word-break: break-all; background: var(--surface2); padding: 6px 8px; border-radius: 6px; }
+    pre { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; word-break: break-all; background: var(--surface2); padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); }
     button.small { padding: 2px 8px; font-size: 12px; }
     .export { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: -4px 0 12px; font-size: 13px; }
     .export .muted { margin-right: 4px; }
-    .hint { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--surface2); margin: 0 0 12px; }
+    .hint { font-size: 13px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface2); margin: 0 0 12px; }
   `];
   project = "";
   org = "";

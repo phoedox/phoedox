@@ -48,7 +48,7 @@ export class PhxRules extends LitElement {
     :host { display: block; }
     .intro { margin: 0 0 16px; max-width: 70ch; }
     .list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
-    .rule { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+    .rule { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
     .rule b { font-size: 15px; }
     .rule .what { font-size: 13.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .rule .what svg { color: var(--accent); }
@@ -56,7 +56,7 @@ export class PhxRules extends LitElement {
     .rule .last.bad { color: var(--bad); }
     .rule .btns { display: flex; gap: 6px; align-items: center; }
     .rule.off { opacity: .6; }
-    form { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); max-width: 760px; }
+    form { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 16px; background: var(--surface); max-width: 760px; }
     fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
     legend { font-weight: 700; margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

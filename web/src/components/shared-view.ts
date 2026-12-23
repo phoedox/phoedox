@@ -42,7 +42,7 @@ export class PhxSharedView extends LitElement {
     .prose { max-width: 72ch; }
     :host { display: block; min-height: 100vh; }
     header { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: var(--header-h); border-bottom: 1px solid var(--line); background: var(--surface); }
-    header .pi { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); }
+    header .pi { width: 22px; height: 22px; border-radius: calc(var(--radius) * 0.75); background: var(--accent); }
     header b { font-family: var(--font-display); font-size: 17px; }
     header .ro { margin-left: auto; }
     header .wbtn { padding: 6px; }
@@ -51,7 +51,7 @@ export class PhxSharedView extends LitElement {
     .wrap.wide { max-width: none; }
     .wrap.wide .prose { max-width: none; }
     nav { padding: 18px 10px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
-    nav a { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; }
+    nav a { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: calc(var(--radius) * 0.75); color: var(--muted); text-decoration: none; font-size: 14px; }
     nav a.on { background: var(--accent-soft); color: var(--fg); }
     main { padding: 24px 32px 60px; min-width: 0; }
     section h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--font-body); margin: 18px 0 4px; }

@@ -66,10 +66,10 @@ export class PhxFeedbackPortal extends LitElement {
     :host { display: block; min-height: 100vh; background: var(--bg); }
     .wrap { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
     header { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
-    header img { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: var(--surface); }
+    header img { width: 44px; height: 44px; border-radius: calc(var(--radius) * 1.25); object-fit: contain; background: var(--surface); }
     h1 { margin: 0; font-size: 24px; }
     .sub { color: var(--muted); font-size: 14px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); padding: 18px; display: grid; gap: 14px; }
     .types { display: flex; gap: 8px; flex-wrap: wrap; }
     .types button { border-radius: 99px; }
     .types button[aria-pressed=true] { background: var(--accent); color: var(--on-color); border-color: var(--accent); }
@@ -77,7 +77,7 @@ export class PhxFeedbackPortal extends LitElement {
     .files { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
     .card > * { min-width: 0; }
     .file > button { flex: none; }
-    .file { display: flex; gap: 8px; align-items: center; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+    .file { display: flex; gap: 8px; align-items: center; font-size: 14px; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; }
     .file span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .privacy { font-size: 12.5px; color: var(--muted); white-space: pre-wrap; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -93,8 +93,8 @@ export class PhxFeedbackPortal extends LitElement {
     .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
     .tabs button[aria-pressed=true] { background: var(--accent); color: var(--on-color); border-color: var(--accent); }
     .topics { display: grid; gap: 8px; }
-    .topic { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
-    .vote { display: grid; justify-items: center; min-width: 52px; padding: 6px 4px; border-radius: 10px; }
+    .topic { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 12px 14px; }
+    .vote { display: grid; justify-items: center; min-width: 52px; padding: 6px 4px; border-radius: calc(var(--radius) * 1.25); }
     .vote[aria-pressed=true] { background: var(--accent); color: var(--on-color); border-color: var(--accent); }
     .vote b { font-size: 16px; }
     .topic h3 { margin: 0 0 4px; font-size: 16px; }
@@ -113,8 +113,8 @@ export class PhxFeedbackPortal extends LitElement {
     .wrap.embed header img { width: 32px; height: 32px; }
     .wrap.embed h1 { font-size: 18px; }
     .wrap.embed header > div { flex: 1; min-width: 0; }
-    .wrap.embed .card { padding: 14px; border-radius: 12px; }
-    .file img { width: 40px; height: 28px; object-fit: cover; border-radius: 4px; }
+    .wrap.embed .card { padding: 14px; border-radius: calc(var(--radius) * 1.5); }
+    .file img { width: 40px; height: 28px; object-fit: cover; border-radius: calc(var(--radius) * 0.5); }
     .linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
   `];
 
@@ -542,7 +542,7 @@ export class PhxFeedbackStatus extends LitElement {
   static styles = [base, css`
     :host { display: block; min-height: 100vh; background: var(--bg); }
     .wrap { max-width: 640px; margin: 0 auto; padding: 32px 16px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); padding: 18px; display: grid; gap: 12px; }
     .state { display: inline-flex; gap: 6px; align-items: center; border-radius: 99px; padding: 3px 10px; background: var(--accent-soft); color: var(--accent); font-weight: 600; width: fit-content; }
     .state.done { background: color-mix(in srgb, var(--good) 15%, var(--surface)); color: var(--good); }
     .answer { border-left: 3px solid var(--accent); padding: 6px 12px; white-space: pre-wrap; }
@@ -627,7 +627,7 @@ export class PhxFeedbackUnfollow extends LitElement {
   static styles = [base, css`
     :host { display: block; min-height: 100vh; background: var(--bg); }
     .wrap { max-width: 560px; margin: 0 auto; padding: 48px 16px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); padding: 18px; }
   `];
   token = "";
   state: "" | "ok" | "gone" = "";

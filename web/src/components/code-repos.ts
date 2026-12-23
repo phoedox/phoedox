@@ -13,7 +13,7 @@ export class PhxCodeRepos extends LitElement {
   static styles = [base, css`
     :host { display: block; max-width: 760px; }
     ul { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
-    li { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    li { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); }
     li .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
     li .t a { font-weight: 600; overflow-wrap: anywhere; }
     li .t small { color: var(--muted); font-size: 12px; }

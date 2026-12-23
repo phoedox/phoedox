@@ -6,10 +6,10 @@ import { PALETTE, colorCss, colorHex, isHex, isPalette } from "../mermaid-forms/
 
 export const colorFieldCss = css`
   .cf { display: flex; gap: 6px; align-items: center; }
-  .cf .sw { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line); flex: none; }
+  .cf .sw { width: 18px; height: 18px; border-radius: calc(var(--radius) * 0.625); border: 1px solid var(--line); flex: none; }
   .cf .sw.none { background: repeating-linear-gradient(135deg, transparent 0 4px, var(--line) 4px 5px); }
   .cf select { flex: 1; min-width: 7em; }
-  .cf input[type="color"] { width: 30px; height: 26px; padding: 1px; flex: none; border-radius: 6px; }
+  .cf input[type="color"] { width: 30px; height: 26px; padding: 1px; flex: none; border-radius: calc(var(--radius) * 0.75); }
 `;
 
 /** value: "", a palette name or a hex colour; change gets the new value ("" = default). */

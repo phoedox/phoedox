@@ -22,14 +22,14 @@ export class PhxAgentActions extends LitElement {
   static styles = [base, css`
     :host { display: block; margin-bottom: 18px; }
     :host([hidden]) { display: none; }
-    .box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; display: grid; gap: 10px; }
+    .box { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); padding: 12px 14px; display: grid; gap: 10px; }
     .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .head h2 { font-size: 16px; margin: 0; margin-right: auto; }
     .acts { display: flex; gap: 8px; flex-wrap: wrap; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
     .ok { color: var(--good); } .bad { color: var(--bad); } .wait { color: var(--muted); }
-    pre { margin: 4px 0 0; max-height: 200px; overflow: auto; font-size: 12px; background: var(--surface2); border-radius: 6px; padding: 6px 8px; white-space: pre-wrap; }
+    pre { margin: 4px 0 0; max-height: 200px; overflow: auto; font-size: 12px; background: var(--surface2); border-radius: calc(var(--radius) * 0.75); padding: 6px 8px; white-space: pre-wrap; }
     .hint { font-size: 13px; color: var(--muted); margin: 0; }
   `];
   project = "";

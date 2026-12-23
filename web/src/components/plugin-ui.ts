@@ -19,7 +19,7 @@ abstract class PluginUIHost extends Watched(LitElement) {
   static properties = { project: {}, ui: { state: true }, state: { state: true }, moved: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; }
-    .missing { max-width: 620px; margin: 40px auto; border: 1px dashed var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 8px; justify-items: start; background: var(--surface); }
+    .missing { max-width: 620px; margin: 40px auto; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.5); padding: 20px; display: grid; gap: 8px; justify-items: start; background: var(--surface); }
   `];
   project = "";
   ui?: PluginUI;

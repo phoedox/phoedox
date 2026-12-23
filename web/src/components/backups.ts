@@ -23,7 +23,7 @@ export class PhxBackups extends Watched(LitElement) {
     td.r { text-align: right; white-space: nowrap; }
     td button, td .btn { padding: 4px 10px; font-size: 13px; }
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .warn { border-left: 3px solid var(--bad); padding: 10px 14px; background: var(--surface); border-radius: 0 8px 8px 0; }
+    .warn { border-left: 3px solid var(--bad); padding: 10px 14px; background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
     input[type=file] { display: none; }
   `];
   s?: Status;

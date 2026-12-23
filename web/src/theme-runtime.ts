@@ -132,7 +132,7 @@ export function themeTokensCSS(d: ThemeData, strong: boolean): string {
   if (d.display?.family) root.push(`--font-display: ${fontStack({ family: quote(d.display.family) }, "system-ui, sans-serif")};`);
   if (d.mono?.family) root.push(`--font-mono: ${fontStack({ family: quote(d.mono.family) }, "ui-monospace, monospace")};`);
   if (d.radius > 0) root.push(`--radius: ${d.radius}px; --radius-card: ${Math.min(d.radius + 4, 28)}px;`);
-  else if (d.radius < 0) root.push("--radius: 0; --radius-card: 0;");
+  else if (d.radius < 0) root.push("--radius: 0px; --radius-card: 0px;");
   if (d.density && density[d.density]) root.push(`--ctl-py: ${density[d.density][0]}; --input-py: ${density[d.density][1]};`);
   const l = split(d.light), k = split(d.dark);
   const acc = strong ? ":root, :root[data-pc]" : ":root:not([data-pc])";

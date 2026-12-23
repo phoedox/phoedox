@@ -33,13 +33,13 @@ export class PhxFindReplace extends Watched(LitElement) {
     .opts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; }
     .opts label { display: inline-flex; gap: 6px; align-items: center; }
     .scope { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .picker { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px; display: grid; gap: 6px; }
+    .picker { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); padding: 8px; display: grid; gap: 6px; }
     .picker .list { max-height: 220px; overflow: auto; display: grid; gap: 2px; }
-    .picker label { display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 3px 4px; border-radius: 6px; color: var(--fg); }
+    .picker label { display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 3px 4px; border-radius: calc(var(--radius) * 0.75); color: var(--fg); }
     .picker .cat { color: var(--muted); font-size: 12px; margin-left: auto; }
     .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .sum { margin: 18px 0 8px; color: var(--muted); font-size: 14px; }
-    .doc { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 12px; overflow: hidden; }
+    .doc { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); margin-bottom: 12px; overflow: hidden; }
     .doc header { display: flex; gap: 10px; align-items: center; padding: 9px 12px; background: var(--surface2); }
     .doc header a { color: var(--fg); font-weight: 600; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .doc header .n { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
@@ -47,12 +47,12 @@ export class PhxFindReplace extends Watched(LitElement) {
     .doc li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 12px; border-top: 1px solid var(--line); font-size: 14px; }
     .doc li .where { color: var(--muted); font-size: 12px; font-family: var(--font-mono); white-space: nowrap; }
     .doc li .ctx { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
-    mark { background: var(--tb-yellow); color: var(--fg); border-radius: 3px; padding: 0 1px; }
-    del { background: var(--tb-red); color: var(--tc-red); text-decoration: line-through; border-radius: 3px; }
-    ins { background: var(--tb-green); color: var(--tc-green); text-decoration: none; border-radius: 3px; }
+    mark { background: var(--tb-yellow); color: var(--fg); border-radius: calc(var(--radius) * 0.375); padding: 0 1px; }
+    del { background: var(--tb-red); color: var(--tc-red); text-decoration: line-through; border-radius: calc(var(--radius) * 0.375); }
+    ins { background: var(--tb-green); color: var(--tc-green); text-decoration: none; border-radius: calc(var(--radius) * 0.375); }
     .chip.applied { background: var(--tb-green); color: var(--tc-green); } .chip.suggested { background: var(--tb-blue); color: var(--tc-blue); }
     .chip.skipped, .chip.failed { background: var(--tb-red); color: var(--tc-red); }
-    .confirm { border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); border-radius: 10px; padding: 12px; display: grid; gap: 10px; margin-top: 12px; max-width: 900px; }
+    .confirm { border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); border-radius: calc(var(--radius) * 1.25); padding: 12px; display: grid; gap: 10px; margin-top: 12px; max-width: 900px; }
     .more { color: var(--muted); font-size: 13px; padding: 7px 12px; border-top: 1px solid var(--line); }
   `];
 

@@ -45,13 +45,13 @@ export class PhxBoard extends LitElement {
     .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
     .tools .muted { font-size: 13px; }
     .cols { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; scrollbar-width: thin; }
-    .col { flex: 0 0 272px; background: var(--surface2); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; max-height: 75vh; }
+    .col { flex: 0 0 272px; background: var(--surface2); border-radius: calc(var(--radius) * 1.25); padding: 8px; display: flex; flex-direction: column; gap: 6px; max-height: 75vh; }
     .col.drop { box-shadow: inset 0 0 0 2px var(--accent); }
     .col header { display: flex; align-items: center; gap: 6px; padding: 2px 4px 4px; font-weight: 600; font-size: 14px; }
     .col header .n { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
     .col header .ok { color: var(--good); display: inline-flex; }
     .list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 8px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; text-align: left; font: inherit; color: var(--fg);
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; cursor: pointer; text-align: left; font: inherit; color: var(--fg);
       display: flex; flex-direction: column; gap: 6px; transition: border-color var(--dur-fast) ease, opacity var(--dur-fast) ease; }
     @media (hover: hover) and (pointer: fine) { .card:hover { border-color: var(--muted); } }
     .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -68,7 +68,7 @@ export class PhxBoard extends LitElement {
     .subs.edit input[type="date"] { width: 9.5em; flex: none; }
     .subs.edit button { flex: none; }
     .meta .progress.all { color: var(--good); }
-    .meta button.progress { all: unset; display: inline-flex; gap: 3px; align-items: center; cursor: pointer; border-radius: 4px; padding: 1px 4px; margin: -1px -4px;
+    .meta button.progress { all: unset; display: inline-flex; gap: 3px; align-items: center; cursor: pointer; border-radius: calc(var(--radius) * 0.5); padding: 1px 4px; margin: -1px -4px;
       transition: background-color var(--dur-fast) ease; }
     .meta button.progress[aria-expanded="true"] { background: var(--surface2); }
     @media (hover: hover) and (pointer: fine) { .meta button.progress:hover { background: var(--surface2); color: var(--fg); } }
@@ -83,10 +83,10 @@ export class PhxBoard extends LitElement {
     @media (prefers-reduced-motion: reduce) { .lift { animation: none; } }
     .card.before { box-shadow: 0 -3px 0 -1px var(--accent); }
     .card.done .title { color: var(--muted); text-decoration: line-through; }
-    .card .cover { margin: -8px -10px 0; width: calc(100% + 20px); max-height: 140px; object-fit: cover; border-radius: 7px 7px 0 0; display: block; }
+    .card .cover { margin: -8px -10px 0; width: calc(100% + 20px); max-height: 140px; object-fit: cover; border-radius: calc(var(--radius) * 0.875) calc(var(--radius) * 0.875) 0 0; display: block; }
     .desc-tools { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
     .desc-tools input[type=file] { display: none; }
-    dialog .prose img { display: block; max-width: 100%; margin: 6px 0; border-radius: 6px; }
+    dialog .prose img { display: block; max-width: 100%; margin: 6px 0; border-radius: calc(var(--radius) * 0.75); }
     .title { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
     .meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
     .meta .late { color: var(--bad); }
@@ -101,11 +101,11 @@ export class PhxBoard extends LitElement {
     .add input { flex: 1; font-size: 13.5px; padding: 6px 8px; }
     .addbtn { background: none; border: none; color: var(--muted); justify-content: flex-start; padding: 6px 4px; font-size: 13.5px; }
     @media (hover: hover) and (pointer: fine) { .addbtn:hover { color: var(--fg); } }
-    .colform { display: grid; gap: 8px; max-width: 640px; margin-bottom: 14px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; }
+    .colform { display: grid; gap: 8px; max-width: 640px; margin-bottom: 14px; padding: 12px; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 1.25); }
     .colrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; }
     .colrow label { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; white-space: nowrap; }
     .colrow button { padding: 5px 7px; }
-    dialog { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(620px, calc(100vw - 32px)); background: var(--bg); color: var(--fg);
+    dialog { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.75); padding: 18px 20px; width: min(620px, calc(100vw - 32px)); background: var(--bg); color: var(--fg);
       transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); @starting-style { opacity: 0; transform: scale(.97); } }
     dialog::backdrop { background: color-mix(in srgb, #000 35%, transparent); }
     dialog form { display: grid; gap: 10px; }
@@ -116,7 +116,7 @@ export class PhxBoard extends LitElement {
     dialog .prose { font-size: 14px; }
     dialog .desc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
     dialog .desc-head button { height: 28px; padding: 0 8px; font-size: 13px; }
-    dialog .desc-view { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); max-height: 320px; overflow: auto; }
+    dialog .desc-view { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); max-height: 320px; overflow: auto; }
     dialog .desc-view > :first-child { margin-top: 0; } dialog .desc-view > :last-child { margin-bottom: 0; }
     .hint { font-size: 12.5px; color: var(--muted); }
     @media (max-width: 600px) { dialog .two { grid-template-columns: 1fr; } }

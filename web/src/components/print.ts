@@ -21,7 +21,7 @@ export class PhxPrint extends LitElement {
     .bar .muted { font-size: 13px; }
     .paper { max-width: 820px; margin: 0 auto; padding: 32px 24px 80px; }
     .cover { min-height: 70vh; display: grid; align-content: center; gap: 14px; }
-    .cover .tile { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; background: var(--pl, var(--accent)); color: var(--on-color); font: 700 24px var(--font-body); }
+    .cover .tile { width: 64px; height: 64px; border-radius: calc(var(--radius) * 2); display: grid; place-items: center; background: var(--pl, var(--accent)); color: var(--on-color); font: 700 24px var(--font-body); }
     .cover h1 { font-size: 40px; margin: 0; }
     .cover p { color: var(--muted); margin: 0; max-width: 60ch; }
     .toc h2 { margin-top: 0; }

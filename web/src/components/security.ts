@@ -29,9 +29,9 @@ export class PhxSecurity extends Watched(LitElement) {
     form.pw { display: grid; gap: 12px; max-width: 460px; }
     .on { color: var(--good); font-size: 13px; font-weight: 600; }
     .setup { display: grid; grid-template-columns: 180px 1fr; gap: 18px; align-items: start; }
-    .setup img { width: 180px; height: 180px; border-radius: 8px; background: #fff; }
+    .setup img { width: 180px; height: 180px; border-radius: var(--radius); background: #fff; }
     @media (max-width: 600px) { .setup { grid-template-columns: 1fr; } }
-    .key { font-family: var(--font-mono); font-size: 14px; letter-spacing: .05em; word-break: break-all; background: var(--surface2); padding: 8px 10px; border-radius: 6px; user-select: all; }
+    .key { font-family: var(--font-mono); font-size: 14px; letter-spacing: .05em; word-break: break-all; background: var(--surface2); padding: 8px 10px; border-radius: calc(var(--radius) * 0.75); user-select: all; }
     form.inline { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-top: 10px; }
     form.inline label { flex: 1; min-width: 200px; }
     input.code { font-family: var(--font-mono); letter-spacing: .15em; }

@@ -22,7 +22,7 @@ export class PhxWebhooks extends LitElement {
     td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
     .ok { color: var(--good); } .failed { color: var(--bad); }
     form { display: grid; gap: 8px; max-width: 640px; }
-    fieldset { border: 1px solid var(--line); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+    fieldset { border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
     fieldset label { display: flex; gap: 5px; align-items: center; }
     fieldset input { width: auto; }
     .secret { border-color: var(--accent); }

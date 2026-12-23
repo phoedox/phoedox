@@ -18,7 +18,7 @@ export class PhxAgents extends LitElement {
     table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
     td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
     .off { color: var(--muted); text-decoration: line-through; }
-    .code { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 10px; max-width: 760px; margin: 8px 0; }
+    .code { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: calc(var(--radius) * 1.25); max-width: 760px; margin: 8px 0; }
     pre { margin: 0; white-space: pre-wrap; word-break: break-all; font-size: 13px; }
     .hint { font-size: 13px; color: var(--muted); margin: 0; }
     button.small { padding: 3px 9px; font-size: 13px; }

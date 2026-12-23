@@ -70,7 +70,7 @@ const listStyles = css`
   :host { display: block; }
   .items { display: grid; gap: 0; }
   .it { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 18px; border-top: 1px solid var(--line); }
-  .it .bx { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--surface2); color: var(--muted); }
+  .it .bx { width: 34px; height: 34px; border-radius: calc(var(--radius) * 1.125); display: grid; place-items: center; background: var(--surface2); color: var(--muted); }
   .it b { font-weight: 500; overflow-wrap: anywhere; }
   .it .by { color: var(--muted); font-size: 13px; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
   .it .sum { margin: 2px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
@@ -81,7 +81,7 @@ const listStyles = css`
   .chip select { padding: 1px 4px; font-size: 12px; width: auto; min-width: 0; }
   .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .empty, .off { color: var(--muted); font-size: 13.5px; padding: 0 18px 16px; margin: 0; }
-  .note { display: flex; gap: 8px; align-items: flex-start; margin: 0 18px 12px; padding: 8px 12px; border-radius: 10px; background: var(--surface2); font-size: 13px; }
+  .note { display: flex; gap: 8px; align-items: flex-start; margin: 0 18px 12px; padding: 8px 12px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 13px; }
   select { font: inherit; padding: 3px 6px; width: auto; }
   @media (max-width: 560px) { .it { grid-template-columns: minmax(0, 1fr); } .it .bx { display: none; } .acts { justify-content: flex-start; } }
 `;
@@ -276,7 +276,7 @@ export class PhxAppOrigin extends StoreList {
   static properties = { ...StoreList.properties, project: {}, doc: {}, origin: { attribute: false }, canEdit: { type: Boolean } };
   static styles = [base, listStyles, css`
     :host { display: block; }
-    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--surface2); font-size: 13px; color: var(--muted); }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 10px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 13px; color: var(--muted); }
     .bar.up { background: var(--accent-soft); color: var(--fg); }
     .bar button { padding: 2px 8px; font-size: 12.5px; }
   `];

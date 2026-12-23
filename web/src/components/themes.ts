@@ -84,7 +84,7 @@ export class PhxAppearance extends LitElement {
     .sugg.pending { color: var(--signal); }
     .sugg.accepted { color: var(--good); }
     :host { display: block; }
-    .note { display: flex; gap: 10px; align-items: flex-start; margin: 0 18px 14px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 13.5px; }
+    .note { display: flex; gap: 10px; align-items: flex-start; margin: 0 18px 14px; padding: 10px 12px; border-radius: calc(var(--radius) * 1.25); background: var(--surface2); font-size: 13.5px; }
     .note.warn { background: color-mix(in srgb, var(--signal) 14%, var(--surface)); }
     .slist .item .acts { display: flex; gap: 6px; }
     .empty { color: var(--muted); font-size: 13.5px; padding: 0 18px 16px; margin: 0; }
@@ -462,10 +462,10 @@ export class PhxThemeEditor extends LitElement {
     .shots { display: grid; gap: 6px; }
     .shots > span { font-size: 13px; color: var(--muted); }
     .shots .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .shots .thumb { position: relative; width: 72px; height: 54px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+    .shots .thumb { position: relative; width: 72px; height: 54px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.75); overflow: hidden; }
     .shots .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .shots .thumb .x { position: absolute; top: 2px; right: 2px; padding: 2px; min-height: 0; border-radius: 99px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
-    .shots .add { width: 72px; height: 54px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); cursor: pointer; }
+    .shots .add { width: 72px; height: 54px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: calc(var(--radius) * 0.75); color: var(--muted); cursor: pointer; }
     label.check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
     p.small { font-size: 12.5px; margin: 0; }
     ul.changes { list-style: none; margin: 0; padding: 0 18px; display: grid; gap: 2px; }
@@ -473,7 +473,7 @@ export class PhxThemeEditor extends LitElement {
     ul.changes li:first-child { border-top: 0; }
     ul.changes .vals { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
     ul.changes code { font: 12px var(--font-mono); color: var(--fg); }
-    .sw-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); display: inline-block; }
+    .sw-dot { width: 14px; height: 14px; border-radius: calc(var(--radius) * 0.5); border: 1px solid var(--line); display: inline-block; }
     p.sources { margin: 0 18px 8px; font-size: 13px; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
     .font-slot { display: grid; gap: 6px; align-content: start; }
     .font-slot button { justify-self: start; }
@@ -488,7 +488,7 @@ export class PhxThemeEditor extends LitElement {
     .side { position: sticky; top: calc(var(--header-h) + 16px); display: grid; gap: 12px; }
     .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; padding: 4px 18px 16px; }
     .color { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; font-size: 13.5px; }
-    .color input[type=color] { width: 34px; height: 30px; padding: 2px; border-radius: 7px; cursor: pointer; }
+    .color input[type=color] { width: 34px; height: 30px; padding: 2px; border-radius: calc(var(--radius) * 0.875); cursor: pointer; }
     .color .lbl { display: grid; min-width: 0; }
     .color .lbl small { color: var(--muted); font: 11.5px var(--font-mono); }
     .color .lbl .set { color: var(--fg); }
@@ -499,7 +499,7 @@ export class PhxThemeEditor extends LitElement {
     .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 0 18px 16px; }
     textarea.css { min-height: 180px; }
     .problems { display: grid; gap: 6px; padding: 0 18px 16px; margin: 0; list-style: none; }
-    .problems li { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: 13px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--bad) 9%, var(--surface)); }
+    .problems li { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: 13px; padding: 6px 10px; border-radius: var(--radius); background: color-mix(in srgb, var(--bad) 9%, var(--surface)); }
     .problems li button { padding: 3px 9px; font-size: 12.5px; }
     .ok { display: flex; gap: 6px; align-items: center; color: var(--good); font-size: 13.5px; padding: 0 18px 16px; margin: 0; }
     .rel { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); padding: 0 18px 14px; }
@@ -508,10 +508,10 @@ export class PhxThemeEditor extends LitElement {
     /* The preview draws with the theme's tokens in its own box. */
     .pv { border: 1px solid var(--line); border-radius: var(--radius-card, 12px); overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--font-body); }
     .pv .ph { display: flex; gap: 8px; align-items: center; height: 38px; padding: 0 12px; background: var(--header-bg, var(--surface)); border-bottom: 1px solid var(--line); font: 600 13px var(--font-display); }
-    .pv .ph i { width: 14px; height: 14px; border-radius: 4px; background: var(--accent); }
+    .pv .ph i { width: 14px; height: 14px; border-radius: calc(var(--radius) * 0.5); background: var(--accent); }
     .pv .pb { display: grid; grid-template-columns: 92px 1fr; min-height: 250px; }
     .pv nav { background: var(--sidebar-bg, var(--bg)); border-right: 1px solid var(--line); padding: 10px 8px; display: grid; gap: 4px; align-content: start; font-size: 12px; }
-    .pv nav span { padding: 4px 6px; border-radius: 6px; color: var(--muted); }
+    .pv nav span { padding: 4px 6px; border-radius: calc(var(--radius) * 0.75); color: var(--muted); }
     .pv nav span.on { background: var(--surface); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
     .pv .main { padding: 12px; display: grid; gap: 10px; align-content: start; }
     .pv .card { padding: 12px; display: grid; gap: 8px; }
@@ -522,7 +522,7 @@ export class PhxThemeEditor extends LitElement {
     .pv input { font-size: 12.5px; }
     .pv .chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .pv .good { color: var(--good); } .pv .bad { color: var(--bad); } .pv .sig { color: var(--signal); }
-    .pv code { font: 12px var(--font-mono); background: var(--surface2); padding: 1px 5px; border-radius: 4px; }
+    .pv code { font: 12px var(--font-mono); background: var(--surface2); padding: 1px 5px; border-radius: calc(var(--radius) * 0.5); }
     @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .side { position: static; } }
   `];
 
@@ -851,7 +851,7 @@ export class PhxThemeEditor extends LitElement {
     if (font(d.display, "system-ui")) vars.push(`--font-display:${font(d.display, "system-ui, sans-serif")}`);
     if (font(d.mono, "monospace")) vars.push(`--font-mono:${font(d.mono, "ui-monospace, monospace")}`);
     if (d.radius > 0) vars.push(`--radius:${d.radius}px`, `--radius-card:${Math.min(d.radius + 4, 28)}px`);
-    else if (d.radius < 0) vars.push("--radius:0", "--radius-card:0");
+    else if (d.radius < 0) vars.push("--radius:0px", "--radius-card:0px");
     const dens = { compact: ["4px", "5px"], normal: ["7px", "8px"], comfortable: ["10px", "11px"] }[d.density as "compact"];
     if (dens) vars.push(`--ctl-py:${dens[0]}`, `--input-py:${dens[1]}`);
     vars.push(`color-scheme:${this.mode}`);

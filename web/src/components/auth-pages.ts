@@ -129,7 +129,7 @@ customElements.define("phx-signup", PhxSignup);
 export class PhxIdentify extends Watched(LitElement) {
   static properties = { client: { state: true }, error: { state: true }, busy: { state: true } };
   static styles = [base, authPage, css`
-    .who { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+    .who { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); }
     .who b { display: block; }
     ul { margin: 0; padding-left: 20px; line-height: 1.6; }
   `];

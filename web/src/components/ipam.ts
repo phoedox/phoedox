@@ -15,10 +15,10 @@ export class PhxIpam extends LitElement {
   static styles = [base, css`
     :host { display: block; max-width: 1050px; margin: 0 auto; padding: 24px 16px 60px; }
     :host([embedded]) { max-width: none; padding: 0; }
-    .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); margin-bottom: 12px; }
+    .card { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); padding: 12px 14px; background: var(--surface); margin-bottom: 12px; }
     .card header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
     .card header b { font-size: 16px; }
-    .bar { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; margin: 8px 0; }
+    .bar { height: 8px; border-radius: calc(var(--radius) * 0.5); background: var(--surface2); overflow: hidden; margin: 8px 0; }
     .bar span { display: block; height: 100%; background: var(--accent); }
     table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
     td { border-bottom: 1px solid var(--line); padding: 3px 8px; }

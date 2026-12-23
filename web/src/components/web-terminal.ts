@@ -12,7 +12,7 @@ export class PhxWebTerminal extends LitElement {
     :host { display: block; }
     .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; }
     .bar b { margin-right: auto; }
-    .term { height: 420px; border-radius: 8px; overflow: hidden; }
+    .term { height: 420px; border-radius: var(--radius); overflow: hidden; }
     .note { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
   `];
   project = "";
