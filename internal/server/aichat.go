@@ -189,6 +189,16 @@ func (a *api) discoverAIModels(w http.ResponseWriter, r *http.Request) {
 	respond(w, ms, err)
 }
 
+func (a *api) checkAIModel(w http.ResponseWriter, r *http.Request) {
+	var in core.ModelCheckInput
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	v, err := a.core.CheckAIModel(r.Context(), actorOf(r), chi.URLParam(r, "o"), in.Model)
+	respond(w, v, err)
+}
+
 func (a *api) loadAIPrices(w http.ResponseWriter, r *http.Request) {
 	var in core.PriceLoadInput
 	if err := decode(r, &in); err != nil {

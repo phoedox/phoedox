@@ -7,6 +7,7 @@ import { base } from "./shared";
 import "./ai-providers";
 import "./org-prices";
 import "./member-budgets";
+import "./model-check";
 import { toast } from "./toasts";
 
 interface OrgAIChat {
@@ -18,7 +19,7 @@ interface ChatModel { ref: string; provider: string; label: string; own?: boolea
 /** AI chat of an organization (ADR-0066): switch and budgets for org admins;
  * system admins also set the organization's limit. */
 export class PhxOrgAIChat extends LitElement {
-  static properties = { org: {}, cap: {}, info: { state: true }, models: { state: true } };
+  static properties = { org: {}, cap: {}, info: { state: true }, models: { state: true }, picked: { state: true } };
   models: ChatModel[] = [];
   static styles = [base, css`
     :host { display: block; }
@@ -30,6 +31,8 @@ export class PhxOrgAIChat extends LitElement {
     h3 { font-size: 15px; margin: 18px 0 6px; font-family: var(--font-display); }
   `];
   org = "";
+  /** The model chosen in the form, before it is saved. */
+  picked?: string;
   /** The organization's cap set by system admins (cents; null = default). */
   cap: number | null = null;
   info?: OrgAIChat;
@@ -92,10 +95,11 @@ export class PhxOrgAIChat extends LitElement {
       <label class="field">${t("orgs.ai_chat_budget")}<input name="budget" type="number" min="0" step="0.01" .value=${val(i.budget)} placeholder="∞"></label>
       <label class="field">${t("orgs.ai_chat_user_budget")}<input name="user" type="number" min="0" step="0.01" .value=${val(i.userBudget)} placeholder=${i.defaultUserBudget ? dollars(i.defaultUserBudget, loc) : "∞"}></label>
       ${currentUser.get()?.isAdmin ? html`<label class="field">${t("orgs.ai_chat_cap")}<input name="cap" type="number" min="0" step="0.01" .value=${val(this.cap)} placeholder=${t("orgs.ai_chat_cap_default")}></label>` : ""}
-      <label class="field">${t("orgs.ai_chat_default_model")}<select name="model">
+      <label class="field">${t("orgs.ai_chat_default_model")}<select name="model" @change=${(e: Event) => (this.picked = (e.target as HTMLSelectElement).value)}>
         <option value="" ?selected=${!i.defaultModel}>${t("orgs.ai_chat_model_instance")}</option>
         ${this.models.map((m) => html`<option value=${m.ref} ?selected=${i.defaultModel === m.ref}>${m.provider}: ${m.label}</option>`)}
       </select></label>
+      <phx-model-check .org=${this.org} .model=${this.picked ?? i.defaultModel}></phx-model-check>
       <p class="muted">${t("orgs.ai_chat_used", { used: dollars(i.usedCents, loc) })}</p>
       <h3>${t("orgs.prices.title")}</h3>
       <label class="switch"><input type="checkbox" name="hide" .checked=${i.pricesHidden || i.pricesHiddenAdmin} ?disabled=${i.pricesHiddenAdmin}> ${t("orgs.prices.hide")}</label>

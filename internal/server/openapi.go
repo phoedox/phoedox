@@ -652,6 +652,8 @@ var apiDocs = map[string]op{
 	"DELETE /admin/ai/providers/{id}":                        {Tag: "admin", Summary: "Remove a model provider."},
 	"POST /admin/ai/providers/{id}/models":                   {Tag: "admin", Summary: "Ask the provider which models it offers.", Out: []string{}},
 	"POST /admin/ai/prices":                                  {Tag: "admin", Summary: "Propose model prices from a source (phoedox, openrouter, provider) for the models of a provider form; changes nothing (ADR-0099).", In: core.PriceLoadInput{}, Out: core.PriceLoad{}},
+	"POST /admin/ai/model-check":                             {Tag: "admin", Summary: "Check a model against the provider's data rules (OpenRouter zero data retention); may send a one-token test request. Warns before a model becomes the default.", In: core.ModelCheckInput{}, Out: core.ModelCheck{}},
+	"POST /orgs/{o}/ai/model-check":                          {Tag: "orgs", Summary: "Check a model against the provider's data rules (OpenRouter zero data retention). Org admins.", In: core.ModelCheckInput{}, Out: core.ModelCheck{}},
 	"GET /orgs/{o}/ai/providers":                             {Tag: "orgs", Summary: "The organization's own model providers (own keys). Org admins.", Out: []store.AIProvider{}},
 	"POST /orgs/{o}/ai/providers":                            {Tag: "orgs", Summary: "Add an own model provider of the organization. Its address must be public on hosted instances.", In: core.AIProviderInput{}, Out: store.AIProvider{}},
 	"PUT /orgs/{o}/ai/providers/{id}":                        {Tag: "orgs", Summary: "Change an own model provider.", In: core.AIProviderInput{}, Out: store.AIProvider{}},

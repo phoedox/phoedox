@@ -8,6 +8,7 @@ import { base } from "./shared";
 import "./ai-providers";
 import type { AIProvider } from "./ai-providers";
 import { toast } from "./toasts";
+import "./model-check";
 import { Watched } from "../watched";
 
 interface AIChat { enabled: boolean; configured: boolean; defaultModel: string; orgBudget: number; userBudget: number; instanceCap: number; usedCents: number; chargedCents?: number; pricesHiddenPersonal?: boolean }
@@ -51,7 +52,7 @@ export class PhxAdminSettings extends Watched(LitElement) {
           <select @change=${(e: Event) => this.set({ aiChat: { defaultModel: (e.target as HTMLSelectElement).value } } as any)}>
             <option value="" ?selected=${!c.defaultModel}>${t("admin.ai_chat_first_model")}</option>
             ${this.providers.filter((p) => p.enabled).flatMap((p) => p.models.map((m) => html`<option value=${`${p.id}/${m.id}`} ?selected=${c.defaultModel === `${p.id}/${m.id}`}>${p.name}: ${m.label || m.id}</option>`))}
-          </select></label>`
+          </select></label><phx-model-check .model=${c.defaultModel}></phx-model-check>`
         : html`<p class="muted">${icon("CircleAlert", 14)} ${t("admin.ai_chat_not_configured")}</p>`}
       </div></section>
       <section class="scard"><header><h2>${t("sx.admin.budgets")}</h2><p>${t("admin.ai_chat_budget_hint")}</p></header><div class="body">
