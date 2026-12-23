@@ -125,8 +125,9 @@ export class PhxProject extends Watched(LitElement) {
        moves in under a guide line that starts below the chevron, so a page
        inside the folder is clearly deeper than the folder itself. */
     .sub > .grp { margin-left: 14px; padding-left: 6px; border-left: 1px solid var(--line); }
-    /* Top-level folders are section headings; sub-folders are rows with a
-       folder icon in normal case, so they never look like another heading. */
+    /* Every folder has a folder icon. Top-level folders are section headings;
+       sub-folders are rows in normal case, so they never look like another heading. */
+    .lbl .fold .ico + .ico { flex: none; }
     .sub > .lbl { font-size: 14px; letter-spacing: normal; text-transform: none; font-weight: 500; padding: 5px 8px; border-radius: 6px; }
     .sub > .lbl .fold { gap: 6px; }
     @media (hover: hover) and (pointer: fine) { .sub > .lbl:hover { background: var(--surface2); color: var(--fg); } }
@@ -964,7 +965,7 @@ export class PhxProject extends Watched(LitElement) {
       return html`<div class=${depth ? "grp sub" : "grp"}>
         <div class="lbl ${this.dropClass(me)}" draggable=${canEdit ? "true" : "false"} @dragstart=${(e: DragEvent) => this.sideDragStart(e, me, canEdit)} @dragover=${(e: DragEvent) => this.sideDragOver(e, me)} @dragleave=${() => (this.sideDrop = "")} @drop=${(e: DragEvent) => this.sideDropOn(e, me)} @dragend=${() => { this.sideDrag = undefined; this.sideDrop = ""; }}>
           <button class="fold" aria-expanded=${open ? "true" : "false"} aria-controls=${id} @click=${() => this.toggleCategory(n.path)}
-            @contextmenu=${(e: MouseEvent) => this.openCtx(e, { folder: n.path })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { folder: n.path })}>${icon("ChevronDown", 12)}${depth ? icon(open ? "FolderOpen" : "Folder", 15) : ""}<span>${n.name}</span></button>
+            @contextmenu=${(e: MouseEvent) => this.openCtx(e, { folder: n.path })} @keydown=${(e: KeyboardEvent) => this.openCtx(e, { folder: n.path })}>${icon("ChevronDown", 12)}${icon(open ? "FolderOpen" : "Folder", depth ? 15 : 13)}<span>${n.name}</span></button>
           ${canEdit ? html`<button class="add" title=${t("create.here", { category: n.name })} aria-label=${t("create.here", { category: n.name })} @click=${() => this.create(n.path)}>${icon("Plus", 13)}</button>` : ""}
         </div>
         ${open ? html`<div id=${id} class="grp">${mixed(n).map((it) => (it.kind === "folder" ? group(it.node!, depth + 1) : this.docLink(it.doc!, here, it, canEdit)))}
