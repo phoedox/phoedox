@@ -67,7 +67,7 @@ func (s *Service) personalAsk(ctx context.Context, a Actor, job string, system [
 	}
 	turn, err := client.Stream(ctx, ai.Request{Model: m.Model, System: system, MaxTokens: maxTokens, History: []ai.Message{{Raw: ai.UserMessage(prompt, nil)}}}, func(ai.Event) {})
 	if err != nil {
-		return "", invalid("validation.app_ai_failed", nil, "the AI did not answer")
+		return "", aiCallFailed(job, m, err)
 	}
 	s.RecordAIUsage(ctx, a, ChatStatus{}, job, m, turn.Usage)
 	var b strings.Builder

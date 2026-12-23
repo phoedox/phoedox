@@ -936,7 +936,7 @@ func (s *Service) askAppAI(ctx context.Context, a Actor, ref, docID, prompt stri
 	}
 	turn, err := client.Stream(ctx, ai.Request{Model: m.Model, System: system, MaxTokens: 2000, History: []ai.Message{{Raw: ai.UserMessage(prompt, nil)}}}, func(ai.Event) {})
 	if err != nil {
-		return AppAIAnswer{}, invalid("validation.app_ai_failed", nil, "the AI did not answer")
+		return AppAIAnswer{}, aiCallFailed("app:"+docID, m, err)
 	}
 	s.RecordAIUsage(ctx, a, cs, "app:"+docID, m, turn.Usage)
 	var b strings.Builder

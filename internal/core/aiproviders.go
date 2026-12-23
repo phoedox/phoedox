@@ -2,6 +2,8 @@ package core
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"math"
 	"net/url"
 	"slices"
@@ -451,4 +453,26 @@ func trimErr(err error) string {
 
 func errorsIsBlocked(err error) bool {
 	return err != nil && strings.Contains(err.Error(), requests.ErrBlocked.Error())
+}
+
+// aiCallFailed logs why a one-shot AI call (theme, app) failed and turns it
+// into a translated error, so people see whether the key was refused, the
+// provider is busy or the request was refused, instead of only "no answer".
+func aiCallFailed(job string, m ChatModel, err error) error {
+	if errors.Is(err, context.Canceled) {
+		return err
+	}
+	slog.Warn("ai call failed", "job", job, "model", m.Ref, "err", err)
+	var apiErr *ai.APIError
+	if errors.As(err, &apiErr) {
+		switch {
+		case apiErr.Status == 401 || apiErr.Status == 403:
+			return invalid("ai_chat.error.key", nil, "the AI provider refused the API key")
+		case apiErr.Status == 429 || apiErr.Status == 529:
+			return invalid("ai_chat.error.busy", nil, "the AI provider is busy; try again in a minute")
+		case apiErr.Status == 400 || apiErr.Status == 404:
+			return invalid("ai_chat.error.request", nil, "the AI provider refused the request")
+		}
+	}
+	return invalid("validation.app_ai_failed", nil, "the AI did not answer")
 }
