@@ -19,6 +19,7 @@ const (
 	DocWhiteboard = "whiteboard" // a canvas drawn together live, published automatically (ADR-0068)
 	DocApp        = "app"        // a small web program in an isolated frame (apps-definition)
 	DocCalendar   = "calendar"   // the project's dates and external calendars, filtered (ADR-0089)
+	DocVariants   = "variants"   // a group of app or whiteboard variants, one sub-page each (ADR-0122)
 )
 
 // Document is a page of any document type.

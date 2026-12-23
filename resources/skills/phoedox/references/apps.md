@@ -10,6 +10,9 @@ change on a whiteboard (flows, mock-ups), draw a prototype with
 later with "Make it an app", which creates an app whose `index.html` plays
 the prototype – build on that file with `edit_app`.
 
+Asked for **several versions** of an app? Create each as its own app with
+the same `variants` value – see `variants.md`.
+
 ## Files
 
 - `index.html` (plain HTML/CSS/JS), or `app.tsx` / `app.jsx` (React) –

@@ -91,6 +91,12 @@ link when someone wants to work on the board alone (it needs sign-in, like the p
            {"from": "nas", "to": "box", "label": "nightly 2:00", "dashed": true}]}
 ```
 
+## Variants
+
+Asked for **several versions** of a board or a prototype? Draw each on its
+own whiteboard with the same `variants` value (`draw_screens`,
+`draw_diagram`, `save_whiteboard` without `document`) – see `variants.md`.
+
 ## Prototypes
 
 A prototype is a set of screens on a board that people play like an app: full screen in a

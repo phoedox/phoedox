@@ -22,6 +22,7 @@ const fieldsOf: Record<Doc["type"], Field[]> = {
   whiteboard: [],
   app: [],
   calendar: [],
+  variants: [],
 };
 
 /** Side-by-side translation of a page or decision (ADR-0028). */

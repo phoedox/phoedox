@@ -31,6 +31,7 @@ examples:
 | Floor plans (with a complete example) | `references/floorplans.md` |
 | Whiteboards: diagrams, single changes, arrow anchor points, rounded corners, comments | `references/whiteboards.md` |
 | Apps: build, fix errors, data bridge levels, storage, collections, files, devices, assets, screenshots, watching comments | `references/apps.md` |
+| Several versions of an app or whiteboard: variants groups (`variants` parameter, `get_variants`) | `references/variants.md` |
 | Languages: translations, stale translations, folder names | `references/languages.md` |
 | Monitoring, APIs, maintenance, real devices, plugins, documentation health | `references/operations.md` |
 | Flows across areas: document a network, onboard a server, troubleshoot, move existing docs in, prototype a process and hand it off to Git (`prototype_brief`, `handoff_package`, `start_handoff`), show your coding work as a run on a card (`report_run`) | `references/workflows.md` |
@@ -49,6 +50,7 @@ examples:
 | `whiteboard` | a canvas drawn together live; also clickable prototypes | `draw_diagram` or `draw_screens` (without `document`), or `save_whiteboard` | whiteboards.md |
 | `app` | a small web program (HTML/JS or React) in an isolated frame | `create_app` | apps.md |
 | `calendar` | the project's dates and external calendars as a month or a list, with filters | `create_calendar` | blocks/calendar.md |
+| `variants` | a group of app or whiteboard variants, one page each; people compare and choose | `variants` parameter of `create_app` and the whiteboard tools; read with `get_variants` | variants.md |
 
 Plugins can add **further document types** (ADR-0087); `get_project` lists them under
 `documentTypes`. Their content is a JSON object in the plugin's format: create one with

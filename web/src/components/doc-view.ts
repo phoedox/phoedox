@@ -67,7 +67,7 @@ export const prose = `
 
 /** Documents that always use the whole width (boards, plans, plugin types that ask for it). */
 function fullWidth(d: Doc): boolean {
-  return ["board", "whiteboard", "app", "calendar"].includes(d.type) || !!pluginDocType(d.type)?.wide;
+  return ["board", "whiteboard", "app", "calendar", "variants"].includes(d.type) || !!pluginDocType(d.type)?.wide;
 }
 
 export class PhxDocView extends Watched(LitElement) {
@@ -571,6 +571,13 @@ export class PhxDocView extends Watched(LitElement) {
         : html`<div class=${h.op === "+" ? "add" : h.op === "-" ? "del" : ""}>${h.text}</div>`) : html`<div class="fold">${t("history.no_changes")}</div>`}</div>` : ""}`;
   }
 
+  /** Adds a variant (a copy) of an app or whiteboard; it becomes a group first (ADR-0122). */
+  private async addVariant(d: Doc) {
+    const { addVariant } = await import("./variants");
+    const group = await addVariant(this.project, d.id, d.id);
+    if (group) navigate(`/p/${this.project}/d/${group}`);
+  }
+
   private body(d: Doc) {
     const c = d.content ?? {};
     if (d.type === "board") return html`${c.description ? html`<div class="prose">${unsafeHTML(renderMarkdown(c.description, this.project, d.id))}</div>` : ""}
@@ -579,12 +586,18 @@ export class PhxDocView extends Watched(LitElement) {
       // The editor (with Rough.js) loads only when a whiteboard is opened.
       void import("./whiteboard");
       // On a wall display the board fills the screen (as a page of its own).
-      return html`<phx-whiteboard ?standalone=${this.kiosk} .project=${this.project} .doc=${d} ?canEdit=${!this.kiosk && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")}></phx-whiteboard>`;
+      if (d.parentId && !this.kiosk) void import("./variants");
+      return html`${d.parentId && !this.kiosk ? html`<phx-variant-note .project=${this.project} .doc=${d}></phx-variant-note>` : ""}<phx-whiteboard ?standalone=${this.kiosk} .project=${this.project} .doc=${d} ?canEdit=${!this.kiosk && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")}></phx-whiteboard>`;
     }
     if (d.type === "calendar") return html`<phx-calendar-doc .project=${this.project} .doc=${d} ?canEdit=${!this.kiosk && ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "")} @changed=${() => this.reload()}></phx-calendar-doc>`;
     if (d.type === "app") {
       void import("./apps");
-      return html`<phx-app-view .project=${this.project} .doc=${d}></phx-app-view>`;
+      return html`${d.parentId ? html`<phx-variant-note .project=${this.project} .doc=${d}></phx-variant-note>` : ""}<phx-app-view .project=${this.project} .doc=${d}></phx-app-view>`;
+    }
+    if (d.type === "variants") {
+      // A group of app or whiteboard variants (ADR-0122).
+      void import("./variants");
+      return html`<phx-variants .project=${this.project} .doc=${d}></phx-variants>`;
     }
     // Reading the plugin blocks re-renders once a project's plugins are known (ADR-0086).
     if (d.type === "markdown") return html`<div class="prose page-md" data-plugin-blocks=${pluginBlocks.get().size} @change=${this.onTask}>${unsafeHTML(renderMarkdown(withoutTitle(c.markdown ?? "", d.title), this.project, d.id))}</div>`;
@@ -944,7 +957,7 @@ export class PhxDocView extends Watched(LitElement) {
     return html`<article class=${wide || fullWidth(d) ? "enter wide" : "enter"} @click=${this.onClick}
       @mouseover=${this.onHover} @mouseout=${this.hideGutter} @comments-changed=${this.onComments} @show-block=${this.showBlock}
       @contextmenu=${this.onColorMenu}>
-      ${d.type === "link" || d.type === "whiteboard" || d.type === "app" ? "" : html`<div class="cbtns" role="group" aria-label=${t("comment.block")}>
+      ${d.type === "link" || d.type === "whiteboard" || d.type === "app" || d.type === "variants" ? "" : html`<div class="cbtns" role="group" aria-label=${t("comment.block")}>
         <button class="ghost" title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${this.commentBlock}>${icon("MessageSquarePlus", 15)}</button>
         <button class="ghost count" style="display:none" title=${t("comment.show_threads")} @click=${this.showThread}>${icon("MessageSquare", 13)}<span></span></button>
         <button class="ghost img" style="display:none" title=${t("imgexp.button")} aria-label=${t("imgexp.button")} @click=${this.exportBlock}>${icon("ImageDown", 15)}</button>
@@ -974,7 +987,8 @@ export class PhxDocView extends Watched(LitElement) {
           <a class="btn ghost icon" href="/print/${this.project}?doc=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title=${t("print.page")} aria-label=${t("print.page")}>${icon("FileDown", 15)}</a>
           ${canEdit ? html`<button class="ghost" @click=${() => this.renderRoot.querySelector<PhxDocShare>("phx-doc-share")!.open()}>${icon("Share2", 14)} ${t("share.button")}</button>
           ${this.translateButton(d)}
-          ${this.draft && !pluginDocType(d.type) ? "" : html`<a class="btn ghost" href="/p/${this.project}/d/${d.id}/edit">${icon("Pencil", 14)} ${t("doc.edit")}</a>`}
+          ${(d.type === "app" || d.type === "whiteboard") && !this.kiosk ? html`<button class="ghost" title=${t("variants.add_help")} @click=${() => this.addVariant(d)}>${icon("CopyPlus", 14)} ${t("variants.add")}</button>` : ""}
+          ${(this.draft && !pluginDocType(d.type)) || d.type === "variants" ? "" : html`<a class="btn ghost" href="/p/${this.project}/d/${d.id}/edit">${icon("Pencil", 14)} ${t("doc.edit")}</a>`}
           ${this.confirming
             ? html`<span class="muted">${t("doc.delete_confirm")}</span><button class="danger" @click=${this.deleteDoc}>${t("doc.delete")}</button><button class="ghost" @click=${() => (this.confirming = false)}>${t("doc.cancel")}</button>`
             : html`<button class="danger" @click=${() => (this.confirming = true)}>${icon("Trash2", 14)} ${t("doc.delete")}</button>`}` : ""}

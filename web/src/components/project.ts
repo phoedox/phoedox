@@ -50,7 +50,7 @@ import "./ai-chat";
 import type { PhxCreateDialog } from "./create-dialog";
 import { Watched } from "../watched";
 
-const typeIcon: Record<Doc["type"], string> = { markdown: "FileText", adr: "Scale", link: "ExternalLink", board: "SquareKanban", floorplan: "LandPlot", whiteboard: "Presentation", app: "AppWindow", calendar: "CalendarDays" };
+const typeIcon: Record<Doc["type"], string> = { markdown: "FileText", adr: "Scale", link: "ExternalLink", board: "SquareKanban", floorplan: "LandPlot", whiteboard: "Presentation", app: "AppWindow", calendar: "CalendarDays", variants: "Layers" };
 /** Icon of a document type; plugin types bring their own (ADR-0087). */
 const docIcon = (type: string) => typeIcon[type] ?? lucideName(pluginDocType(type)?.icon ?? "puzzle");
 

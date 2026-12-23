@@ -307,6 +307,11 @@ type DocumentInput struct {
 	Parent string `json:"parent,omitempty"`
 	// ExtRef is the document's own number in another system ("D-640").
 	ExtRef string `json:"extRef,omitempty"`
+	// VariantGroup is the content of a variants group (ADR-0122).
+	VariantGroup *VariantGroup `json:"variants,omitempty"`
+	// Group puts a new app or whiteboard into a variants group (id, slug or
+	// title; created when none has that title).
+	Group string `json:"group,omitempty"`
 	// After places the new document right after another one (slug or id);
 	// without a category it goes into that document's category.
 	After string `json:"after,omitempty"`
@@ -326,6 +331,8 @@ type DocumentPatch struct {
 	Whiteboard *Whiteboard     `json:"whiteboard,omitempty"`
 	App        *App            `json:"app,omitempty"`
 	Calendar   *CalendarSpec   `json:"calendar,omitempty"`
+	// VariantGroup changes a variants group (description; of stays).
+	VariantGroup *VariantGroup `json:"variants,omitempty"`
 	// Content replaces the content of a document of a plugin's type.
 	Content       json.RawMessage `json:"content,omitempty"`
 	ExtRef        *string         `json:"extRef,omitempty"`
@@ -351,6 +358,14 @@ type DocResult struct {
 // text used for mention extraction.
 func content(typ, markdown string, adr *ADR, link *Link, board *Board, extra ...any) (store.JSON, string, error) {
 	switch typ {
+	case store.DocVariants:
+		var g *VariantGroup
+		for _, x := range extra {
+			if v, ok := x.(*VariantGroup); ok {
+				g = v
+			}
+		}
+		return variantsContent(g)
 	case store.DocCalendar:
 		var cs *CalendarSpec
 		for _, x := range extra {
@@ -428,7 +443,7 @@ func content(typ, markdown string, adr *ADR, link *Link, board *Board, extra ...
 				return v.content, v.text, nil
 			}
 		}
-		return nil, "", invalid("validation.doc_type", nil, "type must be markdown, adr, link, board, whiteboard, app, calendar or a type of an active plugin (e.g. floorplan)")
+		return nil, "", invalid("validation.doc_type", nil, "type must be markdown, adr, link, board, whiteboard, app, calendar, variants or a type of an active plugin (e.g. floorplan)")
 	}
 }
 
@@ -519,7 +534,18 @@ func (s *Service) CreateDocument(ctx context.Context, a Actor, ref string, in Do
 		}
 		in.Content = json.RawMessage(pd.content)
 	}
-	if _, _, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Whiteboard, in.App, in.Calendar, pd); err != nil {
+	if in.Group == "" && (in.Type == store.DocApp || in.Type == store.DocWhiteboard) {
+		in.Group = variantsFrom(ctx)
+	}
+	if in.Group != "" && in.Type != store.DocApp && in.Type != store.DocWhiteboard {
+		return DocResult{}, invalid("validation.variants_type", map[string]any{"type": in.Type}, "only apps and whiteboards can be variants")
+	}
+	if in.Type == store.DocVariants && in.VariantGroup != nil {
+		g := *in.VariantGroup
+		g.Chosen, g.Decision = "", "" // server-maintained
+		in.VariantGroup = &g
+	}
+	if _, _, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Whiteboard, in.App, in.Calendar, pd, in.VariantGroup); err != nil {
 		return DocResult{}, err
 	}
 	in.ExtRef = strings.TrimSpace(in.ExtRef)
@@ -565,9 +591,20 @@ func (s *Service) createDocument(ctx context.Context, a Actor, p store.Project, 
 			return DocResult{}, err
 		}
 	}
-	c, text, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Whiteboard, in.App, in.Calendar, pd)
+	c, text, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Whiteboard, in.App, in.Calendar, pd, in.VariantGroup)
 	if err != nil {
 		return DocResult{}, err
+	}
+	if in.Group == "" && (in.Type == store.DocApp || in.Type == store.DocWhiteboard) {
+		in.Group = variantsFrom(ctx)
+	}
+	if in.Group != "" {
+		// A variant (ADR-0122): it lives under its group, out of the sidebar.
+		g, err := s.variantGroupFor(ctx, a, p, in.Group, in.Type, in.Category)
+		if err != nil {
+			return DocResult{}, err
+		}
+		in.Parent, in.Category, in.After, in.Group = g.ID, g.Category, "", ""
 	}
 	if in.After != "" {
 		cat := strings.TrimSpace(in.Category)
@@ -716,6 +753,7 @@ func (s *Service) patched(ctx context.Context, p store.Project, cur store.Docume
 	var wb *Whiteboard
 	var app *App
 	var cal *CalendarSpec
+	var vg *VariantGroup
 	switch cur.Type {
 	case store.DocCalendar:
 		cal = &CalendarSpec{}
@@ -765,6 +803,12 @@ func (s *Service) patched(ctx context.Context, p store.Project, cur store.Docume
 			next.Responses, next.Chosen, next.ChosenOptions = adr.Responses, adr.Chosen, adr.ChosenOptions
 			adr = &next
 		}
+	case store.DocVariants:
+		vg = &VariantGroup{}
+		_ = json.Unmarshal(cur.Content, vg)
+		if patch.VariantGroup != nil {
+			vg.Description = patch.VariantGroup.Description // of, chosen and decision stay
+		}
 	case store.DocLink:
 		link = &Link{}
 		_ = json.Unmarshal(cur.Content, link)
@@ -794,7 +838,7 @@ func (s *Service) patched(ctx context.Context, p store.Project, cur store.Docume
 			return doc, "", nil, err
 		}
 	}
-	c, text, err := content(cur.Type, md, adr, link, board, wb, app, cal, pd)
+	c, text, err := content(cur.Type, md, adr, link, board, wb, app, cal, pd, vg)
 	doc.Content = c
 	return doc, text, related, err
 }

@@ -92,6 +92,7 @@ type drawDiagramIn struct {
 	Title    string `json:"title,omitempty" jsonschema:"title of a new whiteboard"`
 	Category string `json:"category,omitempty"`
 	Mermaid  string `json:"mermaid,omitempty" jsonschema:"a Mermaid flowchart (graph/flowchart) to turn into shapes instead of nodes and edges"`
+	Variants string `json:"variants,omitempty" jsonschema:"title (or slug) of a variants group: the new whiteboard becomes one variant in it, created on first use. When people ask for several versions (e.g. 3 designs), create each as its own whiteboard with the same variants value instead of packing them into one; people switch, compare and choose there"`
 	core.DiagramInput
 }
 
@@ -100,6 +101,7 @@ type drawScreensIn struct {
 	Document string `json:"document,omitempty" jsonschema:"whiteboard to draw on (slug); empty creates a new whiteboard"`
 	Title    string `json:"title,omitempty" jsonschema:"title of a new whiteboard"`
 	Category string `json:"category,omitempty"`
+	Variants string `json:"variants,omitempty" jsonschema:"title (or slug) of a variants group: the new whiteboard becomes one variant in it, created on first use. When people ask for several versions (e.g. 3 designs), create each as its own whiteboard with the same variants value instead of packing them into one; people switch, compare and choose there"`
 	core.ScreensInput
 }
 
@@ -116,6 +118,7 @@ type saveWhiteboardIn struct {
 	Title      string          `json:"title,omitempty" jsonschema:"title of a new whiteboard"`
 	Category   string          `json:"category,omitempty"`
 	Whiteboard core.Whiteboard `json:"whiteboard,omitempty" jsonschema:"the whole board: elements (see edit_whiteboard) and comments"`
+	Variants   string          `json:"variants,omitempty" jsonschema:"title (or slug) of a variants group: the new whiteboard becomes one variant in it, created on first use. When people ask for several versions (e.g. 3 designs), create each as its own whiteboard with the same variants value instead of packing them into one; people switch, compare and choose there"`
 	Excalidraw string          `json:"excalidraw,omitempty" jsonschema:"instead of whiteboard: the content of an .excalidraw drawing or .excalidrawlib library (JSON text); embedded pictures become files of the board and notes say what was left out"`
 }
 
@@ -130,6 +133,7 @@ type createAppIn struct {
 	AI        bool              `json:"ai,omitempty" jsonschema:"the app may call phoedox.ai(prompt, {json}) on the viewer's AI budget"`
 	Devices   []string          `json:"devices,omitempty" jsonschema:"device features the app may ask for: camera, microphone, screen, location, motion; each person allows each one separately"`
 	SelfEdit  bool              `json:"self_edit,omitempty" jsonschema:"the app may save its own files with phoedox.self.save (people who may edit it confirm each save)"`
+	Variants  string            `json:"variants,omitempty" jsonschema:"title (or slug) of a variants group: the new app becomes one variant in it, created on first use. When people ask for several versions (e.g. 3 designs), create each as its own app with the same variants value instead of packing them into one; people switch, compare and choose there"`
 	Starter   string            `json:"starter,omitempty" jsonschema:"start from a built-in kind: slides (Markdown deck in slides.md, present, print to PDF), dashboard (cards for each source), sheet (shared spreadsheet with formulas), design (the project's theme as a design system); files given replace the kind's files"`
 }
 
@@ -1212,18 +1216,20 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		return svc.EditWhiteboard(ctx, a, in.Project, in.Document, in.Ops)
 	})
 	tool(s, "draw_diagram", "Draw a diagram on a whiteboard from its structure; Phoedox lays it out (layers in direction right or down), places it next to what is on the board and binds the arrows. nodes: {id, text, shape rect|ellipse|diamond|sticky, corners \"round\" (rounded corners for rect and diamond), color, entity (entry slug), group}; edges: {from, to, label, dashed, line (no arrow head), fromSide/toSide top|right|bottom|left (pin an end to that side of its box instead of pointing at the centre, e.g. to route a loop back or keep arrows apart)}; groups: {id, label} become frames; title frames the whole diagram. Or send mermaid: a Mermaid flowchart (nodes, shapes – (text) becomes a rounded rectangle –, labelled, dotted and thick links, subgraphs) that becomes editable shapes. Without document a new whiteboard is created.", func(ctx context.Context, a core.Actor, in drawDiagramIn) (any, error) {
+		ctx = core.InVariants(ctx, in.Variants)
 		if strings.TrimSpace(in.Mermaid) != "" {
 			return svc.DrawMermaid(ctx, a, in.Project, in.Document, in.Title, in.Category, in.Mermaid)
 		}
 		return svc.DrawDiagram(ctx, a, in.Project, in.Document, in.Title, in.Category, in.DiagramInput)
 	})
 	tool(s, "draw_screens", "Draw a clickable prototype on a whiteboard: screens (frames of a phone, tablet or desktop) with components and interactions; people play it full screen, comment on it and export it. prototype: name (existing prototypes are extended; a screen with an existing name is redrawn in place). device phone|tablet|desktop, look \"\"|sketch (wireframe). vars: [{name, type bool|text|number|list, value}]; data: [{name, source sample|query|tasks|checks, ref (saved query or board slug), rows (sample rows, also shown where live data cannot be read)}]. screens: [{name, start, overlay modal|sheet, actions (on open|delay), html, elements, entity (slug of the entry the screen shows, e.g. a process step: links the screen to it)}]. html makes a screen free HTML/CSS like an artifact (high fidelity; sandboxed, no network, the app's theme as CSS variables --accent, --fg, --surface …): data-goto=\"Screen\", data-overlay, data-back, data-close, data-set=\"var=value\", data-toggle, data-inc, data-toast, data-link on clickable elements; data-show=\"var\", data-text=\"var\", data-bind=\"var\" show variables; elements, if any, lie on top. look \"\" is clean in the app's look (default), sketch a hand-drawn wireframe (only when asked). Elements stack from the top; let Phoedox lay out instead of giving x/y (relative to the screen, only for floating things): containers {layout row|column|grid, items, gap, pad, cols, style card} place their items side by side, stacked or in a grid (row items with w keep it, others share by flex; style card or a fill draws a surface), nesting up to four levels; long screens grow and scroll when played. Texts: {type text, text, style title|heading|subheading|body|caption|label}. The result lists warnings (outside the screen, overlapping): fix them and check with whiteboard_screenshot. Elements: {comp button|link|input|textarea|checkbox|switch|radio|select|slider|tabs|navbar|list|card|table|toast|icon|chart|avatar|badge|progress, text (label; {{var}} inserts a variable, {{row.field}} a list row's field), variant primary|secondary|ghost|danger, placeholder, value, options (radio, select, tabs, navbar, list), icon (Lucide name), bind (variable), data (data source), fields (list: title and subtitle field; table/chart: columns; tabs/navbar: icons), min, max, show (\"var\", \"!var\", \"var=value\"), actions} or {type text|rect|ellipse|sticky|line, text, fontSize}. actions: [{on click|change|hover|open|delay, do goto|back|overlay|close|set|toggle|inc|add|link|toast, target (screen name, or variable), value, item (only for this option or row), anim slide|fade, delay ms}]. Without document a new whiteboard is created. Read prototypes with get_whiteboard.", func(ctx context.Context, a core.Actor, in drawScreensIn) (any, error) {
-		return svc.DrawScreens(ctx, a, in.Project, in.Document, in.Title, in.Category, in.ScreensInput)
+		return svc.DrawScreens(core.InVariants(ctx, in.Variants), a, in.Project, in.Document, in.Title, in.Category, in.ScreensInput)
 	})
 	tool(s, "reply_comment", "Answer a comment on a whiteboard (ids from get_whiteboard). People mark comments as done themselves.", func(ctx context.Context, a core.Actor, in replyCommentIn) (any, error) {
 		return svc.ReplyWhiteboardComment(ctx, a, in.Project, in.Document, in.Comment, in.Text)
 	})
 	tool(s, "save_whiteboard", "Create or replace a whole whiteboard (e.g. an import; an Excalidraw file goes in excalidraw). For changes use edit_whiteboard, for diagrams draw_diagram.", func(ctx context.Context, a core.Actor, in saveWhiteboardIn) (any, error) {
+		ctx = core.InVariants(ctx, in.Variants)
 		if strings.TrimSpace(in.Excalidraw) != "" {
 			return svc.ImportExcalidraw(ctx, a, in.Project, in.Document, in.Title, in.Category, []byte(in.Excalidraw))
 		}
@@ -1233,13 +1239,16 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		return svc.CreateDocument(ctx, a, in.Project, core.DocumentInput{Type: store.DocWhiteboard, Title: in.Title, Category: in.Category, Whiteboard: &in.Whiteboard})
 	})
 	tool(s, "create_app", "Create an app: a small web program in the project (HTML/CSS/JS or React JSX/TypeScript, compiled on save) that runs in an isolated frame. Libraries by import name: react, react-dom/client, lit, chart.js, d3; no other network (pictures, fonts, data files: upload_app_asset, used as assets/<name>). Data only through window.phoedox: info(), requestAccess(), me() and read(sourceId) (level 1); storage.get/set/delete/list(key, value, {personal}), db.collection(name, {personal}) with add/put/update/delete/query({where, order, desc, limit})/subscribe(f) for records and live changes, files.upload/list/get/delete for files people add (level 2); propose({kind: task|comment|entity, ...}) (level 3, the person confirms); download(name, data, type) (the person confirms); device.request(camera|microphone|screen|location|motion) for features listed in devices (each person allows each one; camera, microphone and screen only with a user content domain, else it rejects with needs_user_content_domain); self.files()/save(files) with self_edit; open(ref); ai(prompt, {json}) (with ai: true, on the viewer's budget). Ask for the lowest level and the fewest devices that do the job. Check get_app afterwards for compile and console errors, app_screenshot for how it looks.", func(ctx context.Context, a core.Actor, in createAppIn) (any, error) {
-		return svc.CreateDocument(ctx, a, in.Project, core.DocumentInput{Type: store.DocApp, Title: in.Title, Category: in.Category, App: &core.App{Files: in.Files, Level: in.Level, Sources: in.Sources, StorageMB: in.StorageMB, AI: in.AI, Devices: in.Devices, SelfEdit: in.SelfEdit, Starter: in.Starter}})
+		return svc.CreateDocument(ctx, a, in.Project, core.DocumentInput{Type: store.DocApp, Title: in.Title, Category: in.Category, Group: in.Variants, App: &core.App{Files: in.Files, Level: in.Level, Sources: in.Sources, StorageMB: in.StorageMB, AI: in.AI, Devices: in.Devices, SelfEdit: in.SelfEdit, Starter: in.Starter}})
 	})
 	tool(s, "get_app", "Read an app: its files, manifest (level, sources, storage, devices, selfEdit), assets, compile errors and the last console errors and warnings from people using it. Use it before edit_app and after changes to fix errors.", func(ctx context.Context, a core.Actor, in wbDocIn) (any, error) {
 		return svc.GetApp(ctx, a, in.Project, in.Document)
 	})
 	tool(s, "edit_app", "Change an app with exact edits {file, old, new} (old exactly once), whole files (null removes one) or a new manifest. Saved as a new version; compile errors come back in the result's build.", func(ctx context.Context, a core.Actor, in editAppIn) (any, error) {
 		return svc.EditApp(ctx, a, in.Project, in.Document, in.Files, in.Edits, in.Manifest)
+	})
+	tool(s, "get_variants", "Read a variants group (document type variants, ADR-0122): its variants (apps or whiteboards, labelled A, B …) with slug and title, and – once people chose one – the chosen variant and the decision that records it. Look at each variant with app_screenshot or whiteboard_screenshot and its slug. People choose; you only add variants (variants parameter of create_app and the whiteboard tools).", func(ctx context.Context, a core.Actor, in wbDocIn) (any, error) {
+		return svc.Variants(ctx, a, in.Project, in.Document)
 	})
 	appScreenshotTool(s, svc)
 	blockPictureTool(s, svc)

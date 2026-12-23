@@ -571,9 +571,10 @@ function appOrigin(doc: Doc): { id: string; version: string; name?: string } | u
 }
 
 export class PhxAppView extends LitElement {
-  static properties = { project: {}, doc: { attribute: false }, info: { state: true }, error: { state: true }, full: { state: true }, isTemplate: { state: true }, share: { state: true } };
+  static properties = { project: {}, doc: { attribute: false }, bare: { type: Boolean }, info: { state: true }, error: { state: true }, full: { state: true }, isTemplate: { state: true }, share: { state: true } };
   static styles = [base, css`
     :host { display: block; }
+    :host([bare]) .box { height: calc(100dvh - var(--header-h) - 230px); }
     .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
     .bar .sp { flex: 1; }
     .chip.lvl { gap: 5px; }
@@ -591,6 +592,8 @@ export class PhxAppView extends LitElement {
   info?: AppFrameInfo;
   error = "";
   full = false;
+  /** Only the frame, without the toolbar (variants side by side). */
+  bare = false;
 
   // Properties set before the lazy element is defined arrive with the first
   // update, not in connectedCallback.
@@ -651,6 +654,11 @@ export class PhxAppView extends LitElement {
     if (this.error) return html`<p class="error">${this.error}</p>`;
     if (!i || !this.doc) return nothing;
     const granted = Math.min(i.granted, i.level);
+    if (this.bare) {
+      // Side by side with other variants (ADR-0122): only the app itself.
+      return html`<div class="box"><phx-app-frame .project=${this.project} .doc=${this.doc.id} .info=${i}
+        @granted=${(e: CustomEvent<number>) => (this.info = { ...i, granted: e.detail })}></phx-app-frame></div>`;
+    }
     return html`<div class="bar">
         <span class="chip lvl" title=${t("app.level_help")}>${icon(["Box", "Eye", "HardDrive", "Pencil"][i.level], 12)} ${t(`app.level${i.level}` as Key)}</span>
         ${i.level > 0 ? html`<span class="chip">${granted >= i.level ? t("app.allowed") : t("app.not_allowed_yet")}</span>` : nothing}
