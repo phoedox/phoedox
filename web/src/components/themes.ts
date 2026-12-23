@@ -7,12 +7,13 @@ import { ApiError, api } from "../api";
 import { contrast } from "../color";
 import { t, type Key } from "../i18n";
 import { icon } from "../icon";
-import { chatTab, setChatTab, setTheme, theme, type Theme } from "../state";
+import { chatTab, navigate, setChatTab, setTheme, theme, type Theme } from "../state";
 import {
   activeTheme, emptyTheme, loadTheme, previewTheme,
   type EffectiveTheme, type MyTheme, type ThemeCatalog, type ThemeData, type ThemeProblem, type ThemeSummary, type ThemeView,
 } from "../theme-runtime";
 import { pageHead, scard, settingsUI, srow, sseg, sswitch } from "./settings-ui";
+import { openMenu, type MenuItem } from "./context-menu";
 import { base } from "./shared";
 import { toast } from "./toasts";
 import "./store-items";
@@ -113,6 +114,16 @@ export class PhxAppearance extends LitElement {
     }
   }
 
+  /** Right-click menu of a theme: use it, and edit or delete own themes. */
+  private menu(x: ThemeSummary): MenuItem[] {
+    const items: MenuItem[] = [{ icon: "Check", label: t("theme.menu_use"), run: () => this.save({ themeId: x.id }) }];
+    if (x.canEdit) {
+      items.push({ icon: "Pencil", label: t("doc.edit"), run: () => navigate(`/settings/themes/${x.id}`) },
+        { icon: "Trash2", label: t("doc.delete"), run: () => this.removeTheme(x), danger: true, sep: true });
+    }
+    return items;
+  }
+
   private async removeTheme(th: ThemeSummary) {
     if (!confirm(t("theme.delete_confirm", { name: th.name }))) return;
     try {
@@ -144,12 +155,13 @@ export class PhxAppearance extends LitElement {
         <div class="tiles" role="group" aria-label=${t("theme.choose")}>
           <button type="button" class="tile" aria-pressed=${mine.themeId === "" ? "true" : "false"} ?disabled=${this.busy} @click=${() => this.save({ themeId: "" })}>
             ${swatchTile(c.builtin.phoedox, dark)}<span class="nm">Phoedox</span><span class="own">${t("theme.builtin")}</span></button>
-          ${choosable.map((x) => html`<button type="button" class="tile" aria-pressed=${mine.themeId === x.id ? "true" : "false"} ?disabled=${this.busy} @click=${() => this.save({ themeId: x.id })}>
+          ${choosable.map((x) => html`<button type="button" class="tile" aria-pressed=${mine.themeId === x.id ? "true" : "false"} ?disabled=${this.busy} @click=${() => this.save({ themeId: x.id })}
+            @contextmenu=${(e: MouseEvent) => openMenu(e, this.menu(x))} @keydown=${(e: KeyboardEvent) => openMenu(e, this.menu(x))}>
             ${swatchTile(x.swatch, dark)}<span class="nm">${x.name}</span><span class="own">${scopeLabel(x.scope)}${x.ownerName && x.scope !== "user" ? ` · ${x.ownerName}` : ""}</span></button>`)}
         </div>
         ${srow(t("theme.always"), t("theme.always_help"), sswitch(mine.always, t("theme.always"), (on) => this.save({ always: on }), this.busy || !mine.themeId))}`) : nothing}
       ${scard(t("theme.mine"), t("theme.mine_text"), html`
-        ${own.length ? html`<div class="slist">${own.map((x) => html`<div class="item">
+        ${own.length ? html`<div class="slist">${own.map((x) => html`<div class="item" @contextmenu=${(e: MouseEvent) => openMenu(e, this.menu(x))}>
           ${swatchTile(x.swatch, dark)}
           <div class="t"><b>${x.name}</b>${x.originId ? html`<span>${t("store.from_store", { version: x.originVersion ?? "" })}</span>` : nothing}</div>
           <div class="acts"><a class="btn ghost" href="/settings/themes/${x.id}">${icon("Pencil", 14)} ${t("doc.edit")}</a>
@@ -232,6 +244,16 @@ export class PhxThemeList extends LitElement {
     }
   }
 
+  /** Right-click menu of a theme: use it here, and edit or delete themes one may change. */
+  private menu(x: ThemeSummary): MenuItem[] {
+    const items: MenuItem[] = [{ icon: "Check", label: t("theme.menu_use"), run: () => this.choose(x.id) }];
+    if (x.canEdit) {
+      items.push({ icon: "Pencil", label: t("doc.edit"), run: () => navigate(`/settings/themes/${x.id}${this.owner ? `?owner=${encodeURIComponent(this.owner)}` : ""}`) },
+        { icon: "Trash2", label: t("doc.delete"), run: () => this.removeTheme(x), danger: true, sep: true });
+    }
+    return items;
+  }
+
   private async removeTheme(th: ThemeSummary) {
     if (!confirm(t("theme.delete_confirm", { name: th.name }))) return;
     try {
@@ -255,12 +277,13 @@ export class PhxThemeList extends LitElement {
         <div class="tiles" role="group" aria-label=${t(`theme.use_${this.scope}` as Key)}>
           <button type="button" class="tile" aria-pressed=${this.chosen === "" ? "true" : "false"} ?disabled=${this.busy} @click=${() => this.choose("")}>
             ${swatchTile(this.cat.builtin.phoedox, dark)}<span class="nm">${this.scope === "project" ? t("theme.none_project") : "Phoedox"}</span></button>
-          ${pick.map((x) => html`<button type="button" class="tile" aria-pressed=${this.chosen === x.id ? "true" : "false"} ?disabled=${this.busy} @click=${() => this.choose(x.id)}>
+          ${pick.map((x) => html`<button type="button" class="tile" aria-pressed=${this.chosen === x.id ? "true" : "false"} ?disabled=${this.busy} @click=${() => this.choose(x.id)}
+            @contextmenu=${(e: MouseEvent) => openMenu(e, this.menu(x))} @keydown=${(e: KeyboardEvent) => openMenu(e, this.menu(x))}>
             ${swatchTile(x.swatch, dark)}<span class="nm">${x.name}</span><span class="own">${scopeLabel(x.scope)}</span></button>`)}
         </div>
         ${this.scope === "org" ? srow(t("theme.force"), t("theme.force_help"), sswitch(this.forced, t("theme.force"), (on) => this.choose(this.chosen, on), this.busy || !this.chosen)) : nothing}`)}
       ${scard(t(`theme.own_${this.scope}` as Key), t("theme.own_text"), html`
-        ${mine.length ? html`<div class="slist">${mine.map((x) => html`<div class="item">
+        ${mine.length ? html`<div class="slist">${mine.map((x) => html`<div class="item" @contextmenu=${(e: MouseEvent) => openMenu(e, this.menu(x))}>
           ${swatchTile(x.swatch, dark)}<div class="t"><b>${x.name}</b>${x.originId ? html`<span>${t("store.from_store", { version: x.originVersion ?? "" })}</span>` : nothing}</div>
           ${x.canEdit ? html`<div class="acts"><a class="btn ghost" href="/settings/themes/${x.id}${this.owner ? `?owner=${encodeURIComponent(this.owner)}` : ""}">${icon("Pencil", 14)} ${t("doc.edit")}</a>
             <button class="danger" @click=${() => this.removeTheme(x)} aria-label=${t("doc.delete")}>${icon("Trash2", 14)}</button></div>` : html`<span></span>`}</div>`)}</div>`

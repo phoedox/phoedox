@@ -355,3 +355,14 @@ type APIError struct {
 
 func (e *APIError) Error() string { return e.Err.Error() }
 func (e *APIError) Unwrap() error { return e.Err }
+
+// PrivacyRule reports whether the provider found no endpoint for the model
+// that meets the account's data rules, as OpenRouter answers when a
+// zero-data-retention guardrail excludes every provider of a model.
+func (e *APIError) PrivacyRule() bool {
+	if e.Status != 404 && e.Status != 400 {
+		return false
+	}
+	msg := strings.ToLower(e.Err.Error())
+	return strings.Contains(msg, "guardrail") || strings.Contains(msg, "data policy")
+}

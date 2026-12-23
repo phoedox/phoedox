@@ -413,6 +413,8 @@ func providerError(err error) error {
 	var apiErr *ai.APIError
 	if errors.As(err, &apiErr) {
 		switch {
+		case apiErr.PrivacyRule():
+			return core.Invalid("ai_chat.error.privacy", nil, "the provider's data rules allow no endpoint of this model")
 		case apiErr.Status == 401 || apiErr.Status == 403:
 			return core.Invalid("ai_chat.error.key", nil, "the AI provider refused the API key")
 		case apiErr.Status == 429 || apiErr.Status == 529:
