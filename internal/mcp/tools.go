@@ -245,6 +245,33 @@ type versionRef struct {
 	Version  int    `json:"version" jsonschema:"version number from list_document_versions"`
 }
 
+type safePutIn struct {
+	Project       string `json:"project" jsonschema:"project slug"`
+	Name          string `json:"name" jsonschema:"file name, e.g. release-signing.pem; a file with this name is replaced"`
+	Description   string `json:"description,omitempty" jsonschema:"what the file is for"`
+	Content       string `json:"content,omitempty" jsonschema:"the file as text (PEM keys, recovery codes)"`
+	ContentBase64 string `json:"content_base64,omitempty" jsonschema:"the file as base64 (binary files); instead of content"`
+}
+
+type safeUseIn struct {
+	Project string `json:"project" jsonschema:"project slug"`
+	File    string `json:"file" jsonschema:"file name or id from safe_storage_list (the project's or its organization's)"`
+	Reason  string `json:"reason,omitempty" jsonschema:"why you need it; shown to the person who approves"`
+}
+
+type safeSignIn struct {
+	safeUseIn
+	Data       string `json:"data,omitempty" jsonschema:"the message to sign, as text"`
+	DataBase64 string `json:"data_base64,omitempty" jsonschema:"the message to sign, as base64; instead of data"`
+	Scheme     string `json:"scheme,omitempty" jsonschema:"RSA only: pkcs1v15 (default) or pss. ed25519 signs the message, ECDSA and RSA its SHA-256"`
+}
+
+type safeDecryptIn struct {
+	safeUseIn
+	Ciphertext string `json:"ciphertext_base64" jsonschema:"the encrypted value as base64"`
+	Scheme     string `json:"scheme,omitempty" jsonschema:"oaep-sha256 (default), oaep-sha1 or pkcs1v15"`
+}
+
 type runRequestIn struct {
 	Project  string `json:"project" jsonschema:"project slug"`
 	Document string `json:"document" jsonschema:"slug of the Markdown page with the request block"`
@@ -1408,6 +1435,41 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 	})
 	tool(s, "list_environment", "Variables of the project environment used by request blocks. Secret values are never shown.", func(ctx context.Context, a core.Actor, in projectRef) (any, error) {
 		return svc.Environment(ctx, a, in.Project)
+	})
+	tool(s, "safe_storage_list", "Files in the project's safe storage and its organization's (ADR-0121): names, sizes, key kinds and public keys, never the content. Editors only.", func(ctx context.Context, a core.Actor, in projectRef) (any, error) {
+		return svc.SafeFilesForAI(ctx, a, in.Project)
+	})
+	tool(s, "safe_storage_put", "Store a secret file (signing key, certificate, recovery codes; at most 256 KB) in the project's safe storage. It is sealed and never shows in file lists, search or exports; you cannot read it back without approval. Never put secrets into pages instead.", func(ctx context.Context, a core.Actor, in safePutIn) (any, error) {
+		data := []byte(in.Content)
+		if in.ContentBase64 != "" {
+			b, err := base64.StdEncoding.DecodeString(in.ContentBase64)
+			if err != nil {
+				return nil, errors.New("invalid input: content_base64 is not base64")
+			}
+			data = b
+		}
+		return svc.SafePut(ctx, a, "project", in.Project, core.SafePutInput{Name: in.Name, Description: in.Description, Content: data})
+	})
+	tool(s, "safe_storage_sign", "Sign a message with a private key from the safe storage; you get the signature (base64) and the public key, never the key. Needs a person's approval for this file and this AI session: if status is approval_needed, give the user the link and call again after they approved (it then holds for a while).", func(ctx context.Context, a core.Actor, in safeSignIn) (any, error) {
+		data := []byte(in.Data)
+		if in.DataBase64 != "" {
+			b, err := base64.StdEncoding.DecodeString(in.DataBase64)
+			if err != nil {
+				return nil, errors.New("invalid input: data_base64 is not base64")
+			}
+			data = b
+		}
+		return svc.SafeSign(ctx, a, in.Project, in.File, data, in.Scheme, in.Reason)
+	})
+	tool(s, "safe_storage_decrypt", "Decrypt a value with an RSA key from the safe storage; you get the plain value, never the key. Same approval as safe_storage_sign.", func(ctx context.Context, a core.Actor, in safeDecryptIn) (any, error) {
+		ct, err := base64.StdEncoding.DecodeString(in.Ciphertext)
+		if err != nil {
+			return nil, errors.New("invalid input: ciphertext_base64 is not base64")
+		}
+		return svc.SafeDecrypt(ctx, a, in.Project, in.File, ct, in.Scheme, in.Reason)
+	})
+	tool(s, "safe_storage_read", "Read a file from the safe storage itself. Only when an action (sign, decrypt) cannot do the job: it needs its own approval, because the content then stays in your history. Say in reason why.", func(ctx context.Context, a core.Actor, in safeUseIn) (any, error) {
+		return svc.SafeRead(ctx, a, in.Project, in.File, in.Reason)
 	})
 	tool(s, "run_request", "Run a request block (```request) of a page and check its expectations. Only reading requests (GET, HEAD, OPTIONS); secrets are masked.", func(ctx context.Context, a core.Actor, in runRequestIn) (any, error) {
 		return svc.RunRequest(ctx, a, in.Project, in.Document, in.Index)

@@ -35,6 +35,7 @@ import "./handoff";
 import "./runners";
 import { contentLocales, languageName } from "../languages";
 import "./picture-picker";
+import "./safe-storage";
 import { projectBadge } from "../pictures";
 
 type EnvVar = { name: string; value?: string; secret: boolean; vaultRef?: string };
@@ -384,6 +385,7 @@ export class PhxProjectSettings extends LitElement {
         ${card(t("check.title"), t("check.settings_hint"), html`<phx-checks .project=${this.project}></phx-checks>`)}` : "";
       case "model": return withModel ? html`${pageHead(t("kg.model"), "")}<phx-data-model .project=${this.project}></phx-data-model>` : "";
       case "env": return html`${pageHead(t("sx.p.env"), t("env.intro"))}${this.envSection(owner, canEdit)}`;
+      case "safe-storage": return canEdit ? html`${pageHead(t("safe.title"), t("safe.intro"))}<phx-safe-storage scope="project" .owner=${this.project}></phx-safe-storage>` : "";
       case "code": return canEdit ? html`${pageHead(t("sx.p.code"), t("sx.p.code_text"))}
         ${card(t("code.title"), "", html`<phx-code-repos .project=${this.project} ?owner=${owner}></phx-code-repos>`)}
         ${card(t("handoff.settings"), t("handoff.settings_text"), html`<phx-handoff-settings .project=${this.project} ?owner=${owner}></phx-handoff-settings>`)}

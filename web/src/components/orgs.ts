@@ -16,6 +16,7 @@ import "./org-lists";
 import { toast } from "./toasts";
 import "./org-domain";
 import "./org-instructions";
+import "./safe-storage";
 import { Watched } from "../watched";
 
 const fail = (e: unknown) => toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
@@ -195,7 +196,10 @@ export class PhxOrg extends Watched(LitElement) {
         <h2 id="apps">${icon("AppWindow", 16)} ${t("apppol.title")}</h2>
         <phx-app-policy scope="org" .org=${this.slug}></phx-app-policy>
         <h2 id="store">${icon("Store", 16)} ${t("store.org_title")}</h2>
-        <phx-org-store .org=${this.slug} .groups=${o.groups}></phx-org-store>` : ""}
+        <phx-org-store .org=${this.slug} .groups=${o.groups}></phx-org-store>
+        <h2 id="safe-storage">${icon("FileKey", 16)} ${t("safe.title")}</h2>
+        <p class="muted">${t("safe.intro_org")}</p>
+        <phx-safe-storage scope="org" .owner=${this.slug}></phx-safe-storage>` : ""}
 
       <h2 id="ai-instructions">${icon("ShieldCheck", 16)} ${t("orginst.title")}</h2>
       <phx-org-instructions .org=${this.slug}></phx-org-instructions>
