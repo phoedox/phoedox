@@ -100,7 +100,8 @@ export class PhxAIProviders extends LitElement {
     .load li .diff { grid-column: 2; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .load li .diff b { color: var(--fg); font-weight: 600; }
     .load .new { font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 99px; padding: 0 6px; margin-left: 4px; }
-    .loader { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    /* The button lines up with the select, not with the label above it. */
+    .loader { display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; }
     .loader select { width: auto; }
     .prices .what { font-size: 12px; color: var(--muted); align-self: center; }
     label.price { display: grid; gap: 2px; font-size: 11px; color: var(--muted); }
