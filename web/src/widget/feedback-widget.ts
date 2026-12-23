@@ -71,7 +71,7 @@ const CSS = `
 .btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px var(--phx-accent, #e8590c); }
 .btn.left, .panel.left { left: 20px; } .btn.right, .panel.right { right: 20px; }
 .panel { position: fixed; bottom: 20px; z-index: 2147483001; width: 400px; height: min(680px, calc(100vh - 40px)); max-width: calc(100vw - 40px);
-  border-radius: calc(var(--radius) * 2); overflow: hidden; background: #fff; box-shadow: 0 12px 48px rgb(0 0 0 / 0.28);
+  border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 12px 48px rgb(0 0 0 / 0.28);
   opacity: 0; transform: scale(0.96); visibility: hidden; pointer-events: none;
   transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 200ms; }
 .panel.right { transform-origin: bottom right; } .panel.left { transform-origin: bottom left; }
