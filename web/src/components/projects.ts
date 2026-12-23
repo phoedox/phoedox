@@ -73,7 +73,8 @@ export class PhxProjects extends Watched(LitElement) {
     .role.admin { color: var(--signal); display: inline-flex; gap: 4px; align-items: center; }
     .allsw { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; color: var(--muted); margin: -6px 0 14px; cursor: pointer; }
     .allsw input { width: auto; margin: 0; }
-    .desc { margin: 0; font-size: 13.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+    .desc { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      align-self: start; min-height: 2.8em; max-height: 2.8em; }
     .desc a { position: relative; z-index: 1; }
     .stats { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; }
     .chip { display: inline-flex; gap: 4px; align-items: center; border-radius: 999px; padding: 1px 8px; background: var(--surface2); color: var(--muted); white-space: nowrap; }
