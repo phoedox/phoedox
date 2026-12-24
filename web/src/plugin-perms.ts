@@ -14,3 +14,10 @@ export function permLabel(perm: string): string {
   if (rest) return t(`perm.${action}_only` as never, { area: what, kinds: rest.split(",").join(", ") });
   return t(`perm.${action}` as never, { area: what });
 }
+
+/** What a permission lets a plugin do, for grouping: read, change, or reach the network, secrets and the AI. */
+export function permKind(perm: string): "read" | "write" | "net" {
+  const [area, action] = perm.split(":", 2);
+  if (area === "net" || area === "secrets" || area === "ai") return "net";
+  return action === "read" ? "read" : "write";
+}
