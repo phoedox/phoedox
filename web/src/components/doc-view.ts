@@ -38,6 +38,7 @@ import { fileURL } from "../files";
 import { Watched } from "../watched";
 import type { PhxImageExport } from "./image-export";
 import { EXPORTABLE } from "../snapshot";
+import { loadSections, onSections, type Sections } from "../page-sections";
 
 export const prose = `
   .prose { line-height: 1.65; }
@@ -71,7 +72,7 @@ function fullWidth(d: Doc): boolean {
 }
 
 export class PhxDocView extends Watched(LitElement) {
-  static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, picks: { state: true }, changing: { state: true }, deciding: { state: true }, queue: { state: true }, colorMenu: { state: true } };
+  static properties = { project: {}, docSlug: {}, kiosk: { type: Boolean }, zoom: { state: true }, doc: { state: true }, draft: { state: true }, showDiff: { state: true }, lang: { state: true }, mainDiff: { state: true }, related: { state: true }, error: { state: true }, confirming: { state: true }, archiving: { state: true }, choice: { state: true }, picks: { state: true }, changing: { state: true }, deciding: { state: true }, queue: { state: true }, colorMenu: { state: true }, sections: { state: true } };
   static styles = [base, unsafeCSS(prose), css`
     .color-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; padding: 4px; min-width: 200px;
       background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); box-shadow: 0 8px 24px color-mix(in srgb, var(--shade) 14%, transparent);
@@ -211,9 +212,13 @@ export class PhxDocView extends Watched(LitElement) {
   }
 
   private unlive?: () => void;
+  private unsections?: () => void;
+  /** Comments and attachments shown on this page (ADR-0126); unknown until loaded. */
+  sections?: Sections;
 
   connectedCallback() {
     super.connectedCallback();
+    this.unsections = onSections((s) => { if (s.doc === this.doc?.id) this.sections = s; });
     // Someone else published, restored or deleted this page: show it at once.
     this.unlive = onProjectChange(/^document\.(update|draft_start|draft_write|draft_publish|restore_version|translation|archive|delete|restrict)$/, (cs) => {
       const mine = cs.filter((c) => c.subject === this.doc?.id);
@@ -231,7 +236,9 @@ export class PhxDocView extends Watched(LitElement) {
     super.disconnectedCallback();
     clearTimeout(this.gutterTimer);
     this.unlive?.();
+    this.unsections?.();
   }
+
 
   async willUpdate() {
     // The project's languages arrive with the project; reload once they are known.
@@ -307,7 +314,11 @@ export class PhxDocView extends Watched(LitElement) {
     if (c) c.blockTexts = blocks.map((b) => b.textContent ?? "");
   }
 
-  updated() {
+  updated(changed: Map<string, unknown>) {
+    const id = this.doc?.id;
+    if (changed.has("doc") && id && this.sections?.doc !== id) {
+      void loadSections(this.project, id).then((s) => { if (this.doc?.id === s.doc) this.sections = s; });
+    }
     // A wall display (plugin com.phoedox.kiosk) lets a whiteboard fill the screen.
     this.toggleAttribute("fill", this.kiosk && this.doc?.type === "whiteboard");
     this.markBlocks();
@@ -951,6 +962,7 @@ export class PhxDocView extends Watched(LitElement) {
     const canEdit = ["editor", "owner"].includes(d.role ?? currentProject.get()?.role ?? "");
     const wide = wideReading.get();
     const visitor = currentProject.get()?.role === "visitor";
+    const sec = this.sections?.doc === d.id ? this.sections : undefined;
     if (this.kiosk && d.type === "whiteboard") return this.body(d); // the board names itself
     if (this.kiosk) return html`<article class="enter wide kiosk"><header><div><h1>${d.title}</h1></div></header>${this.body(d)}${this.zoomDialog()}</article>`;
     // Boards need the room of the whole page.
@@ -958,8 +970,8 @@ export class PhxDocView extends Watched(LitElement) {
       @mouseover=${this.onHover} @mouseout=${this.hideGutter} @comments-changed=${this.onComments} @show-block=${this.showBlock}
       @contextmenu=${this.onColorMenu}>
       ${d.type === "link" || d.type === "whiteboard" || d.type === "app" || d.type === "variants" ? "" : html`<div class="cbtns" role="group" aria-label=${t("comment.block")}>
-        <button class="ghost" title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${this.commentBlock}>${icon("MessageSquarePlus", 15)}</button>
-        <button class="ghost count" style="display:none" title=${t("comment.show_threads")} @click=${this.showThread}>${icon("MessageSquare", 13)}<span></span></button>
+        ${sec?.comments === false ? "" : html`<button class="ghost" title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${this.commentBlock}>${icon("MessageSquarePlus", 15)}</button>
+        <button class="ghost count" style="display:none" title=${t("comment.show_threads")} @click=${this.showThread}>${icon("MessageSquare", 13)}<span></span></button>`}
         <button class="ghost img" style="display:none" title=${t("imgexp.button")} aria-label=${t("imgexp.button")} @click=${this.exportBlock}>${icon("ImageDown", 15)}</button>
         <button class="ghost full" style="display:none" title=${t("zoom.fullscreen")} aria-label=${t("zoom.fullscreen")} @click=${() => this.hovered && this.openBlock(this.hovered)}>${icon("Maximize", 15)}</button>
       </div>`}
@@ -1006,8 +1018,8 @@ export class PhxDocView extends Watched(LitElement) {
       ${d.type === "markdown" ? html`<phx-page-skill .project=${this.project} .doc=${d.id} .pageTitle=${d.title} ?canEdit=${canEdit}></phx-page-skill>` : ""}
       ${canEdit ? html`<phx-doc-share .project=${currentProject.get()} .doc=${d} @changed=${() => this.reload()}></phx-doc-share>` : ""}
       ${d.type !== "board" ? html`<phx-doc-tasks .project=${this.project} .document=${d.id}></phx-doc-tasks>` : ""}
-      ${d.type !== "link" && !visitor ? html`<phx-comments .project=${this.project} .document=${d.id}></phx-comments>` : ""}
-      ${d.type !== "link" ? html`<phx-attachments style="margin-top:28px" .project=${this.project} .document=${d.id} .editable=${canEdit}></phx-attachments>` : ""}
+      ${d.type !== "link" && !visitor && sec?.comments ? html`<phx-comments .project=${this.project} .document=${d.id}></phx-comments>` : ""}
+      ${d.type !== "link" && sec?.attachments ? html`<phx-attachments style="margin-top:28px" .project=${this.project} .document=${d.id} .editable=${canEdit}></phx-attachments>` : ""}
       ${this.zoomDialog()}${this.colorMenuView()}
       <phx-image-export></phx-image-export>
     </article>`;

@@ -35,7 +35,10 @@ export function formatSize(n: number, locale = "de"): string {
   return `${v.toLocaleString(locale === "de" ? "de-DE" : "en-GB", { maximumFractionDigits: i === 0 ? 0 : 1 })} ${units[i]}`;
 }
 
-export interface UploadTarget { document?: string; entity?: string; /** new version of this file */ file?: string }
+export interface UploadTarget {
+  document?: string; entity?: string; /** new version of this file */ file?: string;
+  /** part of the page's content (a picture in the text), not an attachment (ADR-0126) */ inline?: boolean;
+}
 
 /** Files above this size are sent in resumable chunks (tus). */
 export const RESUMABLE_FROM = 8 << 20;
@@ -68,7 +71,7 @@ function send(method: string, url: string, body: Blob | null, headers: Record<st
 async function uploadSimple(project: string, file: File, attach: UploadTarget, onProgress?: (fraction: number) => void): Promise<FileInfo> {
   const url = attach.file
     ? `/api/v1/projects/${project}/files/${attach.file}/versions`
-    : `/api/v1/projects/${project}/files?${new URLSearchParams({ name: file.name || "file", ...(attach.document ? { document: attach.document } : {}), ...(attach.entity ? { entity: attach.entity } : {}) })}`;
+    : `/api/v1/projects/${project}/files?${new URLSearchParams({ name: file.name || "file", ...(attach.document ? { document: attach.document } : {}), ...(attach.entity ? { entity: attach.entity } : {}), ...(attach.inline ? { inline: "1" } : {}) })}`;
   const xhr = await send("POST", url, file, { "Content-Type": "application/octet-stream" }, (n) => onProgress?.(n / Math.max(file.size, 1)));
   if (xhr.status >= 200 && xhr.status < 300) return JSON.parse(xhr.responseText) as FileInfo;
   throw errorFrom(xhr);
@@ -95,6 +98,7 @@ async function uploadResumable(project: string, file: File, attach: UploadTarget
     if (attach.document) meta.push(`document ${b64(attach.document)}`);
     if (attach.entity) meta.push(`entity ${b64(attach.entity)}`);
     if (attach.file) meta.push(`file ${b64(attach.file)}`);
+    if (attach.inline) meta.push(`inline ${b64("1")}`);
     const created = await send("POST", `/api/v1/projects/${project}/uploads`, null, { ...tus, "Upload-Length": String(file.size), "Upload-Metadata": meta.join(",") });
     if (created.status !== 201) throw errorFrom(created);
     location = created.getResponseHeader("Location") ?? "";

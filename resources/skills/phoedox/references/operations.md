@@ -60,7 +60,8 @@ batteries, certificates) with an interval and the entries it applies to.
   undocumented and incomplete entries, empty and stale pages.
 - Review dates: `get_document` shows `review` (interval, last review, `due`,
   `overdue`). `set_page_review` sets the interval (`everyDays`) and required
-  reading; with `reviewed: true` it marks the page as checked – only after you
+  reading (and whether the page shows comments and attachments, see `pages.md`);
+  with `reviewed: true` it marks the page as checked – only after you
   verified that it is still correct (e.g. while working through `review_due`).
 - `list_duplicates` → `merge_entities` (only where AI writes directly).
 - `change_summary` for "what changed this week"; with `pull_request` the doc

@@ -22,6 +22,9 @@ type FileInput struct {
 	Name     string `json:"name"`
 	Document string `json:"document,omitempty"` // slug or id
 	Entity   string `json:"entity,omitempty"`   // slug or id
+	// Inline: the file belongs to the page's content (a picture in the text,
+	// a photo in a plugin document), not to its attachments (ADR-0126).
+	Inline bool `json:"inline,omitempty"`
 }
 
 // FileFilter selects files by document or entity (slug or id).
@@ -134,6 +137,13 @@ func (s *Service) uploadTarget(ctx context.Context, a Actor, ref string, in File
 		return p, "", "", errNoBlobs
 	}
 	docID, entID, err := s.attachTargets(ctx, p, in.Document, in.Entity)
+	if err == nil && docID != "" && !in.Inline {
+		if doc, derr := s.DB.GetDocument(ctx, p.ID, docID); derr == nil {
+			if _, off := s.sectionsOff(ctx, p, doc); off {
+				return p, "", "", invalid("validation.attachments_off", nil, "attachments are switched off for this page")
+			}
+		}
+	}
 	return p, docID, entID, err
 }
 

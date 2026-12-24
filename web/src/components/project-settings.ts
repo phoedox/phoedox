@@ -351,6 +351,9 @@ export class PhxProjectSettings extends LitElement {
       ${scard(t("settings.features"), t("settings.features_hint"), projectFeatures.filter((x) => x !== "model").map((x) =>
         srow(t(`feature.${x}` as any), t(`sx.p.feature.${x}` as any), sswitch(p.features.includes(x), t(`feature.${x}` as any),
           (on) => this.patch({ features: on ? [...p.features, x] : p.features.filter((f) => f !== x) }), !owner))))}
+      ${scard(t("sx.p.page_sections"), t("sx.p.page_sections_hint"), html`
+        ${srow(t("sx.p.comments_on"), t("sx.p.comments_on_help"), sswitch(!p.commentsOff, t("sx.p.comments_on"), (on) => this.patch({ commentsOff: !on }), !owner))}
+        ${srow(t("sx.p.attachments_on"), t("sx.p.attachments_on_help"), sswitch(!p.attachmentsOff, t("sx.p.attachments_on"), (on) => this.patch({ attachmentsOff: !on }), !owner))}`)}
       <form @submit=${this.saveLanguages}>${scard(t("settings.languages"), t("settings.languages_hint"), html`
         ${srow(t("settings.main_locale"), t("sx.p.main_locale_help"), html`<select name="main" ?disabled=${!owner} aria-label=${t("settings.main_locale")} @change=${(e: Event) => { this.mainDraft = (e.target as HTMLSelectElement).value; }}>
             <option value="" ?selected=${!p.mainLocale}>${t("settings.single_language")}</option>

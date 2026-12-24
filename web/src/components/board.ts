@@ -495,7 +495,7 @@ export class PhxBoard extends LitElement {
     try {
       for (const file of files) {
         const named = file.name && file.name !== "image.png" ? file : new File([file], `${t("board.pasted_image")} ${new Date().toISOString().slice(0, 19).replace("T", " ").replaceAll(":", "-")}.${file.type.split("/")[1] || "png"}`, { type: file.type });
-        const f = await uploadFile(this.project, named, { document: this.doc.id });
+        const f = await uploadFile(this.project, named, { document: this.doc.id, inline: true });
         const r = insertAt(ta.value, ta.selectionStart, ta.selectionEnd, imageMarkdown(f.name, fileURL(f)));
         ta.value = r.value;
         ta.setSelectionRange(r.cursor, r.cursor);

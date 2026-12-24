@@ -208,6 +208,13 @@ type PageRuleInfo struct {
 	// Binding: the page is binding AI instructions for its project or its
 	// organization (ADR-0094).
 	Binding string `json:"binding,omitempty"`
+	// Comments and Attachments are the page's own setting (ADR-0126): ""
+	// follows the project, "on" or "off". CommentsOn and AttachmentsOn say
+	// whether the sections are shown.
+	Comments      string `json:"comments,omitempty"`
+	Attachments   string `json:"attachments,omitempty"`
+	CommentsOn    bool   `json:"commentsOn"`
+	AttachmentsOn bool   `json:"attachmentsOn"`
 }
 
 // ReaderStatus is one member's read confirmation.
@@ -224,6 +231,30 @@ type PageRulesInput struct {
 	RequiredReading *bool `json:"requiredReading,omitempty"`
 	// Binding is "", project or organization (ADR-0094).
 	Binding *string `json:"binding,omitempty"`
+	// Comments and Attachments: "" follows the project, "on" or "off" (ADR-0126).
+	Comments    *string `json:"comments,omitempty"`
+	Attachments *string `json:"attachments,omitempty"`
+}
+
+// sectionsOff says whether the comments and the attachments of a page are
+// switched off: by the page, else by its project (ADR-0126).
+func (s *Service) sectionsOff(ctx context.Context, p store.Project, doc store.Document) (comments, attachments bool) {
+	comments, attachments = p.CommentsOff, p.AttachmentsOff
+	r, err := s.DB.GetPageRule(ctx, doc.ID)
+	if err != nil {
+		return
+	}
+	return sectionOff(r.Comments, comments), sectionOff(r.Attachments, attachments)
+}
+
+func sectionOff(page string, project bool) bool {
+	switch page {
+	case "on":
+		return false
+	case "off":
+		return true
+	}
+	return project
 }
 
 // reviewDue is when a page needs its next review: after the interval since
@@ -257,7 +288,9 @@ func (s *Service) PageRules(ctx context.Context, a Actor, ref, docRef string) (P
 	if err != nil {
 		return PageRuleInfo{}, err
 	}
-	info := PageRuleInfo{ReviewDays: r.ReviewDays, ReviewedAt: r.ReviewedAt, RequiredReading: r.RequiredReading, Binding: r.Binding}
+	info := PageRuleInfo{ReviewDays: r.ReviewDays, ReviewedAt: r.ReviewedAt, RequiredReading: r.RequiredReading, Binding: r.Binding,
+		Comments: r.Comments, Attachments: r.Attachments,
+		CommentsOn: !sectionOff(r.Comments, p.CommentsOff), AttachmentsOn: !sectionOff(r.Attachments, p.AttachmentsOff)}
 	if r.ReviewedBy != "" {
 		if ps := s.participants(ctx, []string{r.ReviewedBy}); len(ps) == 1 {
 			info.ReviewedBy = ps[0].Name
@@ -306,6 +339,18 @@ func (s *Service) SetPageRules(ctx context.Context, a Actor, ref, docRef string,
 	if in.RequiredReading != nil {
 		r.RequiredReading = *in.RequiredReading
 	}
+	for _, x := range []struct {
+		in  *string
+		out *string
+	}{{in.Comments, &r.Comments}, {in.Attachments, &r.Attachments}} {
+		if x.in == nil {
+			continue
+		}
+		if v := *x.in; v != "" && v != "on" && v != "off" {
+			return PageRuleInfo{}, invalid("validation.page_section", map[string]any{"value": v}, "use on, off or empty to follow the project")
+		}
+		*x.out = *x.in
+	}
 	if in.Binding != nil && *in.Binding != r.Binding {
 		if doc.Type != store.DocMarkdown {
 			return PageRuleInfo{}, invalid("validation.binding_type", nil, "only pages can be binding instructions")
@@ -318,7 +363,8 @@ func (s *Service) SetPageRules(ctx context.Context, a Actor, ref, docRef string,
 	if err := s.DB.SavePageRule(ctx, r); err != nil {
 		return PageRuleInfo{}, err
 	}
-	s.event(ctx, a, "document.rules", doc.ID, map[string]any{"reviewDays": r.ReviewDays, "requiredReading": r.RequiredReading, "binding": r.Binding})
+	s.event(ctx, a, "document.rules", doc.ID, map[string]any{"reviewDays": r.ReviewDays, "requiredReading": r.RequiredReading, "binding": r.Binding,
+		"comments": r.Comments, "attachments": r.Attachments})
 	if r.RequiredReading && !wasRequired {
 		members, _ := s.DB.ListMembers(ctx, p.ID)
 		for _, m := range members {

@@ -29,6 +29,10 @@ type ProjectInput struct {
 	Locales    *[]string `json:"locales,omitempty"`
 	// Features switches optional tabs on (ADR-0032); nil = unchanged (none for new projects).
 	Features *[]string `json:"features,omitempty"`
+	// CommentsOff and AttachmentsOff hide comments and attachments on the
+	// project's pages by default (ADR-0126); nil = unchanged.
+	CommentsOff    *bool `json:"commentsOff,omitempty"`
+	AttachmentsOff *bool `json:"attachmentsOff,omitempty"`
 	// Template fills a new project with starting pages and boards (id from
 	// GET /templates), in TemplateLocale ("de" or "en").
 	Template       string `json:"template,omitempty"`
@@ -254,6 +258,12 @@ func (s *Service) UpdateProject(ctx context.Context, a Actor, ref string, in Pro
 		if p.Features, err = normalizeFeatures(append(*in.Features, keep...)); err != nil {
 			return p, err
 		}
+	}
+	if in.CommentsOff != nil {
+		p.CommentsOff = *in.CommentsOff
+	}
+	if in.AttachmentsOff != nil {
+		p.AttachmentsOff = *in.AttachmentsOff
 	}
 	if err := s.DB.UpdateProject(ctx, p); err != nil {
 		return p, err

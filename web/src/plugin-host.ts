@@ -105,7 +105,7 @@ function makeSdk(pluginId: string) {
     // Project files with the reader's rights (ADR-0087: floor plan backgrounds, photos …).
     files: {
       upload: (file: File, attach?: { doc?: string; entity?: string }) =>
-        uploadFile(project(), file, { document: attach?.doc, entity: attach?.entity }),
+        uploadFile(project(), file, { document: attach?.doc, entity: attach?.entity, inline: true }),
       url: (id: string, name = "file") => fileURL({ id: String(id), name: String(name) }),
       // The first page of a PDF as a PNG file (e.g. a plan as background); images come back as they are.
       pageImage: (id: string) => api<unknown>("POST", `/projects/${project()}/files/${encodeURIComponent(id)}/plan-image`),

@@ -19,11 +19,12 @@ type UploadMeta struct {
 	Document string `json:"document,omitempty"`
 	Entity   string `json:"entity,omitempty"`
 	File     string `json:"file,omitempty"` // new version of this file
+	Inline   bool   `json:"inline,omitempty"`
 }
 
 // StartUpload begins a resumable (tus) upload of length bytes (editors).
 func (s *Service) StartUpload(ctx context.Context, a Actor, ref string, length int64, meta UploadMeta) (store.Upload, error) {
-	p, _, _, err := s.uploadTarget(ctx, a, ref, FileInput{Name: meta.Name, Document: meta.Document, Entity: meta.Entity})
+	p, _, _, err := s.uploadTarget(ctx, a, ref, FileInput{Name: meta.Name, Document: meta.Document, Entity: meta.Entity, Inline: meta.Inline})
 	if err != nil {
 		return store.Upload{}, err
 	}

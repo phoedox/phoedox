@@ -105,6 +105,9 @@ func (s *Service) AddComment(ctx context.Context, a Actor, ref, docRef string, i
 	if s.readOnly(a, p) {
 		return store.Comment{}, ErrForbidden
 	}
+	if off, _ := s.sectionsOff(ctx, p, doc); off {
+		return store.Comment{}, invalid("validation.comments_off", nil, "comments are switched off for this page")
+	}
 	body, err := cleanBody(in.Body)
 	if err != nil {
 		return store.Comment{}, err

@@ -2211,7 +2211,7 @@ export class PhxWhiteboard extends LitElement {
         img.onerror = () => res([400, 300]);
         img.src = URL.createObjectURL(file);
       });
-      const info = await uploadFile(this.project, file, { document: this.doc!.id });
+      const info = await uploadFile(this.project, file, { document: this.doc!.id, inline: true });
       const s = Math.min(1, 420 / Math.max(size[0], size[1], 1));
       const e: WBElement = { id: newId(), type: "image", file: info.id, x: x - (size[0] * s) / 2, y: y - (size[1] * s) / 2, w: size[0] * s, h: size[1] * s };
       this.add(e);

@@ -110,3 +110,12 @@ everything the renderer rejects – the page shows the rest in the block.
 
 `list_comments`, `add_comment` (on a page, on a block via `anchor`, or as a reply
 via `parent`). Write findings into the page or a comment, not only into the chat.
+
+Comments and attachments can be switched off (ADR-0126): owners set the default for
+all pages with `update_project_settings` (`comments_off`, `attachments_off`), editors
+let a single page deviate with `set_page_review` (`comments` / `attachments`: `on`,
+`off`, `""` = as the project). `get_document` shows `commentsOff` / `attachmentsOff`;
+then `add_comment` is refused – write into the page instead, or tell people where to
+switch comments back on (page settings below the page). Switching off only hides;
+existing comments and files stay. Pictures in the page text are not attachments and
+still work.

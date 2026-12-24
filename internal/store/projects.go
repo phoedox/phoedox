@@ -58,6 +58,10 @@ type Project struct {
 	// cap of the project's organization (public or org).
 	Visibility    string `json:"visibility"`
 	MaxVisibility string `json:"maxVisibility,omitempty"`
+	// CommentsOff and AttachmentsOff hide the comments and the attachments
+	// of the project's pages by default (ADR-0126); pages can deviate.
+	CommentsOff    bool `json:"commentsOff,omitempty"`
+	AttachmentsOff bool `json:"attachmentsOff,omitempty"`
 }
 
 // Visibilities of projects (ADR-0100).
@@ -86,7 +90,7 @@ const RoleDoc = "doc"
 const RoleVisitor = "visitor"
 
 const projectCols = `p.id, p.slug, p.name, p.short, p.description, p.primary_color, p.ai_write_mode, p.owner_id, p.created_at, p.main_locale, p.locales, p.features, p.image, p.category_names, p.folders, p.folder_order,
-	COALESCE(p.org_id, ''), COALESCE(o.name, ''), COALESCE(o.ai_enabled, ` + "true" + `), p.visibility, COALESCE(o.max_visibility, 'public')`
+	COALESCE(p.org_id, ''), COALESCE(o.name, ''), COALESCE(o.ai_enabled, ` + "true" + `), p.visibility, COALESCE(o.max_visibility, 'public'), p.comments_off, p.attachments_off`
 
 const projectFrom = ` FROM projects p LEFT JOIN organizations o ON o.id = p.org_id`
 
@@ -127,7 +131,7 @@ func rankArgs(userID string) []any {
 func scanProject(r interface{ Scan(...any) error }, withRole bool) (Project, error) {
 	var p Project
 	var locales, features, catNames, folders, folderOrder string
-	dest := []any{&p.ID, &p.Slug, &p.Name, &p.Short, &p.Description, &p.PrimaryColor, &p.AIWriteMode, &p.OwnerID, &p.CreatedAt, &p.MainLocale, &locales, &features, &p.Image, &catNames, &folders, &folderOrder, &p.OrgID, &p.OrgName, &p.OrgAI, &p.Visibility, &p.MaxVisibility}
+	dest := []any{&p.ID, &p.Slug, &p.Name, &p.Short, &p.Description, &p.PrimaryColor, &p.AIWriteMode, &p.OwnerID, &p.CreatedAt, &p.MainLocale, &locales, &features, &p.Image, &catNames, &folders, &folderOrder, &p.OrgID, &p.OrgName, &p.OrgAI, &p.Visibility, &p.MaxVisibility, &p.CommentsOff, &p.AttachmentsOff}
 	var rank int
 	if withRole {
 		dest = append(dest, &rank)
@@ -212,8 +216,8 @@ func (d *DB) SetProjectVisibility(ctx context.Context, projectID, v string) erro
 
 // UpdateProject updates the editable fields.
 func (d *DB) UpdateProject(ctx context.Context, p Project) error {
-	res, err := d.Exec(ctx, `UPDATE projects SET name = ?, short = ?, description = ?, primary_color = ?, ai_write_mode = ?, org_id = ?, main_locale = ?, locales = ?, features = ? WHERE id = ?`,
-		p.Name, p.Short, p.Description, p.PrimaryColor, p.AIWriteMode, nullable(p.OrgID), p.MainLocale, strings.Join(p.Locales, ","), strings.Join(p.Features, ","), p.ID)
+	res, err := d.Exec(ctx, `UPDATE projects SET name = ?, short = ?, description = ?, primary_color = ?, ai_write_mode = ?, org_id = ?, main_locale = ?, locales = ?, features = ?, comments_off = ?, attachments_off = ? WHERE id = ?`,
+		p.Name, p.Short, p.Description, p.PrimaryColor, p.AIWriteMode, nullable(p.OrgID), p.MainLocale, strings.Join(p.Locales, ","), strings.Join(p.Features, ","), p.CommentsOff, p.AttachmentsOff, p.ID)
 	return affected(res, err)
 }
 

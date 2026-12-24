@@ -401,15 +401,17 @@ type createProjectIn struct {
 }
 
 type updateProjectIn struct {
-	Project      string               `json:"project" jsonschema:"project slug"`
-	Name         *string              `json:"name,omitempty"`
-	Description  *string              `json:"description,omitempty"`
-	PrimaryColor *string              `json:"primary_color,omitempty"`
-	AIWriteMode  *string              `json:"ai_write_mode,omitempty" jsonschema:"suggest or direct (owner only)"`
-	MainLocale   *string              `json:"main_locale,omitempty" jsonschema:"main language of the content, e.g. en (makes the project multilingual)"`
-	Locales      *[]string            `json:"locales,omitempty" jsonschema:"further languages with translations, e.g. [de]"`
-	Features     *[]string            `json:"features,omitempty" jsonschema:"optional tabs shown in the web app: decisions, graph, model, files, calendar, health (the full list replaces the old one)"`
-	AutoLinks    *[]core.AutoLinkRule `json:"auto_links,omitempty" jsonschema:"own auto-link rules (the full list replaces the old one): {pattern (regular expression, e.g. JIRA-\\d+), to url|ref, url (https://… or /…, $0 = match, $1… groups; for to=url), note}. to=ref links the match to the document with that ext ref. Built in, without rules: decision numbers (ADR-0012), ext refs and §6.4 section numbers."`
+	Project        string               `json:"project" jsonschema:"project slug"`
+	Name           *string              `json:"name,omitempty"`
+	Description    *string              `json:"description,omitempty"`
+	PrimaryColor   *string              `json:"primary_color,omitempty"`
+	AIWriteMode    *string              `json:"ai_write_mode,omitempty" jsonschema:"suggest or direct (owner only)"`
+	MainLocale     *string              `json:"main_locale,omitempty" jsonschema:"main language of the content, e.g. en (makes the project multilingual)"`
+	Locales        *[]string            `json:"locales,omitempty" jsonschema:"further languages with translations, e.g. [de]"`
+	Features       *[]string            `json:"features,omitempty" jsonschema:"optional tabs shown in the web app: decisions, graph, model, files, calendar, health (the full list replaces the old one)"`
+	CommentsOff    *bool                `json:"comments_off,omitempty" jsonschema:"true hides comments on all pages of the project (pages can deviate with set_page_review comments)"`
+	AttachmentsOff *bool                `json:"attachments_off,omitempty" jsonschema:"true hides attachments on all pages of the project (pages can deviate with set_page_review attachments)"`
+	AutoLinks      *[]core.AutoLinkRule `json:"auto_links,omitempty" jsonschema:"own auto-link rules (the full list replaces the old one): {pattern (regular expression, e.g. JIRA-\\d+), to url|ref, url (https://… or /…, $0 = match, $1… groups; for to=url), note}. to=ref links the match to the document with that ext ref. Built in, without rules: decision numbers (ADR-0012), ext refs and §6.4 section numbers."`
 }
 
 type listDocsIn struct {
@@ -838,6 +840,10 @@ type docView struct {
 	Content any    `json:"content"`
 	// Review is the page's review interval and next review date, if set.
 	Review *reviewView `json:"review,omitempty"`
+	// CommentsOff and AttachmentsOff: the page's comments or attachments are
+	// switched off (ADR-0126); add_comment is refused then.
+	CommentsOff    bool `json:"commentsOff,omitempty"`
+	AttachmentsOff bool `json:"attachmentsOff,omitempty"`
 	// Glossary: the project's terms in this document (when reading for a
 	// translation); GlossaryProblems: deviations from glossary and style.
 	Glossary         []core.GlossaryEntry   `json:"glossary,omitempty"`
@@ -867,16 +873,22 @@ type snapshotIn struct {
 }
 
 type reviewIn struct {
-	Project         string `json:"project" jsonschema:"project slug"`
-	Document        string `json:"document" jsonschema:"page slug or id"`
-	EveryDays       *int   `json:"everyDays,omitempty" jsonschema:"review the page every N days (0 = no review date)"`
-	RequiredReading *bool  `json:"requiredReading,omitempty" jsonschema:"members must confirm they read the current version"`
-	Reviewed        bool   `json:"reviewed,omitempty" jsonschema:"mark the page as reviewed now (only after you checked that it is still correct)"`
+	Project         string  `json:"project" jsonschema:"project slug"`
+	Document        string  `json:"document" jsonschema:"page slug or id"`
+	EveryDays       *int    `json:"everyDays,omitempty" jsonschema:"review the page every N days (0 = no review date)"`
+	RequiredReading *bool   `json:"requiredReading,omitempty" jsonschema:"members must confirm they read the current version"`
+	Reviewed        bool    `json:"reviewed,omitempty" jsonschema:"mark the page as reviewed now (only after you checked that it is still correct)"`
+	Comments        *string `json:"comments,omitempty" jsonschema:"comments section of this page: on, off, or empty to follow the project (update_project_settings comments_off)"`
+	Attachments     *string `json:"attachments,omitempty" jsonschema:"attachments section of this page: on, off, or empty to follow the project (update_project_settings attachments_off)"`
 }
 
 func withReview(ctx context.Context, svc *core.Service, a core.Actor, project string, v docView) docView {
 	r, err := svc.PageRules(ctx, a, project, v.ID)
-	if err != nil || (r.ReviewDays == 0 && !r.RequiredReading) {
+	if err != nil {
+		return v
+	}
+	v.CommentsOff, v.AttachmentsOff = !r.CommentsOn, !r.AttachmentsOn
+	if r.ReviewDays == 0 && !r.RequiredReading {
 		return v
 	}
 	rv := &reviewView{EveryDays: r.ReviewDays, Due: r.ReviewDue, Overdue: r.Overdue, RequiredReading: r.RequiredReading}
@@ -1018,7 +1030,7 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		return svc.CreateProject(ctx, a, core.ProjectInput{Name: in.Name, Slug: in.Slug, Description: in.Description, PrimaryColor: in.PrimaryColor, AIWriteMode: in.AIWriteMode,
 			Features: features, Template: in.Template, TemplateLocale: in.Language, Org: org})
 	})
-	tool(s, "update_project_settings", "Change name, description, color, AI write mode, languages, optional tabs (features) or own auto-link rules of a project (owner only).", func(ctx context.Context, a core.Actor, in updateProjectIn) (any, error) {
+	tool(s, "update_project_settings", "Change name, description, color, AI write mode, languages, optional tabs (features), whether pages show comments and attachments by default (comments_off, attachments_off) or own auto-link rules of a project (owner only).", func(ctx context.Context, a core.Actor, in updateProjectIn) (any, error) {
 		p, err := svc.Project(ctx, a, in.Project)
 		if err != nil {
 			return nil, err
@@ -1029,6 +1041,7 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		setIf(&upd.PrimaryColor, in.PrimaryColor)
 		setIf(&upd.AIWriteMode, in.AIWriteMode)
 		upd.MainLocale, upd.Locales, upd.Features = in.MainLocale, in.Locales, in.Features
+		upd.CommentsOff, upd.AttachmentsOff = in.CommentsOff, in.AttachmentsOff
 		if in.AutoLinks != nil {
 			if _, err := svc.SetAutoLinkRules(ctx, a, p.Slug, *in.AutoLinks); err != nil {
 				return nil, err
@@ -1126,9 +1139,10 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		}
 		return svc.Snapshot(ctx, a, in.Project, in.Name)
 	})
-	tool(s, "set_page_review", "Set a page's review interval (everyDays, 0 = none) and required reading, or mark it as reviewed now (reviewed: true – only after checking that the page is still correct). get_document shows review.due; find_documentation_gaps lists pages whose review is due (review_due).", func(ctx context.Context, a core.Actor, in reviewIn) (any, error) {
-		if in.EveryDays != nil || in.RequiredReading != nil {
-			if _, err := svc.SetPageRules(ctx, a, in.Project, in.Document, core.PageRulesInput{ReviewDays: in.EveryDays, RequiredReading: in.RequiredReading}); err != nil {
+	tool(s, "set_page_review", "Set a page's review interval (everyDays, 0 = none) and required reading, or mark it as reviewed now (reviewed: true – only after checking that the page is still correct); also switch the page's comments or attachments section on or off (comments/attachments: on, off, \"\" = as the project). get_document shows review.due, commentsOff and attachmentsOff; find_documentation_gaps lists pages whose review is due (review_due).", func(ctx context.Context, a core.Actor, in reviewIn) (any, error) {
+		if in.EveryDays != nil || in.RequiredReading != nil || in.Comments != nil || in.Attachments != nil {
+			if _, err := svc.SetPageRules(ctx, a, in.Project, in.Document, core.PageRulesInput{ReviewDays: in.EveryDays, RequiredReading: in.RequiredReading,
+				Comments: in.Comments, Attachments: in.Attachments}); err != nil {
 				return nil, err
 			}
 		}

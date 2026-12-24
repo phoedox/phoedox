@@ -85,6 +85,8 @@ export interface Project {
   role: string;
   /** private | org | public (ADR-0100); maxVisibility is the organization's cap. */
   visibility?: string; maxVisibility?: string;
+  /** Pages hide comments or attachments by default (ADR-0126). */
+  commentsOff?: boolean; attachmentsOff?: boolean;
   /** Rights only from being a system admin, not from a membership. */
   adminAccess?: boolean;
   orgId?: string; orgName?: string;

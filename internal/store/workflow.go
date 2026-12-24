@@ -51,16 +51,20 @@ type PageRule struct {
 	RequiredReading bool   `json:"requiredReading"`
 	// Binding marks the page as binding AI instructions (ADR-0094): "",
 	// "project" or "organization".
-	Binding   string `json:"binding,omitempty"`
-	UpdatedBy string `json:"-"`
-	UpdatedAt Time   `json:"updatedAt"`
+	Binding string `json:"binding,omitempty"`
+	// Comments and Attachments switch the page's sections (ADR-0126): ""
+	// follows the project, "on" or "off".
+	Comments    string `json:"comments,omitempty"`
+	Attachments string `json:"attachments,omitempty"`
+	UpdatedBy   string `json:"-"`
+	UpdatedAt   Time   `json:"updatedAt"`
 }
 
-const pageRuleCols = `document_id, tenant_id, project_id, review_days, reviewed_at, reviewed_by, notified_at, required_reading, updated_by, updated_at, binding`
+const pageRuleCols = `document_id, tenant_id, project_id, review_days, reviewed_at, reviewed_by, notified_at, required_reading, updated_by, updated_at, binding, comments, attachments`
 
 func scanPageRule(r interface{ Scan(...any) error }) (PageRule, error) {
 	var x PageRule
-	err := r.Scan(&x.DocumentID, &x.TenantID, &x.ProjectID, &x.ReviewDays, &x.ReviewedAt, &x.ReviewedBy, &x.NotifiedAt, &x.RequiredReading, &x.UpdatedBy, &x.UpdatedAt, &x.Binding)
+	err := r.Scan(&x.DocumentID, &x.TenantID, &x.ProjectID, &x.ReviewDays, &x.ReviewedAt, &x.ReviewedBy, &x.NotifiedAt, &x.RequiredReading, &x.UpdatedBy, &x.UpdatedAt, &x.Binding, &x.Comments, &x.Attachments)
 	if errors.Is(err, sql.ErrNoRows) {
 		return x, ErrNotFound
 	}
@@ -74,11 +78,11 @@ func (d *DB) GetPageRule(ctx context.Context, documentID string) (PageRule, erro
 
 // SavePageRule creates or replaces the rules of a page.
 func (d *DB) SavePageRule(ctx context.Context, x PageRule) error {
-	_, err := d.Exec(ctx, `INSERT INTO page_rules (`+pageRuleCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	_, err := d.Exec(ctx, `INSERT INTO page_rules (`+pageRuleCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (document_id) DO UPDATE SET review_days = excluded.review_days, reviewed_at = excluded.reviewed_at, reviewed_by = excluded.reviewed_by,
 		  notified_at = excluded.notified_at, required_reading = excluded.required_reading, updated_by = excluded.updated_by, updated_at = excluded.updated_at,
-		  binding = excluded.binding`,
-		x.DocumentID, TenantOf(ctx), x.ProjectID, x.ReviewDays, x.ReviewedAt, x.ReviewedBy, x.NotifiedAt, x.RequiredReading, x.UpdatedBy, x.UpdatedAt, x.Binding)
+		  binding = excluded.binding, comments = excluded.comments, attachments = excluded.attachments`,
+		x.DocumentID, TenantOf(ctx), x.ProjectID, x.ReviewDays, x.ReviewedAt, x.ReviewedBy, x.NotifiedAt, x.RequiredReading, x.UpdatedBy, x.UpdatedAt, x.Binding, x.Comments, x.Attachments)
 	return err
 }
 

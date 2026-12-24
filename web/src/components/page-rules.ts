@@ -11,6 +11,9 @@ interface Rules {
   requiredReading: boolean; confirmed: boolean; readers?: Reader[];
   /** Binding AI instructions for the project or the organization (ADR-0094). */
   binding?: "" | "project" | "organization";
+  /** The page's own setting for its sections ("" = as the project) and the result (ADR-0126). */
+  comments?: "" | "on" | "off"; attachments?: "" | "on" | "off";
+  commentsOn?: boolean; attachmentsOn?: boolean;
 }
 const INTERVALS = [0, 30, 90, 180, 365, 730];
 
@@ -94,6 +97,20 @@ export class PhxPageRules extends LitElement {
 `;
   }
 
+  /** Comments or attachments of this page: as the project, on or off (ADR-0126). */
+  private section(r: Rules, which: "comments" | "attachments") {
+    const own = r[which] ?? "";
+    const shown = which === "comments" ? r.commentsOn : r.attachmentsOn;
+    // With the page's own setting the project default is not known here.
+    const project = own ? t("rules.section_project") : t("rules.section_project_is", { state: t(shown ? "rules.section_on" : "rules.section_off") });
+    return html`<label>${t(`rules.${which}` as never)}
+      <select ?disabled=${this.busy} @change=${(e: Event) => this.call("PUT", "rules", { [which]: (e.target as HTMLSelectElement).value })}>
+        <option value="" ?selected=${!own}>${project}</option>
+        <option value="on" ?selected=${own === "on"}>${t("rules.section_on")}</option>
+        <option value="off" ?selected=${own === "off"}>${t("rules.section_off")}</option>
+      </select></label>`;
+  }
+
   private settings(r: Rules) {
     const confirmed = r.readers?.filter((x) => x.current).length ?? 0;
     return html`<details>
@@ -110,6 +127,8 @@ export class PhxPageRules extends LitElement {
           <select ?disabled=${this.busy} title=${t("rules.binding_hint")} @change=${(e: Event) => this.call("PUT", "rules", { binding: (e.target as HTMLSelectElement).value })}>
             ${(["", "project", "organization"] as const).map((b) => html`<option value=${b} ?selected=${(r.binding ?? "") === b}>${t(`rules.binding_${b || "off"}` as never)}</option>`)}
           </select></label>
+        ${this.section(r, "comments")}
+        ${this.section(r, "attachments")}
         ${r.reviewDays ? html`<button class="ghost" ?disabled=${this.busy} @click=${() => this.call("POST", "reviewed", undefined, t("rules.reviewed_toast"))}>${icon("CircleCheck", 14)} ${t("rules.mark_reviewed")}</button>` : ""}
       </div>
       ${r.reviewedAt ? html`<p class="muted">${t("rules.last_review", { date: formatDate(r.reviewedAt), name: r.reviewedBy ?? "" })}</p>` : ""}

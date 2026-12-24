@@ -24,7 +24,7 @@ var inlineTypes = map[string]bool{
 func (a *api) uploadFile(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f, err := a.core.UploadFile(r.Context(), actorOf(r), chi.URLParam(r, "p"),
-		core.FileInput{Name: q.Get("name"), Document: q.Get("document"), Entity: q.Get("entity")}, r.Body)
+		core.FileInput{Name: q.Get("name"), Document: q.Get("document"), Entity: q.Get("entity"), Inline: q.Get("inline") == "1"}, r.Body)
 	respondStatus(w, http.StatusCreated, f, err)
 }
 
@@ -177,7 +177,7 @@ func (a *api) tusCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	m := parseTusMeta(r.Header.Get("Upload-Metadata"))
 	u, err := a.core.StartUpload(r.Context(), actorOf(r), chi.URLParam(r, "p"), length,
-		core.UploadMeta{Name: m["name"], Document: m["document"], Entity: m["entity"], File: m["file"]})
+		core.UploadMeta{Name: m["name"], Document: m["document"], Entity: m["entity"], File: m["file"], Inline: m["inline"] == "1"})
 	if err != nil {
 		writeErr(w, err)
 		return

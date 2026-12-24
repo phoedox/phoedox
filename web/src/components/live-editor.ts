@@ -1,4 +1,5 @@
 import { activePluginBlocks, pluginBlocks } from "../plugin-blocks";
+import { loadSections, type Sections } from "../page-sections";
 import { $createCodeNode } from "@lexical/code";
 import { blockDef } from "../blocks";
 import { TOGGLE_LINK_COMMAND } from "@lexical/link";
@@ -41,7 +42,7 @@ interface FormSpec { title: string; hint?: string; fields: FormField[]; resolve:
 export class PhxLiveEditor extends LitElement {
   static properties = { project: {}, docSlug: {}, doc: { state: true }, draft: { state: true }, source: { state: true }, status: { state: true }, saving: { state: true },
     peers: { state: true }, error: { state: true }, asking: { state: true }, inTable: { state: true },
-    slash: { state: true }, pop: { state: true }, form: { state: true }, callout: { state: true }, colors: { state: true } };
+    slash: { state: true }, pop: { state: true }, form: { state: true }, callout: { state: true }, colors: { state: true }, sections: { state: true } };
   static styles = [base, unsafeCSS(prose), css`
     /* Embedded blocks (boards, embeds, formulas) must not inherit the editor's pre-wrap. */
     [data-lexical-decorator] { white-space: normal; }
@@ -140,6 +141,8 @@ export class PhxLiveEditor extends LitElement {
   project = "";
   docSlug = "";
   doc?: Doc;
+  /** Whether the page shows its attachments (ADR-0126). */
+  sections?: Sections;
   draft?: DraftInfo;
   /** Markdown source mode: the page has content the rich editor would lose. */
   source = false;
@@ -189,6 +192,7 @@ export class PhxLiveEditor extends LitElement {
     const base = `/projects/${this.project}/documents/${this.docSlug}`;
     try {
       this.doc = await api<Doc>("GET", base);
+      void loadSections(this.project, this.doc.id).then((s) => (this.sections = s));
       // Opening the editor starts the shared draft or joins it (ADR-0027).
       this.draft = await api<DraftInfo>("POST", `/projects/${this.project}/documents/${this.doc.id}/draft`);
     } catch (e) {
@@ -213,7 +217,7 @@ export class PhxLiveEditor extends LitElement {
       onSaving: (s) => (this.saving = s),
       onPeers: (p) => (this.peers = p),
       upload: async (file) => {
-        const f = await uploadFile(this.project, file, { document: this.doc!.id });
+        const f = await uploadFile(this.project, file, { document: this.doc!.id, inline: true });
         this.renderRoot.querySelector<PhxAttachments>("phx-attachments")?.refresh();
         return { url: fileURL(f), name: f.name, image: isImage(f.mime) };
       },
@@ -959,7 +963,7 @@ export class PhxLiveEditor extends LitElement {
         ${this.slashMenu()}
       </div>`}
       <p class="hint">${t("draft.hint")} ${t("editor.slash_hint")} ${t("doc.mention_hint")} ${t("editor.files_hint")}</p>
-      ${d ? html`<phx-attachments style="margin-top:20px" .project=${this.project} .document=${d.id} .editable=${true}></phx-attachments>` : ""}
+      ${d && this.sections?.doc === d.id && this.sections.attachments ? html`<phx-attachments style="margin-top:20px" .project=${this.project} .document=${d.id} .editable=${true}></phx-attachments>` : ""}
       ${this.dialog()}
       ${this.formDialog()}`;
   }

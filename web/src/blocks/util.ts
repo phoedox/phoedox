@@ -80,7 +80,7 @@ export function pickImage(project: string, doc: string): Promise<string | undefi
       if (!f) return resolve(undefined);
       try {
         const { uploadFile } = await import("../files");
-        const info = await uploadFile(project, f, doc ? { document: doc } : {});
+        const info = await uploadFile(project, f, doc ? { document: doc, inline: true } : {});
         resolve(`/api/v1/files/${info.id}`);
       } catch {
         resolve(undefined);
