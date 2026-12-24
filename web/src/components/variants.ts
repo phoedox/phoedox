@@ -7,6 +7,7 @@ import { docsVersion, navigate } from "../state";
 import { onProjectChange } from "../project-live";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import { shortVariantTitles } from "../variant-titles";
 
 /** One variant of a group (ADR-0122). */
 export interface Variant { id: string; slug: string; title: string; type: string; label: string; updatedAt: string; archived?: boolean }
@@ -56,7 +57,9 @@ export class PhxVariants extends LitElement {
     .seg button { border: 0; border-radius: 0; background: none; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; }
     .seg button + button { border-left: 1px solid var(--line); }
     .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); }
-    [role="tablist"] { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+    .tabrow { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+    .tabrow .acts { display: flex; gap: 6px; margin-left: auto; padding-bottom: 6px; }
+    [role="tablist"] { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
     [role="tab"] { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); padding: 8px 12px; margin-bottom: -1px;
       display: inline-flex; gap: 8px; align-items: center; max-width: 280px; }
     [role="tab"] span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -135,6 +138,7 @@ export class PhxVariants extends LitElement {
     try {
       const v = await api<VariantsView>("GET", `/projects/${this.project}/documents/${this.doc.id}/variants`);
       const keep = this.view?.variants[this.active]?.id;
+      this.names = shortVariantTitles(v.variants);
       this.view = v;
       const i = keep ? v.variants.findIndex((x) => x.id === keep) : -1;
       this.active = i >= 0 ? i : Math.min(this.active, Math.max(0, v.variants.length - 1));
@@ -268,13 +272,24 @@ export class PhxVariants extends LitElement {
     return html`<phx-app-view .project=${this.project} .doc=${d} bare></phx-app-view>`;
   }
 
-  private head(x: Variant, small = false) {
+  /** Short names for tabs, tiles and columns: without the words all titles share and the label. */
+  private names = new Map<string, string>();
+  private name(x: Variant) {
+    return this.names.get(x.id) ?? x.title;
+  }
+
+  /** Open as page and choose: next to the tabs, or in a column's head when comparing. */
+  private actions(x: Variant, small = false) {
     const v = this.view!;
+    return html`<a class="btn ghost ${small ? "icon" : ""}" href="/p/${this.project}/d/${x.id}" title=${t("variants.open")} aria-label=${t("variants.open")}>${icon("ExternalLink", 14)}${small ? nothing : html` ${t("variants.open")}`}</a>
+      ${v.canEdit ? html`<button class="ghost" ?disabled=${this.busy} @click=${() => this.openChoose(x)}>${icon("CircleCheck", 14)} ${t("variants.choose")}</button>` : nothing}`;
+  }
+
+  private head(x: Variant) {
     return html`<div class="panel-head">
       <span class="lbl">${x.label}</span>
-      <h2 title=${x.title}>${x.title}</h2>
-      <a class="btn ghost ${small ? "icon" : ""}" href="/p/${this.project}/d/${x.id}" title=${t("variants.open")} aria-label=${t("variants.open")}>${icon("ExternalLink", 14)}${small ? nothing : html` ${t("variants.open")}`}</a>
-      ${v.canEdit ? html`<button class="ghost" ?disabled=${this.busy} @click=${() => this.openChoose(x)}>${icon("CircleCheck", 14)} ${t("variants.choose")}</button>` : nothing}
+      <h2 title=${x.title}>${this.name(x)}</h2>
+      ${this.actions(x, true)}
     </div>`;
   }
 
@@ -290,7 +305,7 @@ export class PhxVariants extends LitElement {
     }
     return html`<button class="tile" @click=${() => { this.active = v.variants.indexOf(x); this.setMode("tabs"); }} title=${x.title}>
       <div class="pic">${pic}</div>
-      <div class="meta"><span class="lbl">${x.label}</span><b>${x.title}</b><small>${formatDate(x.updatedAt)}</small></div>
+      <div class="meta"><span class="lbl">${x.label}</span><b>${this.name(x)}</b><small>${formatDate(x.updatedAt)}</small></div>
     </button>`;
   }
 
@@ -328,15 +343,18 @@ export class PhxVariants extends LitElement {
       : this.mode === "compare" ? html`
         <div class="picks" role="group" aria-label=${t("variants.compare_pick")}>${t("variants.compare_pick")}
           ${v.variants.map((x) => html`<label><input type="checkbox" .checked=${this.picked.includes(x.id)} @change=${(e: Event) => this.togglePick(x.id, (e.target as HTMLInputElement).checked)}>
-            <span class="lbl">${x.label}</span>${x.title}</label>`)}</div>
+            <span class="lbl">${x.label}</span>${this.name(x)}</label>`)}</div>
         ${this.picked.length < 2 ? html`<p class="muted">${t("variants.compare_hint")}</p>` : nothing}
-        <div class="cols" style="--n:${Math.max(1, this.picked.length)}">${v.variants.filter((x) => this.picked.includes(x.id)).map((x) => html`<div class="col">${this.head(x, true)}${this.body(x)}</div>`)}</div>`
+        <div class="cols" style="--n:${Math.max(1, this.picked.length)}">${v.variants.filter((x) => this.picked.includes(x.id)).map((x) => html`<div class="col">${this.head(x)}${this.body(x)}</div>`)}</div>`
       : html`
-        <div role="tablist" aria-label=${v.group.title} @keydown=${this.onTabKey}>
-          ${v.variants.map((x, i) => html`<button role="tab" data-i=${i} id="tab-${x.id}" aria-controls="panel" aria-selected=${i === this.active ? "true" : "false"}
-            tabindex=${i === this.active ? 0 : -1} title=${x.title} @click=${() => this.select(i)}><span class="lbl">${x.label}</span><span>${x.title}</span></button>`)}
+        <div class="tabrow">
+          <div role="tablist" aria-label=${v.group.title} @keydown=${this.onTabKey}>
+            ${v.variants.map((x, i) => html`<button role="tab" data-i=${i} id="tab-${x.id}" aria-controls="panel" aria-selected=${i === this.active ? "true" : "false"}
+              tabindex=${i === this.active ? 0 : -1} title=${x.title} @click=${() => this.select(i)}><span class="lbl">${x.label}</span><span>${this.name(x)}</span></button>`)}
+          </div>
+          ${cur ? html`<div class="acts">${this.actions(cur)}</div>` : nothing}
         </div>
-        ${cur ? html`<div role="tabpanel" id="panel" aria-labelledby="tab-${cur.id}">${this.head(cur)}${this.body(cur)}</div>` : nothing}`}
+        ${cur ? html`<div role="tabpanel" id="panel" aria-labelledby="tab-${cur.id}">${this.body(cur)}</div>` : nothing}`}
       <dialog @close=${() => (this.choosing = undefined)}>
         ${this.choosing ? html`<h2>${t("variants.choose_title", { label: this.choosing.label, title: this.choosing.title })}</h2>
           <p>${t("variants.choose_text", { title: this.choosing.title })}</p>
