@@ -1760,6 +1760,8 @@ export const en: Record<keyof typeof de, string> = {
   "validation.review_days": "The review interval must be between 0 and {max} days.",
   "validation.maintenance_interval": "The interval must be 1 to 1000 days, weeks, months or years.",
   "rules.title": "Page settings",
+  "rules.review_title": "Review and required reading",
+  "rules.ai_title": "AI",
   "rules.comments": "Comments",
   "rules.attachments": "Attachments",
   "rules.section_project": "As in the project",

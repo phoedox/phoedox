@@ -12,7 +12,7 @@ interface Skill { name: string; description: string; updatedAt: string }
  * clients find skills with list_skills over MCP; the download is a SKILL.md
  * folder for clients that load skills from disk. */
 export class PhxPageSkill extends LitElement {
-  static properties = { project: {}, doc: {}, pageTitle: {}, canEdit: { type: Boolean }, skill: { state: true }, loaded: { state: true }, editing: { state: true }, busy: { state: true } };
+  static properties = { project: {}, doc: {}, pageTitle: {}, canEdit: { type: Boolean }, panel: { type: Boolean }, skill: { state: true }, loaded: { state: true }, editing: { state: true }, busy: { state: true } };
   static styles = [base, css`
     :host { display: block; }
     details { margin: 12px 0 0; font-size: 14px; }
@@ -22,11 +22,16 @@ export class PhxPageSkill extends LitElement {
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .pill { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
     code { font-family: var(--font-mono); }
+    .panel { display: grid; gap: 6px; font-size: 14px; }
+    .panel b { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+    .panel p, .panel form { margin: 0; }
   `];
   project = "";
   doc = "";
   pageTitle = "";
   canEdit = false;
+  /** In the page settings dialog: the form without the fold. */
+  panel = false;
   skill: Skill | null = null;
   loaded = false;
   editing = false;
@@ -90,9 +95,7 @@ export class PhxPageSkill extends LitElement {
     if (!this.canEdit) {
       return s ? html`<p class="pill">${icon("Sparkles", 14)} ${t("skill.is_skill", { name: s.name })} ${this.download()}</p>` : "";
     }
-    return html`<details ?open=${this.editing}>
-      <summary>${icon("Sparkles", 14)} ${t("skill.title")}${s ? html` · <code>${s.name}</code>` : ""}</summary>
-      ${s && !this.editing ? html`<p>${s.description}</p>
+    const body = html`${s && !this.editing ? html`<p>${s.description}</p>
         <div class="row">
           <button class="ghost" @click=${() => (this.editing = true)}>${icon("Pencil", 14)} ${t("skill.edit")}</button>
           ${this.download()}
@@ -106,7 +109,11 @@ export class PhxPageSkill extends LitElement {
             ${s ? html`<button type="button" class="ghost" @click=${() => (this.editing = false)}>${t("doc.cancel")}</button>` : ""}
             <button ?disabled=${this.busy}>${icon("Sparkles", 14)} ${s ? t("skill.save") : t("skill.mark")}</button>
           </div>
-        </form>`}
+        </form>`}`;
+    if (this.panel) return html`<div class="panel"><b>${icon("Sparkles", 14)} ${t("skill.title")}${s ? html` · <code>${s.name}</code>` : ""}</b>${body}</div>`;
+    return html`<details ?open=${this.editing}>
+      <summary>${icon("Sparkles", 14)} ${t("skill.title")}${s ? html` · <code>${s.name}</code>` : ""}</summary>
+      ${body}
     </details>`;
   }
 }

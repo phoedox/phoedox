@@ -38,6 +38,8 @@ import { fileURL } from "../files";
 import { Watched } from "../watched";
 import type { PhxImageExport } from "./image-export";
 import { EXPORTABLE } from "../snapshot";
+import "./page-settings";
+import type { PhxPageSettings } from "./page-settings";
 import { loadSections, onSections, type Sections } from "../page-sections";
 
 export const prose = `
@@ -997,7 +999,8 @@ export class PhxDocView extends Watched(LitElement) {
           ${pluginDocActions.get().map((pa) => html`<a class="btn ghost icon" href="/x/${this.project}/${pa.screen}/${d.slug}" target="_blank" rel="noopener" title=${uiLabel(pa)} aria-label=${uiLabel(pa)}>${icon((pa.icon || "puzzle").split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(""), 15)}</a>`)}
           ${["markdown", "adr", "link"].includes(d.type) ? html`<a class="btn ghost icon" href="/p/${this.project}/replace?doc=${encodeURIComponent(d.id)}" title=${t("replace.in_page")} aria-label=${t("replace.in_page")}>${icon("TextSearch", 15)}</a>` : ""}
           <a class="btn ghost icon" href="/print/${this.project}?doc=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title=${t("print.page")} aria-label=${t("print.page")}>${icon("FileDown", 15)}</a>
-          ${canEdit ? html`<button class="ghost" @click=${() => this.renderRoot.querySelector<PhxDocShare>("phx-doc-share")!.open()}>${icon("Share2", 14)} ${t("share.button")}</button>
+          ${canEdit ? html`<button class="ghost icon" title=${t("rules.title")} aria-label=${t("rules.title")} @click=${() => this.renderRoot.querySelector<PhxPageSettings>("phx-page-settings")!.open()}>${icon("Settings2", 15)}</button>
+          <button class="ghost" @click=${() => this.renderRoot.querySelector<PhxDocShare>("phx-doc-share")!.open()}>${icon("Share2", 14)} ${t("share.button")}</button>
           ${this.translateButton(d)}
           ${(d.type === "app" || d.type === "whiteboard") && !this.kiosk ? html`<button class="ghost" title=${t("variants.add_help")} @click=${() => this.addVariant(d)}>${icon("CopyPlus", 14)} ${t("variants.add")}</button>` : ""}
           ${(this.draft && !pluginDocType(d.type)) || d.type === "variants" ? "" : html`<a class="btn ghost" href="/p/${this.project}/d/${d.id}/edit">${icon("Pencil", 14)} ${t("doc.edit")}</a>`}
@@ -1014,8 +1017,9 @@ export class PhxDocView extends Watched(LitElement) {
       ${this.draftNotice(d)}
       <phx-page-rules .project=${this.project} .doc=${d.id} .version=${d.version} ?canEdit=${canEdit}></phx-page-rules>
       ${this.body(d)}
-      <phx-page-rules mode="settings" .project=${this.project} .doc=${d.id} .version=${d.version} ?canEdit=${canEdit}></phx-page-rules>
-      ${d.type === "markdown" ? html`<phx-page-skill .project=${this.project} .doc=${d.id} .pageTitle=${d.title} ?canEdit=${canEdit}></phx-page-skill>` : ""}
+      ${canEdit ? html`<phx-page-settings .project=${this.project} .doc=${d.id} .version=${d.version} .pageTitle=${d.title} .type=${d.type}></phx-page-settings>` : html`
+        <phx-page-rules mode="settings" .project=${this.project} .doc=${d.id} .version=${d.version}></phx-page-rules>
+        ${d.type === "markdown" ? html`<phx-page-skill .project=${this.project} .doc=${d.id} .pageTitle=${d.title}></phx-page-skill>` : ""}`}
       ${canEdit ? html`<phx-doc-share .project=${currentProject.get()} .doc=${d} @changed=${() => this.reload()}></phx-doc-share>` : ""}
       ${d.type !== "board" ? html`<phx-doc-tasks .project=${this.project} .document=${d.id}></phx-doc-tasks>` : ""}
       ${d.type !== "link" && !visitor && sec?.comments ? html`<phx-comments .project=${this.project} .document=${d.id}></phx-comments>` : ""}

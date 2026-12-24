@@ -1758,6 +1758,8 @@ export const de = {
   "validation.review_days": "Das Prüfintervall muss zwischen 0 und {max} Tagen liegen.",
   "validation.maintenance_interval": "Das Intervall muss 1 bis 1000 Tage, Wochen, Monate oder Jahre sein.",
   "rules.title": "Seiteneinstellungen",
+  "rules.review_title": "Prüfung und Lesepflicht",
+  "rules.ai_title": "KI",
   "rules.comments": "Kommentare",
   "rules.attachments": "Anhänge",
   "rules.section_project": "Wie im Projekt",

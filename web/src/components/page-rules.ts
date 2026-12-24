@@ -26,13 +26,17 @@ export class PhxPageRules extends LitElement {
     .banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); padding: 10px 14px; margin: 0 0 16px; background: var(--surface); font-size: 14px; }
     .banner.warn { border-color: var(--signal); }
     .banner span { flex: 1; min-width: 200px; }
-    details { margin: 28px 0 0; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
-    summary { cursor: pointer; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
-    .grid { display: flex; gap: 10px 20px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
-    /* One line: label, select, checkbox and button share the same centre. */
-    .grid > label { display: inline-flex; gap: 8px; align-items: center; margin: 0; min-height: 36px; }
-    .grid select { width: auto; margin: 0; }
-    .grid input[type="checkbox"] { width: auto; margin: 0; }
+    section { display: grid; gap: 8px; font-size: 14px; }
+    section + section { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+    h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--font-body); margin: 0; }
+    .rows { display: grid; gap: 10px; }
+    /* Label left, control right, on one centre line. */
+    .rows > label { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin: 0; min-height: 36px; }
+    .rows > label.check { justify-content: flex-start; gap: 8px; }
+    .rows select { width: min(240px, 55%); margin: 0; }
+    .rows input[type="checkbox"] { width: auto; margin: 0; }
+    .note { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; }
+    .hint { margin: -4px 0 0; font-size: 13px; }
     ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
     .ok { color: var(--good); }
     .missing { color: var(--muted); }
@@ -41,8 +45,9 @@ export class PhxPageRules extends LitElement {
   doc = "";
   version = 0;
   canEdit = false;
-  /** "banner" (above the page) or "settings" (below it, editors). */
-  mode: "banner" | "settings" = "banner";
+  /** "banner" (above the page), "settings" (below it: the next review for
+   * readers) or "panel" (the page settings dialog, editors). */
+  mode: "banner" | "settings" | "panel" = "banner";
   rules?: Rules;
   private onChanged = (e: Event) => {
     const d = (e as CustomEvent).detail;
@@ -85,7 +90,8 @@ export class PhxPageRules extends LitElement {
   render() {
     const r = this.rules;
     if (!r) return "";
-    if (this.mode === "settings") return this.canEdit ? this.settings(r) : r.reviewDue && !r.overdue ? html`<p class="muted">${t("rules.next_review", { date: formatDay(r.reviewDue) })}</p>` : "";
+    if (this.mode === "panel") return this.canEdit ? this.panel(r) : "";
+    if (this.mode === "settings") return this.canEdit ? "" : r.reviewDue && !r.overdue ? html`<p class="muted">${t("rules.next_review", { date: formatDay(r.reviewDue) })}</p>` : "";
     return html`
       ${r.requiredReading && !r.confirmed ? html`<div class="banner warn" role="note">${icon("BookOpenCheck", 16)}
         <span>${t("rules.must_read")}</span>
@@ -111,31 +117,45 @@ export class PhxPageRules extends LitElement {
       </select></label>`;
   }
 
-  private settings(r: Rules) {
+  /** The page settings dialog: review and reading, then the sections. */
+  private panel(r: Rules) {
     const confirmed = r.readers?.filter((x) => x.current).length ?? 0;
-    return html`<details>
-      <summary>${icon("CalendarClock", 14)} ${t("rules.title")}${r.reviewDue ? html` · ${t("rules.next_review", { date: formatDay(r.reviewDue) })}` : ""}${r.requiredReading ? html` · ${t("rules.confirmed_count", { n: confirmed, total: r.readers?.length ?? 0 })}` : ""}</summary>
-      <div class="grid">
-        <label>${t("rules.review_every")}
-          <select ?disabled=${this.busy} @change=${(e: Event) => this.call("PUT", "rules", { reviewDays: Number((e.target as HTMLSelectElement).value) })}>
-            ${INTERVALS.map((d) => html`<option value=${d} ?selected=${d === r.reviewDays}>${d ? t("rules.days", { n: d }) : t("rules.no_review")}</option>`)}
-            ${INTERVALS.includes(r.reviewDays) ? "" : html`<option selected value=${r.reviewDays}>${t("rules.days", { n: r.reviewDays })}</option>`}
-          </select></label>
-        <label class="check"><input type="checkbox" .checked=${r.requiredReading} ?disabled=${this.busy}
-          @change=${(e: Event) => this.call("PUT", "rules", { requiredReading: (e.target as HTMLInputElement).checked })}> ${t("rules.required_reading")}</label>
-        <label>${t("rules.binding")}
-          <select ?disabled=${this.busy} title=${t("rules.binding_hint")} @change=${(e: Event) => this.call("PUT", "rules", { binding: (e.target as HTMLSelectElement).value })}>
-            ${(["", "project", "organization"] as const).map((b) => html`<option value=${b} ?selected=${(r.binding ?? "") === b}>${t(`rules.binding_${b || "off"}` as never)}</option>`)}
-          </select></label>
-        ${this.section(r, "comments")}
-        ${this.section(r, "attachments")}
-        ${r.reviewDays ? html`<button class="ghost" ?disabled=${this.busy} @click=${() => this.call("POST", "reviewed", undefined, t("rules.reviewed_toast"))}>${icon("CircleCheck", 14)} ${t("rules.mark_reviewed")}</button>` : ""}
-      </div>
-      ${r.reviewedAt ? html`<p class="muted">${t("rules.last_review", { date: formatDate(r.reviewedAt), name: r.reviewedBy ?? "" })}</p>` : ""}
-      ${r.requiredReading && r.readers ? html`<ul aria-label=${t("rules.readers")}>${r.readers.map((x) => html`<li class=${x.current ? "ok" : "missing"}>
-        ${icon(x.current ? "CircleCheck" : "Clock", 13)} ${x.name}
-        <span class="muted">${x.current ? formatDate(x.confirmedAt!) : x.version ? t("rules.read_older", { v: x.version }) : t("rules.not_read")}</span></li>`)}</ul>` : ""}
-    </details>`;
+    return html`<section>
+        <h3>${t("rules.review_title")}</h3>
+        <div class="rows">
+          <label>${t("rules.review_every")}
+            <select ?disabled=${this.busy} @change=${(e: Event) => this.call("PUT", "rules", { reviewDays: Number((e.target as HTMLSelectElement).value) })}>
+              ${INTERVALS.map((d) => html`<option value=${d} ?selected=${d === r.reviewDays}>${d ? t("rules.days", { n: d }) : t("rules.no_review")}</option>`)}
+              ${INTERVALS.includes(r.reviewDays) ? "" : html`<option selected value=${r.reviewDays}>${t("rules.days", { n: r.reviewDays })}</option>`}
+            </select></label>
+          ${r.reviewDue || r.reviewedAt || r.reviewDays ? html`<div class="note">
+            ${r.reviewDue ? html`<span>${t("rules.next_review", { date: formatDay(r.reviewDue) })}</span>` : ""}
+            ${r.reviewedAt ? html`<span class="muted">${t("rules.last_review", { date: formatDate(r.reviewedAt), name: r.reviewedBy ?? "" })}</span>` : ""}
+            ${r.reviewDays ? html`<button class="ghost" ?disabled=${this.busy} @click=${() => this.call("POST", "reviewed", undefined, t("rules.reviewed_toast"))}>${icon("CircleCheck", 14)} ${t("rules.mark_reviewed")}</button>` : ""}
+          </div>` : ""}
+          <label class="check"><input type="checkbox" .checked=${r.requiredReading} ?disabled=${this.busy}
+            @change=${(e: Event) => this.call("PUT", "rules", { requiredReading: (e.target as HTMLInputElement).checked })}> ${t("rules.required_reading")}</label>
+          ${r.requiredReading && r.readers ? html`<div><p class="muted">${t("rules.confirmed_count", { n: confirmed, total: r.readers.length })}</p>
+            <ul aria-label=${t("rules.readers")}>${r.readers.map((x) => html`<li class=${x.current ? "ok" : "missing"}>
+            ${icon(x.current ? "CircleCheck" : "Clock", 13)} ${x.name}
+            <span class="muted">${x.current ? formatDate(x.confirmedAt!) : x.version ? t("rules.read_older", { v: x.version }) : t("rules.not_read")}</span></li>`)}</ul></div>` : ""}
+        </div>
+      </section>
+      <section>
+        <h3>${t("sx.p.page_sections")}</h3>
+        <div class="rows">${this.section(r, "comments")}${this.section(r, "attachments")}</div>
+      </section>
+      <section>
+        <h3>${t("rules.ai_title")}</h3>
+        <div class="rows">
+          <label>${t("rules.binding")}
+            <select ?disabled=${this.busy} @change=${(e: Event) => this.call("PUT", "rules", { binding: (e.target as HTMLSelectElement).value })}>
+              ${(["", "project", "organization"] as const).map((b) => html`<option value=${b} ?selected=${(r.binding ?? "") === b}>${t(`rules.binding_${b || "off"}` as never)}</option>`)}
+            </select></label>
+          <p class="muted hint">${t("rules.binding_hint")}</p>
+        </div>
+      </section>`;
   }
+
 }
 customElements.define("phx-page-rules", PhxPageRules);
