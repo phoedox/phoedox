@@ -20,7 +20,7 @@ export class PhxPluginsAdmin extends LitElement {
     collections: { state: true }, collection: { state: true },
     q: { state: true }, cat: { state: true }, sort: { state: true }, hideInstalled: { state: true }, grouped: { state: true },
     page: { state: true }, openId: { state: true }, groupsOpen: { state: true },
-    confirming: { state: true }, logs: { state: true }, logsFor: { state: true }, removing: { state: true },
+    confirming: { state: true }, updatingAll: { state: true }, confirmAll: { state: true }, logs: { state: true }, logsFor: { state: true }, removing: { state: true },
     request: { state: true }, requested: { state: true }, installedReq: { state: true }, ownProjects: { state: true },
     iq: { state: true }, iFilter: { state: true }, iPage: { state: true }, iOpen: { state: true },
   };
@@ -61,6 +61,8 @@ export class PhxPluginsAdmin extends LitElement {
     .updates header b { flex: 1; }
     .urow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
     .urow .t { flex: 1; min-width: 160px; }
+    .urow .np { flex-basis: 100%; padding-left: 36px; font-size: 13px; color: var(--signal); }
+    .updates .all { display: grid; gap: 8px; }
     .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
     .tools .search { flex: 1 1 220px; min-width: 0; }
     .tools select { width: auto; max-width: 100%; }
@@ -123,6 +125,9 @@ export class PhxPluginsAdmin extends LitElement {
   /** Categories whose group shows all plugins, not only the first ones. */
   groupsOpen = new Set<string>();
   confirming = "";
+  /** "Update all": progress (done of total) while it runs, and whether new permissions wait for a yes. */
+  updatingAll?: { done: number; total: number };
+  confirmAll = false;
   logs: PluginLog[] = [];
   logsFor = "";
   removing = "";
@@ -528,13 +533,67 @@ export class PhxPluginsAdmin extends LitElement {
   }
 
   /** Installed plugins with a newer version in the store. */
+  private updates() {
+    return (this.catalog ?? []).filter((c) => c.installed && c.installed !== c.version);
+  }
+
+  /** Permissions the store version asks for that the installed one does not have. */
+  private addedPerms(c: CatalogEntry) {
+    const had = new Set(this.list?.plugins.find((p) => p.id === c.id)?.permissions ?? []);
+    return c.permissions.filter((x) => !had.has(x));
+  }
+
+  /** One update from the updates box: straight away unless it asks for new permissions. */
+  private updateOne(c: CatalogEntry) {
+    if (!this.addedPerms(c).length && !c.recall) return this.install(c.id, c.version);
+    this.openId = c.id; this.confirming = c.id; this.q = c.name; this.cat = ""; this.hideInstalled = false; this.page = 0;
+  }
+
+  /** Updates every plugin in the box one after another; recalled versions are left out. */
+  private async updateAll(confirmed = false) {
+    const ups = this.updates().filter((c) => !c.recall);
+    if (!confirmed && ups.some((c) => this.addedPerms(c).length)) {
+      this.confirmAll = true;
+      return;
+    }
+    this.confirmAll = false;
+    this.busy = true;
+    this.updatingAll = { done: 0, total: ups.length };
+    const failed: string[] = [];
+    for (const c of ups) {
+      try {
+        await api<PluginInfo>("POST", "/admin/plugins/install", { id: c.id, version: c.version });
+      } catch {
+        failed.push(c.name);
+      }
+      this.updatingAll = { done: this.updatingAll.done + 1, total: ups.length };
+    }
+    this.updatingAll = undefined;
+    this.busy = false;
+    if (failed.length) toast(t("plugins.update_all_failed", { names: failed.join(", ") }), "error");
+    else toast(t("plugins.update_all_done", { n: ups.length }));
+    await Promise.all([this.load(), this.loadCatalog()]);
+  }
+
   private updatesBlock() {
-    const ups = (this.catalog ?? []).filter((c) => c.installed && c.installed !== c.version);
+    const ups = this.updates();
     if (!ups.length) return "";
+    const many = ups.filter((c) => !c.recall).length > 1;
+    const run = this.updatingAll;
     return html`<section class="updates" aria-label=${t("plugins.updates_title", { n: ups.length })}>
-      <header>${icon("CircleArrowUp", 16)}<b>${t("plugins.updates_title", { n: ups.length })}</b></header>
-      ${ups.map((c) => html`<div class="urow">${pluginTile(c, 26)}<span class="t"><b>${c.name}</b> <code>${c.installed} → ${c.version}</code></span>
-        <button class="ghost" @click=${() => { this.openId = c.id; this.confirming = c.id; this.q = c.name; this.cat = ""; this.hideInstalled = false; this.page = 0; }}>${icon("RefreshCw", 13)} ${t("plugins.update_now")}</button></div>`)}
+      <header>${icon("CircleArrowUp", 16)}<b>${t("plugins.updates_title", { n: ups.length })}</b>
+        ${many && !this.confirmAll ? html`<button ?disabled=${this.busy} @click=${() => this.updateAll()}>${icon("RefreshCw", 13)}
+          ${run ? t("plugins.update_all_progress", { done: run.done, total: run.total }) : t("plugins.update_all")}</button>` : ""}</header>
+      ${this.confirmAll ? html`<div class="warn soft all"><b>${t("plugins.update_all_perms")}</b>
+        <div><button ?disabled=${this.busy} @click=${() => this.updateAll(true)}>${t("plugins.update_all_confirm")}</button>
+          <button class="ghost" @click=${() => (this.confirmAll = false)}>${t("doc.cancel")}</button></div></div>` : ""}
+      ${ups.map((c) => {
+        const added = this.addedPerms(c);
+        return html`<div class="urow">${pluginTile(c, 26)}<span class="t"><b>${c.name}</b> <code>${c.installed} → ${c.version}</code></span>
+          ${c.recall ? html`<span class="chip bad">${icon("TriangleAlert", 12)} ${t("plugins.recalled")}</span>` : ""}
+          <button class="ghost" ?disabled=${this.busy} @click=${() => this.updateOne(c)}>${icon("RefreshCw", 13)} ${t("plugins.update_now")}</button>
+          ${added.length ? html`<span class="np">${t("plugins.new_perms")} ${added.map((x) => permLabel(x)).join(", ")}</span>` : ""}</div>`;
+      })}
     </section>`;
   }
 
