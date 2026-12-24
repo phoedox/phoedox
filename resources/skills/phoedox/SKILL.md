@@ -71,7 +71,9 @@ plugin such a document stays readable but cannot be changed.
    Owners change settings with `create_project` / `update_project_settings`;
    optional tabs (`features`: decisions, graph, model, files, calendar, health)
    only change the web app's sidebar – new projects start without them, data and
-   tools keep working when a tab is off;
+   tools keep working when a tab is off; on `create_project` switch on only the
+   tabs the project needs and do not copy them from other projects (`health` only
+   for projects that monitor something: checks, agents, readings);
    `create_project` with `org` (slug or id) puts the project into an organization,
    without it the project is personal. A project the user mentions but
    `list_projects` does not show: it lists only the user's own memberships; system

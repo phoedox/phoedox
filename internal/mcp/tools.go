@@ -395,7 +395,7 @@ type createProjectIn struct {
 	Description  string   `json:"description,omitempty"`
 	PrimaryColor string   `json:"primary_color,omitempty" jsonschema:"hex color like #F26A1B"`
 	AIWriteMode  string   `json:"ai_write_mode,omitempty" jsonschema:"suggest (default) or direct"`
-	Features     []string `json:"features,omitempty" jsonschema:"optional tabs to switch on: decisions, graph, model, files, calendar, health (default none; pages and boards always exist)"`
+	Features     []string `json:"features,omitempty" jsonschema:"optional tabs to switch on: decisions, graph, model, files, calendar, health (default none; pages and boards always exist). Switch on only the tabs the project needs and do not copy them from other projects; health only for projects that monitor something (checks, agents, readings), not for software, design or writing projects"`
 	Template     string   `json:"template,omitempty" jsonschema:"optional starting content: home, homelab, it-client or software"`
 	Language     string   `json:"language,omitempty" jsonschema:"language of the template content: de or en (default en)"`
 }
