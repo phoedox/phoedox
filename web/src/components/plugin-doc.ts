@@ -29,6 +29,8 @@ export class PhxPluginDoc extends LitElement {
   static properties = {
     project: {}, doc: { attribute: false }, editable: { type: Boolean }, draft: { attribute: false }, state: { state: true }, moved: { state: true }, busy: { state: true },
     editing: { state: true }, peers: { state: true }, status: { state: true }, liveSaving: { state: true }, error: { state: true },
+    // How many plugin document types the page knows: they can arrive after the document.
+    types: { attribute: "data-types" },
   };
   static styles = [base, css`
     :host { display: block; }
@@ -59,6 +61,7 @@ export class PhxPluginDoc extends LitElement {
   status: Status = "connecting";
   liveSaving = false;
   error = "";
+  types = "";
   private live?: LiveJson;
   private ended = false;
   private el?: HTMLElement;
@@ -72,7 +75,9 @@ export class PhxPluginDoc extends LitElement {
 
   async updated(changed: Map<string, unknown>): Promise<void> {
     if (this.el && (changed.has("peers") || changed.has("editing"))) Object.assign(this.el, { peers: this.peers, editing: this.editing });
-    if (!changed.has("doc") && !changed.has("editable")) return;
+    // The types of the project's plugins arrived after the document: show it now.
+    const late = changed.has("types") && this.state === "missing" && !!this.doc && !!pluginDocType(this.doc.type);
+    if (!changed.has("doc") && !changed.has("editable") && !late) return;
     if (this.editing) return; // the live session owns the content
     const d = this.doc;
     if (!d) return;

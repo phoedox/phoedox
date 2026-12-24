@@ -32,6 +32,12 @@ title: Lena's family
   side branch the default leaves out (siblings of an ancestor, children of a sibling) or to
   hide one. `title:` optional. German keys work too (`ansicht: familie`, `generationen`,
   `offen: @x geschwister`, `zu: @y eltern`, `titel`).
+- `side: mother` or `side: father` (`seite: mütterlicherseits` / `väterlicherseits`) keeps
+  only that parent's side of the first person: the other parent, their ancestors and the
+  half-siblings through them are left out (ADR-0127). For "everything on my mother's side,
+  the rest hidden" write `side: mother`, with `view: family` or `ancestors` and, for the
+  mother's siblings and their families, `open: @mother siblings`. Readers can switch back to
+  both sides; when they move to another person the tree shows both of that person's parents.
 
 In the web app readers move and zoom the tree, open and close branches with the small
 handles on each person or all at once within the chosen generations ("Expand all"), follow a path back, search with "Find person …" and copy the
@@ -78,7 +84,31 @@ The picture is drawn from the knowledge graph and stays current. Outside the pro
 (publications, shared pages, guests) living people appear as "living person" without data,
 or are left out, as the project owner set it. `validate_blocks` checks the block.
 
-People can also create such a page with New → Page → "Family tree" (they pick the person),
+## Family tree documents
+
+The plugin also adds the document type `familytree` ("Family tree", ADR-0128): the whole work
+in one document with the tabs Tree, People (everyone, by surname, with search), Origin map and
+Sources (with the people each one documents). Create one when people want a family tree of
+their own – "make me a family tree", "a page for our family" – instead of a page with only the
+block:
+
+```json
+create_document {"project": "…", "type": "familytree", "title": "Family Müller",
+  "content": {"root": "lena-mueller-1985", "view": "family", "generations": 4,
+              "side": "", "open": ["@georg-schmidt-1890 siblings"], "closed": [], "title": ""}}
+```
+
+`root` is the start person (a relative of the project, without `@`); `view` family, ancestors
+or descendants (the map is its own tab); `generations` 1–8; `side` mother, father or empty;
+`open`/`closed` as in the block. The plugin checks the content and refuses an unknown person.
+Change it with `update_document` and `content` (the whole object). Editors change the same
+settings above the tree and keep the branches they opened with "Keep this view".
+`plugin_genealogy_people` and `plugin_genealogy_sources` return the two lists.
+
+Use the block for a view inside another page (a chapter about the mother's side, a page about
+one branch); use the document for the family tree itself. Both are fine side by side.
+
+People can also create a page with the block with New → Page → "Family tree" (they pick the person),
 and import a family tree file with New → Import → "Family tree (GEDCOM)" or "Family tree
 (JSON)" (the add_family format, with a preview first). For large files point people to the
 import dialog instead of reading the file into tool calls.

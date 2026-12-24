@@ -36,6 +36,12 @@ export function pluginDocType(type: string): PluginDocType | undefined {
   return pluginDocTypes.get().get(type);
 }
 
+/** The name of a document type: the core's own, else the plugin's in the reader's language. */
+export function docTypeLabel(type: string, core: (key: string) => string): string {
+  const d = pluginDocType(type);
+  return d ? docTypeTexts(d).label : core(`doc.type.${type}`);
+}
+
 /** Label and description in the reader's language. */
 export function docTypeTexts(d: PluginDocType): { label: string; description: string } {
   const tx = d.i18n?.[locale()] ?? {};

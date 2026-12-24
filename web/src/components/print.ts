@@ -2,6 +2,7 @@ import { LitElement, css, html, unsafeCSS } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { ApiError, adrRef, api, type Doc, type Project } from "../api";
 import { formatDate, t } from "../i18n";
+import { docTypeLabel } from "../plugin-docs";
 import { icon } from "../icon";
 import { renderMarkdown, withoutTitle } from "../md";
 import { contentLocale, currentProject } from "../state";
@@ -189,7 +190,7 @@ export class PhxPrint extends LitElement {
       <h1>${d.title}</h1>
       <div class="meta">
         ${d.number ? html`<span>${adrRef(d.number)}</span>` : ""}${d.extRef ? html`<span>${d.extRef}</span>` : ""}
-        <span>${t(`doc.type.${d.type}` as any)}</span>
+        <span>${docTypeLabel(d.type, (k) => t(k as any))}</span>
         ${d.type === "adr" && c.status ? html`<span>${t(`adr.status.${c.status}` as any)}</span>` : ""}${c.date ? html`<span>${c.date}</span>` : ""}
         <span>${t("doc.version", { version: d.version })}</span><span>${t("doc.updated", { date: formatDate(d.updatedAt) })}</span>
       </div></header>`;

@@ -1,4 +1,4 @@
-import { isPluginDocType, pluginDocType, pluginDocTypes } from "../plugin-docs";
+import { docTypeLabel, isPluginDocType, pluginDocType, pluginDocTypes } from "../plugin-docs";
 import { pluginDocActions, uiLabel } from "../plugin-host";
 import "./plugin-doc";
 import { applyAutoLinks, projectAutoLinks } from "../autolinks";
@@ -984,7 +984,7 @@ export class PhxDocView extends Watched(LitElement) {
           <div class="meta">
             ${d.number ? html`<span class="chip ref">${adrRef(d.number)}</span>` : ""}
             ${d.extRef ? html`<span class="chip ref" title=${t("doc.ext_ref_hint")}>${d.extRef}</span>` : ""}
-            <span class="chip">${t(`doc.type.${d.type}` as any)}</span>
+            <span class="chip">${docTypeLabel(d.type, (k) => t(k as any))}</span>
             ${d.type === "adr" ? html`<span class="chip status-${c.status}">${t(`adr.status.${c.status}` as any)}</span>${c.date ? html`<span class="chip">${c.date}</span>` : ""}` : ""}
             <span class="chip">${t("doc.version", { version: d.version })}</span>
             <span class="chip">${t("doc.updated", { date: formatDate(d.updatedAt) })}</span>
