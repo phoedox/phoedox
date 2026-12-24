@@ -471,6 +471,8 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/documents/{d}/variants", a.variants)
 			r.Post("/documents/{d}/variants", a.addVariant)
 			r.Post("/documents/{d}/variants/choose", a.chooseVariant)
+			r.Post("/documents/{d}/variants/mix", a.mixVariants)
+			r.Delete("/documents/{d}/variants/mix", a.cancelMix)
 			r.Post("/documents/{d}/variants/{v}/restore", a.restoreVariant)
 			r.Get("/documents/{d}/tasks", a.documentTasks)
 			r.Get("/documents/{d}/versions", a.listVersions)

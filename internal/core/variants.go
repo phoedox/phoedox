@@ -30,7 +30,25 @@ type VariantGroup struct {
 	// chosen: the chosen variant's id and the decision that records it.
 	Chosen   string `json:"chosen,omitempty"`
 	Decision string `json:"decision,omitempty"`
+	// Also are the variants chosen together with Chosen (a combination that
+	// is kept, e.g. a light and a dark design).
+	Also []string `json:"also,omitempty"`
+	// Mix is the latest request to combine variants into a new one; the next
+	// variant added to the group answers it (Done).
+	Mix *MixRequest `json:"mix,omitempty"`
 }
+
+// MixRequest asks for a new variant that combines others.
+type MixRequest struct {
+	Variants []string   `json:"variants"` // ids
+	Note     string     `json:"note"`     // what to take from which
+	By       string     `json:"by,omitempty"`
+	ByID     string     `json:"byId,omitempty"`
+	At       store.Time `json:"at"`
+	Done     string     `json:"done,omitempty"` // id of the variant that answers it
+}
+
+const maxMixNote = 4000
 
 func variantsContent(g *VariantGroup) (store.JSON, string, error) {
 	if g == nil || (g.Of != store.DocApp && g.Of != store.DocWhiteboard) {
@@ -68,11 +86,25 @@ type VariantsView struct {
 	Variants    []Variant      `json:"variants"`
 	// Chosen and Decision once a variant was chosen; then the group is
 	// archived and the variants left in it can be restored as pages.
-	Chosen      *Variant `json:"chosen,omitempty"`
-	Decision    string   `json:"decision,omitempty"`
+	Chosen *Variant `json:"chosen,omitempty"`
+	// Also: further variants kept together with Chosen.
+	Also     []Variant `json:"also,omitempty"`
+	Decision string    `json:"decision,omitempty"`
+	// Mix is the latest request to combine variants into a new one.
+	Mix         *MixView `json:"mix,omitempty"`
 	DecisionRef string   `json:"decisionRef,omitempty"`
 	CanEdit     bool     `json:"canEdit"`
 	URL         string   `json:"url,omitempty"`
+}
+
+// MixView is a mix request with the variants it names.
+type MixView struct {
+	Variants []Variant  `json:"variants"`
+	Note     string     `json:"note"`
+	By       string     `json:"by,omitempty"`
+	At       store.Time `json:"at"`
+	// Done is the variant that was added after the request, which answers it.
+	Done *Variant `json:"done,omitempty"`
 }
 
 // variantLabel is A, B, … Z, AA, AB …
@@ -230,8 +262,25 @@ func (s *Service) variantsView(ctx context.Context, a Actor, p store.Project, g 
 	}
 	if gc.Chosen != "" {
 		if d, err := s.DB.GetDocument(ctx, p.ID, gc.Chosen); err == nil {
-			v.Chosen = &Variant{ID: d.ID, Slug: d.Slug, Title: d.Title, Type: d.Type, UpdatedAt: d.UpdatedAt, URL: s.docURL(p, d)}
+			v.Chosen = &Variant{ID: d.ID, Slug: d.Slug, Title: d.Title, Type: d.Type, Label: labels[d.Slug], UpdatedAt: d.UpdatedAt, URL: s.docURL(p, d)}
 		}
+		for _, id := range gc.Also {
+			if d, err := s.DB.GetDocument(ctx, p.ID, id); err == nil {
+				v.Also = append(v.Also, Variant{ID: d.ID, Slug: d.Slug, Title: d.Title, Type: d.Type, Label: labels[d.Slug], UpdatedAt: d.UpdatedAt, URL: s.docURL(p, d)})
+			}
+		}
+	}
+	if m := gc.Mix; m != nil && gc.Chosen == "" {
+		mv := &MixView{Variants: []Variant{}, Note: m.Note, By: m.By, At: m.At}
+		for _, id := range m.Variants {
+			if i := slices.IndexFunc(v.Variants, func(x Variant) bool { return x.ID == id }); i >= 0 {
+				mv.Variants = append(mv.Variants, v.Variants[i])
+			}
+		}
+		if i := slices.IndexFunc(v.Variants, func(x Variant) bool { return x.ID == m.Done }); m.Done != "" && i >= 0 {
+			mv.Done = &v.Variants[i]
+		}
+		v.Mix = mv
 	}
 	if gc.Decision != "" {
 		if d, err := s.DB.GetDocument(ctx, p.ID, gc.Decision); err == nil && d.Number > 0 {
@@ -347,20 +396,25 @@ func (s *Service) AddVariant(ctx context.Context, a Actor, ref, docRef string, i
 		return AddVariantResult{}, ErrForbidden
 	}
 	s.event(ctx, a, "variants.add", res.Document.ID, map[string]any{"group": group.ID, "from": full.ID})
+	if g, err := s.DB.GetDocument(ctx, p.ID, group.ID); err == nil {
+		group = g // the new variant may have answered a mix request
+	}
 	v, err := s.variantsView(ctx, a, p, group)
 	return AddVariantResult{VariantsView: v, Added: *res.Document}, err
 }
 
-// VariantChoice chooses a variant.
+// VariantChoice chooses a variant, or several that are kept together.
 type VariantChoice struct {
-	Variant string `json:"variant"` // id or slug
-	Comment string `json:"comment,omitempty"`
+	Variant  string   `json:"variant,omitempty"`  // id or slug
+	Variants []string `json:"variants,omitempty"` // further variants kept together with it (a combination)
+	Comment  string   `json:"comment,omitempty"`
 }
 
 // ChooseVariant records the choice as a decision with the variants as
-// options, makes the chosen variant a normal page in the group's place and
-// archives the group (with the other variants) under the decision. Only
-// people choose, like they decide.
+// options, makes the chosen variants normal pages in the group's place and
+// archives the group (with the other variants) under the decision. Several
+// variants can be kept together (the decision then allows several options).
+// Only people choose, like they decide.
 func (s *Service) ChooseVariant(ctx context.Context, a Actor, ref, groupRef string, in VariantChoice) (VariantsView, error) {
 	if a.Via == "mcp" || a.Plugin != "" || a.Restricted() || a.User.ID == "" {
 		return VariantsView{}, ErrForbidden
@@ -380,31 +434,61 @@ func (s *Service) ChooseVariant(ctx context.Context, a Actor, ref, groupRef stri
 	if err != nil {
 		return VariantsView{}, err
 	}
-	i := slices.IndexFunc(docs, func(d store.Document) bool { return d.ID == in.Variant || d.Slug == in.Variant })
-	if i < 0 {
-		return VariantsView{}, invalid("validation.variant_unknown", nil, "%q is not a variant of this group", in.Variant)
+	var picked []int
+	for _, ref := range append([]string{in.Variant}, in.Variants...) {
+		if ref = strings.TrimSpace(ref); ref == "" {
+			continue
+		}
+		i := slices.IndexFunc(docs, func(d store.Document) bool { return d.ID == ref || d.Slug == ref })
+		if i < 0 {
+			return VariantsView{}, invalid("validation.variant_unknown", nil, "%q is not a variant of this group", ref)
+		}
+		if !slices.Contains(picked, i) {
+			picked = append(picked, i)
+		}
 	}
-	chosen := docs[i]
+	if len(picked) == 0 {
+		return VariantsView{}, invalid("validation.variant_unknown", nil, "no variant chosen")
+	}
+	slices.Sort(picked)
+	chosen := docs[picked[0]]
 	tx := variantTexts(p.MainLocale, a.User.Locale)
 	opts := make([]ADROption, len(docs))
 	for j, d := range docs {
 		opts[j] = ADROption{ID: "v" + variantLabel(j), Title: variantLabel(j) + ": " + d.Title, Description: "[[" + d.Slug + "|" + d.Title + "]]"}
 	}
 	adr := ADR{Status: "proposed", Context: fmt.Sprintf(tx.context, len(docs), "[["+g.Slug+"|"+g.Title+"]]"), Options: opts}
+	choices := make([]string, len(picked))
+	for j, i := range picked {
+		choices[j] = "v" + variantLabel(i)
+	}
+	if len(picked) > 1 {
+		adr.Select = SelectMany
+	}
 	res, err := s.createSlugged(ctx, a, p, DocumentInput{Type: store.DocADR, Title: fmt.Sprintf(tx.title, g.Title), ADR: &adr})
 	if err != nil {
 		return VariantsView{}, err
 	}
 	dec := *res.Document
-	if _, err := s.Decide(ctx, a, p.Slug, dec.ID, DecideInput{Choice: "v" + variantLabel(i), Comment: in.Comment}); err != nil {
+	di := DecideInput{Choice: choices[0], Comment: in.Comment}
+	if len(choices) > 1 {
+		di = DecideInput{Choices: choices, Comment: in.Comment}
+	}
+	if _, err := s.Decide(ctx, a, p.Slug, dec.ID, di); err != nil {
 		return VariantsView{}, err
 	}
-	// The chosen variant takes the group's place; the group goes under the
+	// The chosen variants take the group's place; the group goes under the
 	// decision, out of the sidebar.
-	if err := s.DB.SetDocumentParent(ctx, chosen.ID, "", g.Category, g.Position); err != nil {
-		return VariantsView{}, err
+	gc.Also = nil
+	for j, i := range picked {
+		if err := s.DB.SetDocumentParent(ctx, docs[i].ID, "", g.Category, g.Position+j); err != nil {
+			return VariantsView{}, err
+		}
+		if j > 0 {
+			gc.Also = append(gc.Also, docs[i].ID)
+		}
 	}
-	gc.Chosen, gc.Decision = chosen.ID, dec.ID
+	gc.Chosen, gc.Decision, gc.Mix = chosen.ID, dec.ID, nil
 	b, _ := json.Marshal(gc)
 	g.Content = b
 	if g, err = s.DB.UpdateDocument(ctx, g, 0, a.String()); err != nil {
@@ -414,8 +498,107 @@ func (s *Service) ChooseVariant(ctx context.Context, a Actor, ref, groupRef stri
 		return VariantsView{}, err
 	}
 	g.ParentID = dec.ID
-	s.event(ctx, a, "variants.choose", g.ID, map[string]any{"variant": chosen.ID, "decision": dec.ID, "count": len(docs)})
+	s.event(ctx, a, "variants.choose", g.ID, map[string]any{"variant": chosen.ID, "also": gc.Also, "decision": dec.ID, "count": len(docs)})
 	return s.variantsView(ctx, a, p, g)
+}
+
+// MixInput asks for a new variant that combines several variants.
+type MixInput struct {
+	Variants []string `json:"variants"` // ids or slugs, at least two
+	Note     string   `json:"note"`     // what to take from which
+}
+
+// MixVariants records a request to combine variants into a new one (by an
+// AI client or a person). It replaces an earlier request; the next variant
+// added to the group answers it. Nothing is chosen yet.
+func (s *Service) MixVariants(ctx context.Context, a Actor, ref, groupRef string, in MixInput) (VariantsView, error) {
+	p, g, err := s.groupAccess(ctx, a, ref, groupRef, store.RoleEditor)
+	if err != nil {
+		return VariantsView{}, err
+	}
+	if s.readOnly(a, p) {
+		return VariantsView{}, ErrForbidden
+	}
+	gc := groupOf(g)
+	if gc.Chosen != "" {
+		return VariantsView{}, invalid("validation.variants_decided", map[string]any{"group": g.Title}, "a variant of %q was already chosen", g.Title)
+	}
+	note := strings.TrimSpace(in.Note)
+	if note == "" {
+		return VariantsView{}, invalid("validation.mix_note", nil, "say what to take from which variant")
+	}
+	if len([]rune(note)) > maxMixNote {
+		return VariantsView{}, invalid("validation.mix_note_long", map[string]any{"max": maxMixNote}, "the note is too long")
+	}
+	docs, err := s.variantDocs(ctx, a, p, g.ID)
+	if err != nil {
+		return VariantsView{}, err
+	}
+	var ids []string
+	for _, ref := range in.Variants {
+		ref = strings.TrimSpace(ref)
+		i := slices.IndexFunc(docs, func(d store.Document) bool { return d.ID == ref || d.Slug == ref })
+		if i < 0 {
+			return VariantsView{}, invalid("validation.variant_unknown", nil, "%q is not a variant of this group", ref)
+		}
+		if !slices.Contains(ids, docs[i].ID) {
+			ids = append(ids, docs[i].ID)
+		}
+	}
+	if len(ids) < 2 {
+		return VariantsView{}, invalid("validation.mix_two", nil, "choose at least two variants to combine")
+	}
+	gc.Mix = &MixRequest{Variants: ids, Note: note, By: a.User.Name, ByID: a.User.ID, At: store.Now()}
+	if g, err = s.saveGroup(ctx, a, g, gc); err != nil {
+		return VariantsView{}, err
+	}
+	s.event(ctx, a, "variants.mix", g.ID, map[string]any{"variants": ids})
+	return s.variantsView(ctx, a, p, g)
+}
+
+// CancelMix drops an open mix request.
+func (s *Service) CancelMix(ctx context.Context, a Actor, ref, groupRef string) (VariantsView, error) {
+	p, g, err := s.groupAccess(ctx, a, ref, groupRef, store.RoleEditor)
+	if err != nil {
+		return VariantsView{}, err
+	}
+	if s.readOnly(a, p) {
+		return VariantsView{}, ErrForbidden
+	}
+	gc := groupOf(g)
+	if gc.Mix != nil {
+		gc.Mix = nil
+		if g, err = s.saveGroup(ctx, a, g, gc); err != nil {
+			return VariantsView{}, err
+		}
+		s.event(ctx, a, "variants.mix_cancel", g.ID, nil)
+	}
+	return s.variantsView(ctx, a, p, g)
+}
+
+func (s *Service) saveGroup(ctx context.Context, a Actor, g store.Document, gc VariantGroup) (store.Document, error) {
+	b, _ := json.Marshal(gc)
+	g.Content = b
+	parent := g.ParentID
+	g, err := s.DB.UpdateDocument(ctx, g, 0, a.String())
+	g.ParentID = parent
+	return g, err
+}
+
+// variantAdded answers an open mix request of the group a new variant joined.
+func (s *Service) variantAdded(ctx context.Context, a Actor, p store.Project, groupID, docID string) {
+	g, err := s.DB.GetDocument(ctx, p.ID, groupID)
+	if err != nil || g.Type != store.DocVariants {
+		return
+	}
+	gc := groupOf(g)
+	if gc.Mix == nil || gc.Mix.Done != "" {
+		return
+	}
+	gc.Mix.Done = docID
+	if _, err := s.saveGroup(ctx, a, g, gc); err == nil {
+		s.event(ctx, a, "variants.mix_done", g.ID, map[string]any{"variant": docID})
+	}
 }
 
 // RestoreVariant makes a variant of a decided group a normal page again,

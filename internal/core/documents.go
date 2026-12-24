@@ -542,7 +542,7 @@ func (s *Service) CreateDocument(ctx context.Context, a Actor, ref string, in Do
 	}
 	if in.Type == store.DocVariants && in.VariantGroup != nil {
 		g := *in.VariantGroup
-		g.Chosen, g.Decision = "", "" // server-maintained
+		g.Chosen, g.Decision, g.Also, g.Mix = "", "", nil, nil // server-maintained
 		in.VariantGroup = &g
 	}
 	if _, _, err := content(in.Type, in.Markdown, in.ADR, in.Link, in.Board, in.Whiteboard, in.App, in.Calendar, pd, in.VariantGroup); err != nil {
@@ -636,6 +636,9 @@ func (s *Service) createDocument(ctx context.Context, a Actor, p store.Project, 
 	s.linkMentions(ctx, p, doc.ID, text)
 	s.pluginDocSaved(ctx, a, p, doc)
 	s.event(ctx, a, "document.create", doc.ID, map[string]any{"project": p.ID, "slug": doc.Slug, "number": doc.Number})
+	if parentID != "" && (doc.Type == store.DocApp || doc.Type == store.DocWhiteboard) {
+		s.variantAdded(ctx, a, p, parentID, doc.ID)
+	}
 	s.relatedEvents(ctx, a, doc, related)
 	s.indexDocument(ctx, doc)
 	for _, r := range related {

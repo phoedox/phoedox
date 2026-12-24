@@ -20,7 +20,25 @@ whiteboard in a **variants group** (ADR-0122):
   and its slug, and fix it with `edit_app` or `edit_whiteboard` as usual.
 
 `get_variants` with the group's slug lists the variants (label, slug,
-title) and, once people chose one, the chosen variant and the decision.
+title) and, once people chose, the chosen variant (`chosen`, plus `also` when
+they kept several together) and the decision.
+
+## Mixing variants
+
+People can ask for a mix: they pick two or more variants and write what should
+come from which ("colours of B, the dark background of D"). `get_variants`
+then shows `mix` with `variants` (labels, slugs, titles), `note` and `by`.
+When people ask you to build it (often by pasting "build a new variant that
+combines B and D …"):
+
+1. Read the named variants (`get_app` / `get_whiteboard`, and their
+   screenshots) and follow the note; where it says nothing, ask or keep what
+   the variants share.
+2. Create the mix as a **new variant in the same group** (`variants` = the
+   group's slug) with a title that says what it combines, e.g. "Start screen –
+   colourful night (B + D)". Never overwrite the variants you mix.
+3. The next variant added answers the request (`mix.done`); people then
+   compare and choose as usual.
 
 ## What people do with them
 
@@ -34,6 +52,9 @@ title) and, once people chose one, the chosen variant and the decision.
   chosen variant becomes a normal page in the group's place, the group with
   the other variants is archived under the decision and each of them can be
   restored as a page.
+- People can also **keep several variants together** (for example a light
+  and a dark design): all of them become pages and the decision records the
+  combination. Or they ask for a **mix** of several (see above).
 
 Tell people where the group is (its link) and that they can compare and
 choose there. Do not create a decision about the variants yourself.

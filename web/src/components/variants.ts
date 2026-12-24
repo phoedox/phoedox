@@ -15,7 +15,15 @@ export interface Variant { id: string; slug: string; title: string; type: string
 /** A variants group with its variants. */
 export interface VariantsView {
   group: Doc; of: "app" | "whiteboard"; description?: string; variants: Variant[];
-  chosen?: Variant; decision?: string; decisionRef?: string; canEdit: boolean;
+  chosen?: Variant; also?: Variant[]; decision?: string; decisionRef?: string; canEdit: boolean;
+  /** The latest request to mix variants into a new one; done is the variant that answers it. */
+  mix?: { variants: Variant[]; note: string; by?: string; at: string; done?: Variant };
+}
+
+/** "B and D", "B, C and D". */
+export function joinLabels(items: string[]): string {
+  if (items.length < 2) return items[0] ?? "";
+  return t("variants.and", { a: items.slice(0, -1).join(", "), b: items[items.length - 1] });
 }
 
 type Mode = "tabs" | "compare" | "tiles";
@@ -47,7 +55,7 @@ export async function addVariant(project: string, doc: string, from?: string): P
 export class PhxVariants extends LitElement {
   static properties = {
     project: {}, doc: { attribute: false }, view: { state: true }, mode: { state: true }, active: { state: true }, picked: { state: true },
-    docs: { state: true }, svgs: { state: true }, busy: { state: true }, error: { state: true },
+    docs: { state: true }, svgs: { state: true }, busy: { state: true }, error: { state: true }, also: { state: true }, how: { state: true },
   };
   static styles = [base, css`
     :host { display: block; }
@@ -98,6 +106,15 @@ export class PhxVariants extends LitElement {
     dialog p { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
     dialog label { display: grid; gap: 4px; font-size: 14px; }
     dialog .row { justify-content: flex-end; margin-top: 14px; }
+    dialog fieldset { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+    dialog legend { font-size: 14px; padding: 0; margin-bottom: 6px; }
+    dialog .picks { margin: 0; }
+    dialog .how { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: start; border: 1px solid var(--line); border-radius: var(--radius, 8px); padding: 10px 12px; cursor: pointer; }
+    dialog .how input { width: auto; margin: 3px 0 0; }
+    dialog .how small { grid-column: 2; color: var(--muted); font-size: 13px; }
+    dialog .how:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    .mixnote { border-left-color: var(--accent); }
+    .mixnote q { flex-basis: 100%; quotes: none; white-space: pre-wrap; color: var(--fg); }
   `];
 
   project = "";
@@ -110,6 +127,9 @@ export class PhxVariants extends LitElement {
   svgs = new Map<string, string>();
   busy = false;
   error = "";
+  /** Further variants picked in the choose dialog, and what happens with them. */
+  also: string[] = [];
+  how: "keep" | "mix" = "keep";
   private loadedFor = "";
   private unlive?: () => void;
 
@@ -220,6 +240,8 @@ export class PhxVariants extends LitElement {
 
   private openChoose(x: Variant) {
     this.choosing = x;
+    this.also = [];
+    this.how = "keep";
     this.requestUpdate();
     void this.updateComplete.then(() => {
       const d = this.renderRoot.querySelector<HTMLDialogElement>("dialog");
@@ -229,22 +251,115 @@ export class PhxVariants extends LitElement {
     });
   }
 
+  /** The chosen variant and the ones picked with it, in the group's order. */
+  private together(): Variant[] {
+    const x = this.choosing;
+    return (this.view?.variants ?? []).filter((y) => y.id === x?.id || this.also.includes(y.id));
+  }
+
   private async choose() {
     const x = this.choosing;
     if (!x || !this.doc) return;
-    const comment = this.renderRoot.querySelector<HTMLTextAreaElement>("dialog textarea")?.value.trim() ?? "";
+    const text = this.renderRoot.querySelector<HTMLTextAreaElement>("dialog textarea")?.value.trim() ?? "";
+    const all = this.together();
+    const mix = all.length > 1 && this.how === "mix";
+    if (mix && !text) {
+      this.renderRoot.querySelector<HTMLTextAreaElement>("dialog textarea")?.focus();
+      toast(t("validation.mix_note"), "error");
+      return;
+    }
     this.busy = true;
     try {
-      const v = await api<VariantsView>("POST", `/projects/${this.project}/documents/${this.doc.id}/variants/choose`, { variant: x.id, comment });
+      const base = `/projects/${this.project}/documents/${this.doc.id}/variants`;
+      if (mix) {
+        this.view = await api<VariantsView>("POST", `${base}/mix`, { variants: all.map((y) => y.id), note: text });
+        this.renderRoot.querySelector<HTMLDialogElement>("dialog")?.close();
+        toast(t("variants.mix_toast"));
+        return;
+      }
+      const v = await api<VariantsView>("POST", `${base}/choose`, { variant: x.id, variants: this.also, comment: text });
       this.renderRoot.querySelector<HTMLDialogElement>("dialog")?.close();
-      toast(t("variants.chosen_toast", { title: x.title, ref: v.decisionRef ?? "" }));
+      toast(all.length > 1 ? t("variants.kept_toast", { titles: joinLabels(all.map((y) => `${y.title}`)), ref: v.decisionRef ?? "" })
+        : t("variants.chosen_toast", { title: x.title, ref: v.decisionRef ?? "" }));
       docsVersion.set(docsVersion.get() + 1);
-      navigate(`/p/${this.project}/d/${x.id}`);
+      navigate(`/p/${this.project}/d/${v.chosen?.id ?? x.id}`);
     } catch (e) {
       toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
     } finally {
       this.busy = false;
     }
+  }
+
+  private async copyMix() {
+    const m = this.view?.mix;
+    if (!m || !this.view) return;
+    const list = joinLabels(m.variants.map((y) => `${y.label} (${y.title})`));
+    const text = t("variants.mix_prompt", { project: this.project, group: this.view.group.title, list, note: m.note });
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(t("variants.mix_copied"));
+    } catch {
+      toast(t("error.unknown"), "error");
+    }
+  }
+
+  private async cancelMix() {
+    if (!this.doc) return;
+    try {
+      this.view = await api<VariantsView>("DELETE", `/projects/${this.project}/documents/${this.doc.id}/variants/mix`);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.text : t("error.unknown"), "error");
+    }
+  }
+
+  /** The open mix request, or the variant that answered it. */
+  private mixNote(v: VariantsView) {
+    const m = v.mix;
+    if (!m) return nothing;
+    const labels = joinLabels(m.variants.map((y) => y.label));
+    if (m.done) {
+      const i = v.variants.findIndex((y) => y.id === m.done!.id);
+      return html`<div class="notice" role="status">${icon("Sparkles", 15)}
+        <span>${t("variants.mix_done", { labels, label: m.done.label, title: m.done.title })}</span>
+        ${i >= 0 ? html`<button class="ghost" @click=${() => { this.setMode("tabs"); this.select(i); }}>${t("variants.mix_show", { label: m.done.label })}</button>` : nothing}
+        ${v.canEdit ? html`<button class="ghost" @click=${() => this.cancelMix()}>${t("variants.mix_dismiss")}</button>` : nothing}</div>`;
+    }
+    return html`<div class="notice mixnote" role="status">${icon("Blend", 15)}
+      <span>${t("variants.mix_open", { labels, by: m.by || "–" })}</span>
+      <button class="ghost" @click=${() => this.copyMix()}>${icon("Copy", 14)} ${t("variants.mix_copy")}</button>
+      ${v.canEdit ? html`<button class="ghost" @click=${() => this.cancelMix()}>${t("variants.mix_cancel")}</button>` : nothing}
+      <q>${m.note}</q></div>`;
+  }
+
+  /** The choose dialog: one variant, or several kept together or mixed. */
+  private chooseDialog(x: Variant) {
+    const v = this.view!;
+    const others = v.variants.filter((y) => y.id !== x.id);
+    const all = this.together();
+    const many = all.length > 1;
+    const labels = joinLabels(all.map((y) => y.label));
+    const mix = many && this.how === "mix";
+    return html`<h2>${t("variants.choose_title", { label: x.label, title: x.title })}</h2>
+      ${many ? nothing : html`<p>${t("variants.choose_text", { title: x.title })}</p>`}
+      ${others.length ? html`<fieldset>
+        <legend>${t("variants.combine")}</legend>
+        <div class="picks">${others.map((y) => html`<label><input type="checkbox" .checked=${this.also.includes(y.id)}
+          @change=${(e: Event) => { const on = (e.target as HTMLInputElement).checked; this.also = on ? [...this.also, y.id] : this.also.filter((z) => z !== y.id); }}>
+          <span class="lbl">${y.label}</span>${this.name(y)}</label>`)}</div>
+        ${many ? nothing : html`<small class="muted">${t("variants.combine_help")}</small>`}
+      </fieldset>` : nothing}
+      ${many ? html`<fieldset role="radiogroup">
+        <legend>${t("variants.mode")}</legend>
+        <label class="how"><input type="radio" name="how" .checked=${this.how === "keep"} @change=${() => (this.how = "keep")}>
+          <b>${t("variants.mode_keep")}</b><small>${t("variants.mode_keep_help", { labels })}</small></label>
+        <label class="how"><input type="radio" name="how" .checked=${this.how === "mix"} @change=${() => (this.how = "mix")}>
+          <b>${t("variants.mode_mix")}</b><small>${t("variants.mode_mix_help", { labels })}</small></label>
+      </fieldset>` : nothing}
+      <label>${mix ? t("variants.mix_note") : t("variants.comment")}<textarea rows="3" placeholder=${mix ? t("variants.mix_note_ph") : ""}></textarea></label>
+      <div class="row">
+        <button class="ghost" @click=${() => this.renderRoot.querySelector<HTMLDialogElement>("dialog")?.close()}>${t("doc.cancel")}</button>
+        <button ?disabled=${this.busy} @click=${() => this.choose()}>${icon(mix ? "Blend" : "CircleCheck", 14)} ${mix ? t("variants.confirm_mix") : many ? t("variants.confirm_keep", { labels }) : t("variants.confirm")}</button>
+      </div>`;
   }
 
   private async restore(x: Variant) {
@@ -311,8 +426,10 @@ export class PhxVariants extends LitElement {
 
   private decided(v: VariantsView) {
     return html`<div class="notice" role="note">${icon("CircleCheck", 15)}
-        <span>${t("variants.decided", { title: v.chosen?.title ?? "" })}</span>
-        ${v.chosen ? html`<a class="btn ghost" href="/p/${this.project}/d/${v.chosen.id}">${t("variants.chosen_open")}</a>` : nothing}
+        <span>${v.also?.length ? t("variants.decided_many", { titles: joinLabels([v.chosen, ...v.also].map((y) => `${y?.title ?? ""}`)) })
+          : t("variants.decided", { title: v.chosen?.title ?? "" })}</span>
+        ${v.chosen ? html`<a class="btn ghost" href="/p/${this.project}/d/${v.chosen.id}">${v.also?.length ? v.chosen.title : t("variants.chosen_open")}</a>` : nothing}
+        ${(v.also ?? []).map((y) => html`<a class="btn ghost" href="/p/${this.project}/d/${y.id}">${y.title}</a>`)}
         ${v.decision ? html`<a class="btn ghost" href="/p/${this.project}/d/${v.decision}">${icon("Scale", 14)} ${t("variants.decision", { ref: v.decisionRef ?? "" })}</a>` : nothing}
       </div>
       ${v.variants.length ? html`<h2 style="font-size:16px">${t("variants.archived")}</h2>
@@ -330,6 +447,7 @@ export class PhxVariants extends LitElement {
     const modes: [Mode, string, string][] = [["tabs", "PanelTop", t("variants.view_tabs")], ["compare", "Columns3", t("variants.view_compare")], ["tiles", "LayoutGrid", t("variants.view_tiles")]];
     return html`
       ${v.description ? html`<p class="muted">${v.description}</p>` : nothing}
+      ${this.mixNote(v)}
       <div class="bar">
         <div class="seg" role="group" aria-label=${t("variants.view")}>
           ${modes.map(([m, ic, label]) => html`<button aria-pressed=${this.mode === m ? "true" : "false"} @click=${() => this.setMode(m)}>${icon(ic, 14)} ${label}</button>`)}
@@ -356,13 +474,7 @@ export class PhxVariants extends LitElement {
         </div>
         ${cur ? html`<div role="tabpanel" id="panel" aria-labelledby="tab-${cur.id}">${this.body(cur)}</div>` : nothing}`}
       <dialog @close=${() => (this.choosing = undefined)}>
-        ${this.choosing ? html`<h2>${t("variants.choose_title", { label: this.choosing.label, title: this.choosing.title })}</h2>
-          <p>${t("variants.choose_text", { title: this.choosing.title })}</p>
-          <label>${t("variants.comment")}<textarea rows="3"></textarea></label>
-          <div class="row">
-            <button class="ghost" @click=${() => this.renderRoot.querySelector<HTMLDialogElement>("dialog")?.close()}>${t("doc.cancel")}</button>
-            <button ?disabled=${this.busy} @click=${() => this.choose()}>${icon("CircleCheck", 14)} ${t("variants.confirm")}</button>
-          </div>` : nothing}
+        ${this.choosing ? this.chooseDialog(this.choosing) : nothing}
       </dialog>`;
   }
 }
