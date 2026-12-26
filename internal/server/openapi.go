@@ -62,7 +62,8 @@ type restrictIn struct {
 	Restricted bool `json:"restricted"`
 }
 type quotaIn struct {
-	QuotaMB int `json:"quotaMb"`
+	QuotaMB   int `json:"quotaMb,omitempty"`
+	MaxFileMB int `json:"maxFileMb,omitempty"`
 }
 type tokenIn struct {
 	Name     string   `json:"name"`
@@ -196,7 +197,7 @@ var apiDocs = map[string]op{
 	"PUT /projects/{p}/groups/{g}":                                    {Tag: "projects", Summary: "Give a group a role.", In: roleIn{}, Out: ok{}},
 	"DELETE /projects/{p}/groups/{g}":                                 {Tag: "projects", Summary: "Remove a group's access.", Out: ok{}},
 	"GET /projects/{p}/storage":                                       {Tag: "projects", Summary: "Storage use and quota.", Out: core.Storage{}},
-	"PUT /projects/{p}/storage":                                       {Tag: "projects", Summary: "Set the project's own quota (owners).", In: quotaIn{}, Out: core.Storage{}},
+	"PUT /projects/{p}/storage":                                       {Tag: "projects", Summary: "Set the project's own quota and its largest file per upload (maxFileMb, 0 = instance default, up to the admin's ceiling; owners).", In: quotaIn{}, Out: core.Storage{}},
 	"GET /projects/{p}/env":                                           {Tag: "projects", Summary: "Environment variables for request blocks (secrets hidden).", Out: []store.EnvVar{}},
 	"PUT /projects/{p}/env/{name}":                                    {Tag: "projects", Summary: "Set a variable or secret."},
 	"DELETE /projects/{p}/env/{name}":                                 {Tag: "projects", Summary: "Delete a variable."},

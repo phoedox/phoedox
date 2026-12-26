@@ -126,13 +126,25 @@ func (a *api) storage(w http.ResponseWriter, r *http.Request) {
 
 func (a *api) setStorage(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		QuotaMB int `json:"quotaMb"`
+		QuotaMB   *int `json:"quotaMb"`
+		MaxFileMB *int `json:"maxFileMb"` // largest file per upload (ADR-0130)
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, err)
 		return
 	}
-	s, err := a.core.SetProjectQuota(r.Context(), actorOf(r), chi.URLParam(r, "p"), in.QuotaMB)
+	var s core.Storage
+	var err error
+	if in.MaxFileMB != nil {
+		s, err = a.core.SetProjectMaxFile(r.Context(), actorOf(r), chi.URLParam(r, "p"), *in.MaxFileMB)
+	}
+	if err == nil && (in.QuotaMB != nil || in.MaxFileMB == nil) {
+		q := 0
+		if in.QuotaMB != nil {
+			q = *in.QuotaMB
+		}
+		s, err = a.core.SetProjectQuota(r.Context(), actorOf(r), chi.URLParam(r, "p"), q)
+	}
 	respond(w, s, err)
 }
 
@@ -144,11 +156,13 @@ func (a *api) tusHeaders(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
 }
 
-func (a *api) tusOptions(w http.ResponseWriter, _ *http.Request) {
+func (a *api) tusOptions(w http.ResponseWriter, r *http.Request) {
 	a.tusHeaders(w)
+	// Projects may allow larger files than the default (ADR-0130): the
+	// ceiling is the most any upload can be; StartUpload checks the project.
+	w.Header().Set("Tus-Max-Size", strconv.FormatInt(a.core.UploadCeiling(r.Context()), 10))
 	w.Header().Set("Tus-Version", "1.0.0")
 	w.Header().Set("Tus-Extension", "creation,termination")
-	w.Header().Set("Tus-Max-Size", strconv.FormatInt(int64(a.cfg.MaxUploadMB)<<20, 10))
 	w.WriteHeader(http.StatusNoContent)
 }
 

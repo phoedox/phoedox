@@ -6,7 +6,11 @@ export interface FileInfo {
   version: number; hasPreview: boolean; textStatus: "" | "done" | "none" | "failed";
 }
 export interface FileVersion { version: number; sha256: string; mime: string; size: number; createdBy: string; createdAt: string }
-export interface Storage { usedBytes: number; limitBytes: number; projectMb: number; maxMb: number }
+export interface Storage {
+  usedBytes: number; limitBytes: number; projectMb: number; maxMb: number;
+  /** Largest file per upload (ADR-0130): effective, the project's own (0 = default), default and ceiling, in MB. */
+  fileMb?: number; projectFileMb?: number; defaultFileMb?: number; fileCeilingMb?: number;
+}
 
 /** Preview image (JPEG/PNG) made by the server, if hasPreview. */
 export const previewURL = (f: Pick<FileInfo, "id" | "sha256">) => `/api/v1/files/${f.id}?preview=1&v=${f.sha256.slice(0, 8)}`;

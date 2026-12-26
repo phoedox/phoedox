@@ -244,6 +244,17 @@ export class PhxProjectSettings extends LitElement {
     }
   }
 
+  private async setMaxFile(e: SubmitEvent) {
+    e.preventDefault();
+    const mb = Number(new FormData(e.target as HTMLFormElement).get("maxfile") || 0);
+    try {
+      this.storage = await api<Storage>("PUT", `/projects/${this.project}/storage`, { maxFileMb: mb });
+      toast(t("settings.saved"));
+    } catch (err) {
+      toast(err instanceof ApiError ? err.text : t("error.unknown"), "error");
+    }
+  }
+
   private storageSection(owner: boolean) {
     const s = this.storage;
     if (!s) return "";
@@ -254,7 +265,13 @@ export class PhxProjectSettings extends LitElement {
           <span class="row"><input name="quota" type="number" min="0" max=${s.maxMb || 100000000} .value=${String(s.projectMb || "")} placeholder=${s.maxMb ? String(s.maxMb) : "∞"} style="width:160px"> MB
           <button class="ghost" type="submit">${t("doc.save")}</button></span></label>
         <p class="muted" style="font-size:13px;margin:0">${s.maxMb ? t("storage.max_hint", { max: s.maxMb }) : t("storage.no_max_hint")}</p>
-      </form>` : ""}</div></section>`;
+      </form>
+      <form class="grid" @submit=${this.setMaxFile} style="margin-top:12px">
+        <label class="field">${t("storage.max_file")}
+          <span class="row"><input name="maxfile" type="number" min="0" max=${s.fileCeilingMb || 1024} .value=${String(s.projectFileMb || "")} placeholder=${String(s.defaultFileMb ?? 100)} style="width:160px"> MB
+          <button class="ghost" type="submit">${t("doc.save")}</button></span></label>
+        <p class="muted" style="font-size:13px;margin:0">${t("storage.max_file_hint", { def: s.defaultFileMb ?? 100, max: s.fileCeilingMb ?? 1024 })}</p>
+      </form>` : s.fileMb ? html`<p class="muted" style="font-size:13px;margin:10px 0 0">${t("storage.max_file_is", { mb: s.fileMb })}</p>` : ""}</div></section>`;
   }
 
   private async loadEnv() {

@@ -348,6 +348,19 @@ func (d *DB) SetProjectQuota(ctx context.Context, projectID string, mb int) erro
 	return affected(res, err)
 }
 
+// SetProjectMaxFile sets the largest file per upload of a project in MB (0 = instance default).
+func (d *DB) SetProjectMaxFile(ctx context.Context, projectID string, mb int) error {
+	res, err := d.Exec(ctx, `UPDATE projects SET max_file_mb = ? WHERE id = ?`, mb, projectID)
+	return affected(res, err)
+}
+
+// ProjectMaxFile returns the largest file per upload of a project in MB (0 = instance default).
+func (d *DB) ProjectMaxFile(ctx context.Context, projectID string) (int, error) {
+	var mb int
+	err := d.QueryRow(ctx, `SELECT max_file_mb FROM projects WHERE id = ?`, projectID).Scan(&mb)
+	return mb, err
+}
+
 // ProjectQuota returns the quota of a project in MB.
 func (d *DB) ProjectQuota(ctx context.Context, projectID string) (int, error) {
 	var mb int

@@ -99,7 +99,7 @@ func (s *Service) UploadFile(ctx context.Context, a Actor, ref string, in FileIn
 	if err != nil {
 		return store.File{}, err
 	}
-	sp, err := s.spool(r)
+	sp, err := s.spoolFor(ctx, p, r)
 	if err != nil {
 		return store.File{}, err
 	}
@@ -117,7 +117,7 @@ func (s *Service) NewFileVersion(ctx context.Context, a Actor, ref, id string, r
 	if err != nil {
 		return f, err
 	}
-	sp, err := s.spool(r)
+	sp, err := s.spoolFor(ctx, p, r)
 	if err != nil {
 		return store.File{}, err
 	}
@@ -158,6 +158,31 @@ func (s *Service) maxUpload() int64 {
 		return 100 << 20
 	}
 	return s.MaxUpload
+}
+
+// maxUploadFor is the largest file per upload in a project: its own setting
+// (up to the admin's ceiling), else the instance default (ADR-0130).
+func (s *Service) maxUploadFor(ctx context.Context, p store.Project) int64 {
+	own, _ := s.DB.ProjectMaxFile(ctx, p.ID)
+	if own <= 0 {
+		return s.maxUpload()
+	}
+	return int64(min(own, s.fileCeilingMB(ctx))) << 20
+}
+
+// UploadCeiling is the largest file any project of the instance may accept.
+func (s *Service) UploadCeiling(ctx context.Context) int64 {
+	return int64(s.fileCeilingMB(ctx)) << 20
+}
+
+// spoolFor spools an upload into project p, up to the project's limit.
+func (s *Service) spoolFor(ctx context.Context, p store.Project, r io.Reader) (spooled, error) {
+	max := s.maxUploadFor(ctx, p)
+	path, hash, size, head, err := blob.Spool(s.TempDir, r, max)
+	if errors.Is(err, blob.ErrTooLarge) {
+		return spooled{}, errTooLarge(max)
+	}
+	return spooled{path, hash, size, head}, err
 }
 
 func errTooLarge(max int64) error {
@@ -407,6 +432,12 @@ type Storage struct {
 	LimitBytes int64 `json:"limitBytes"` // effective limit, 0 = none
 	ProjectMB  int   `json:"projectMb"`  // the project's own setting (0 = instance limit)
 	MaxMB      int   `json:"maxMb"`      // instance limit (0 = none)
+	// Largest file per upload (ADR-0130): the effective limit, the project's
+	// own setting (0 = instance default), the default and the ceiling.
+	FileMB        int `json:"fileMb"`
+	ProjectFileMB int `json:"projectFileMb"`
+	DefaultFileMB int `json:"defaultFileMb"`
+	FileCeilingMB int `json:"fileCeilingMb"`
 }
 
 // ProjectStorage returns the storage use of a project (readers).
@@ -420,7 +451,30 @@ func (s *Service) ProjectStorage(ctx context.Context, a Actor, ref string) (Stor
 		return Storage{}, err
 	}
 	own, _ := s.DB.ProjectQuota(ctx, p.ID)
-	return Storage{UsedBytes: used, LimitBytes: s.quotaBytes(ctx, p), ProjectMB: own, MaxMB: s.instanceQuotaMB(ctx)}, nil
+	ownFile, _ := s.DB.ProjectMaxFile(ctx, p.ID)
+	return Storage{UsedBytes: used, LimitBytes: s.quotaBytes(ctx, p), ProjectMB: own, MaxMB: s.instanceQuotaMB(ctx),
+		FileMB: int(s.maxUploadFor(ctx, p) >> 20), ProjectFileMB: ownFile, DefaultFileMB: int(s.maxUpload() >> 20), FileCeilingMB: s.fileCeilingMB(ctx)}, nil
+}
+
+// SetProjectMaxFile sets the largest file per upload of a project (owners,
+// ADR-0130): 0 = the instance default, otherwise up to the admin's ceiling.
+func (s *Service) SetProjectMaxFile(ctx context.Context, a Actor, ref string, mb int) (Storage, error) {
+	p, err := s.project(ctx, a, ref, store.RoleOwner)
+	if err != nil {
+		return Storage{}, err
+	}
+	if a.Via == "mcp" || a.Restricted() {
+		return Storage{}, ErrForbidden
+	}
+	ceiling := s.fileCeilingMB(ctx)
+	if mb < 0 || mb > ceiling {
+		return Storage{}, invalid("validation.max_file_above", map[string]any{"max": ceiling}, "the largest file must be between 0 and %d MB", ceiling)
+	}
+	if err := s.DB.SetProjectMaxFile(ctx, p.ID, mb); err != nil {
+		return Storage{}, err
+	}
+	s.event(ctx, a, "project.max_file", p.ID, map[string]int{"mb": mb})
+	return s.ProjectStorage(ctx, a, ref)
 }
 
 // SetProjectQuota sets a project's own storage limit (owners); it may only

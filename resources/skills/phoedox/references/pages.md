@@ -105,6 +105,11 @@ everything the renderer rejects – the page shows the rest in the block.
   cleaned of scripts, event handlers and outside links) and attaches it to a page,
   an entry or a task card; it returns the Markdown to insert. `set_project_image`
   sets the project's logo. Both need the project's AI write mode "direct".
+- People upload other files (APKs, installers, PDFs …) in the web app. One file
+  may be as large as the instance default (usually 100 MB); project owners raise
+  it for their project under project settings → "Storage & export" → "Largest file per
+  upload", up to the ceiling the system admin sets (default 1 GB, ADR-0130).
+  You cannot change it; point owners there when an upload is too large.
 
 ## Comments
 

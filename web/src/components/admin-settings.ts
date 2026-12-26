@@ -12,7 +12,7 @@ import "./model-check";
 import { Watched } from "../watched";
 
 interface AIChat { enabled: boolean; configured: boolean; defaultModel: string; orgBudget: number; userBudget: number; instanceCap: number; usedCents: number; chargedCents?: number; pricesHiddenPersonal?: boolean }
-interface Settings { runBudgetCents: number; aiChat: AIChat; aiEnabled: boolean; quotaProjectMb: number; vulnCheck: boolean; pluginBeta: boolean; signup: boolean; publicProjects: boolean; vault: { kind: string; url: string; connected: boolean }; tools?: Record<string, boolean> }
+interface Settings { runBudgetCents: number; aiChat: AIChat; aiEnabled: boolean; quotaProjectMb: number; maxFileCeilingMb?: number; defaultFileMb?: number; vulnCheck: boolean; pluginBeta: boolean; signup: boolean; publicProjects: boolean; vault: { kind: string; url: string; connected: boolean }; tools?: Record<string, boolean> }
 
 /** Instance settings for system admins, one section per page of the
  * administration (ADR-0070): sign-up, ai, storage, security, plugins. */
@@ -120,6 +120,8 @@ export class PhxAdminSettings extends Watched(LitElement) {
         return html`${pageHead(t("sx.admin.storage"), "")}
           ${scard(t("admin.files"), "", html`${srow(t("admin.quota"), t("admin.quota_hint"), html`<form class="row" style="flex-wrap:nowrap" @submit=${(e: SubmitEvent) => { e.preventDefault(); this.set({ quotaProjectMb: Number(new FormData(e.target as HTMLFormElement).get("quota") || 0) }); }}>
               <input name="quota" type="number" min="0" .value=${String(s.quotaProjectMb || "")} placeholder="∞" style="width:120px" aria-label=${t("admin.quota")}> MB <button class="ghost" type="submit">${t("doc.save")}</button></form>`)}
+            ${srow(t("admin.max_file"), t("admin.max_file_hint", { def: s.defaultFileMb ?? 100 }), html`<form class="row" style="flex-wrap:nowrap" @submit=${(e: SubmitEvent) => { e.preventDefault(); this.set({ maxFileCeilingMb: Number(new FormData(e.target as HTMLFormElement).get("ceiling") || 0) }); }}>
+              <input name="ceiling" type="number" min="1" .value=${String(s.maxFileCeilingMb ?? "")} style="width:120px" aria-label=${t("admin.max_file")}> MB <button class="ghost" type="submit">${t("doc.save")}</button></form>`)}
             ${srow(t("sx.admin.tools"), t("admin.tools_hint"), html`<span class="row">${(["pdf", "ocr", "virus_scan"] as const).map((k) => html`<span class="chip">${icon(s.tools?.[k] ? "Check" : "X", 13)} ${t(`admin.tool.${k}`)}</span>`)}</span>`)}`)}`;
       case "security":
         return html`${pageHead(t("sx.admin.security"), "")}

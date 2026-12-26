@@ -58,6 +58,10 @@ type InstanceSettings struct {
 	AIEnabled bool `json:"aiEnabled"`
 	// QuotaProjectMB limits the stored files of each project (0 = no limit).
 	QuotaProjectMB int `json:"quotaProjectMb"`
+	// MaxFileCeilingMB is the largest file per upload a project's owners may
+	// allow (ADR-0130); DefaultFileMB is the default without a project setting.
+	MaxFileCeilingMB int `json:"maxFileCeilingMb"`
+	DefaultFileMB    int `json:"defaultFileMb"`
 	// VulnCheck sends reported package lists to osv.dev once a day to find
 	// known vulnerabilities (off by default: the lists leave the instance).
 	VulnCheck bool `json:"vulnCheck"`
@@ -79,22 +83,26 @@ type InstanceSettings struct {
 
 // SettingsPatch changes some instance settings.
 type SettingsPatch struct {
-	AIEnabled      *bool        `json:"aiEnabled,omitempty"`
-	QuotaProjectMB *int         `json:"quotaProjectMb,omitempty"`
-	VulnCheck      *bool        `json:"vulnCheck,omitempty"`
-	PluginBeta     *bool        `json:"pluginBeta,omitempty"`
-	Signup         *bool        `json:"signup,omitempty"`
-	PublicProjects *bool        `json:"publicProjects,omitempty"`
-	RunBudgetCents *int         `json:"runBudgetCents,omitempty"`
-	VaultKind      *string      `json:"vaultKind,omitempty"`
-	VaultURL       *string      `json:"vaultUrl,omitempty"`
-	VaultToken     *string      `json:"vaultToken,omitempty"` // write-only
-	AIChat         *AIChatPatch `json:"aiChat,omitempty"`
+	AIEnabled        *bool        `json:"aiEnabled,omitempty"`
+	QuotaProjectMB   *int         `json:"quotaProjectMb,omitempty"`
+	MaxFileCeilingMB *int         `json:"maxFileCeilingMb,omitempty"`
+	VulnCheck        *bool        `json:"vulnCheck,omitempty"`
+	PluginBeta       *bool        `json:"pluginBeta,omitempty"`
+	Signup           *bool        `json:"signup,omitempty"`
+	PublicProjects   *bool        `json:"publicProjects,omitempty"`
+	RunBudgetCents   *int         `json:"runBudgetCents,omitempty"`
+	VaultKind        *string      `json:"vaultKind,omitempty"`
+	VaultURL         *string      `json:"vaultUrl,omitempty"`
+	VaultToken       *string      `json:"vaultToken,omitempty"` // write-only
+	AIChat           *AIChatPatch `json:"aiChat,omitempty"`
 }
 
 const (
-	settingQuota  = "quota_project_mb"
-	settingSignup = "signup"
+	settingQuota = "quota_project_mb"
+	// settingFileCeiling is the largest file a project's owners may allow
+	// per upload (MB, ADR-0130).
+	settingFileCeiling = "max_file_ceiling_mb"
+	settingSignup      = "signup"
 )
 
 // SignupOpen tells whether anyone may register (instance setting; the
@@ -107,6 +115,24 @@ func (s *Service) SignupOpen(ctx context.Context) bool {
 	return v == "true"
 }
 
+// defaultFileCeilingMB is the ceiling for a project's largest file until the
+// system admin sets one; maxFileCeilingMB the highest ceiling allowed.
+const (
+	defaultFileCeilingMB = 1024
+	maxFileCeilingMB     = 100 * 1024
+)
+
+// fileCeilingMB is the largest file per upload a project's owners may
+// allow: the admin setting, never below the instance default.
+func (s *Service) fileCeilingMB(ctx context.Context) int {
+	v, _ := s.DB.Setting(ctx, settingFileCeiling, strconv.Itoa(defaultFileCeilingMB))
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 1 {
+		n = defaultFileCeilingMB
+	}
+	return max(n, int(s.maxUpload()>>20))
+}
+
 func (s *Service) instanceQuotaMB(ctx context.Context) int {
 	v, _ := s.DB.Setting(ctx, settingQuota, "0")
 	n, _ := strconv.Atoi(v)
@@ -117,7 +143,7 @@ func (s *Service) settings(ctx context.Context) InstanceSettings {
 	tools := s.Preview.Available()
 	tools["virus_scan"] = s.Scanner != nil
 	vault, _ := s.vaultConfig(ctx)
-	return InstanceSettings{AIEnabled: s.AIEnabled(ctx), QuotaProjectMB: s.instanceQuotaMB(ctx), VulnCheck: s.vulnCheckOn(ctx), PluginBeta: s.pluginChannel(ctx) == "beta", Signup: s.SignupOpen(ctx), PublicProjects: s.publicProjectsOn(ctx), RunBudgetCents: s.instanceRunBudget(ctx), Vault: vault, AIChat: s.aiChatSettings(ctx), Tools: tools}
+	return InstanceSettings{AIEnabled: s.AIEnabled(ctx), QuotaProjectMB: s.instanceQuotaMB(ctx), MaxFileCeilingMB: s.fileCeilingMB(ctx), DefaultFileMB: int(s.maxUpload() >> 20), VulnCheck: s.vulnCheckOn(ctx), PluginBeta: s.pluginChannel(ctx) == "beta", Signup: s.SignupOpen(ctx), PublicProjects: s.publicProjectsOn(ctx), RunBudgetCents: s.instanceRunBudget(ctx), Vault: vault, AIChat: s.aiChatSettings(ctx), Tools: tools}
 }
 
 // Settings returns the instance settings (admins only).
@@ -135,6 +161,9 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, in SettingsPatch)
 	}
 	if in.QuotaProjectMB != nil && (*in.QuotaProjectMB < 0 || *in.QuotaProjectMB > 100_000_000) {
 		return InstanceSettings{}, invalid("validation.quota", nil, "quota must be between 0 and 100000000 MB")
+	}
+	if c := in.MaxFileCeilingMB; c != nil && (*c < 1 || *c > maxFileCeilingMB) {
+		return InstanceSettings{}, invalid("validation.max_file_ceiling", map[string]any{"max": maxFileCeilingMB}, "the ceiling must be between 1 and %d MB", maxFileCeilingMB)
 	}
 	if err := s.saveAIChatSettings(ctx, a, in.AIChat); err != nil {
 		return InstanceSettings{}, err
@@ -177,6 +206,11 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, in SettingsPatch)
 	}
 	if in.VulnCheck != nil {
 		if err := s.DB.SetSetting(ctx, settingVulnCheck, strconv.FormatBool(*in.VulnCheck), a.String()); err != nil {
+			return InstanceSettings{}, err
+		}
+	}
+	if in.MaxFileCeilingMB != nil {
+		if err := s.DB.SetSetting(ctx, settingFileCeiling, strconv.Itoa(*in.MaxFileCeilingMB), a.String()); err != nil {
 			return InstanceSettings{}, err
 		}
 	}

@@ -36,7 +36,7 @@ func (s *Service) StartUpload(ctx context.Context, a Actor, ref string, length i
 	if length <= 0 {
 		return store.Upload{}, invalid("validation.file_empty", nil, "the file is empty")
 	}
-	if max := s.maxUpload(); length > max {
+	if max := s.maxUploadFor(ctx, p); length > max {
 		return store.Upload{}, errTooLarge(max)
 	}
 	if err := s.checkQuota(ctx, p, length); err != nil {
