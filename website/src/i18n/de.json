@@ -159,6 +159,8 @@
   "foot.store": "Plugin-Store",
   "foot.imprint": "Impressum",
   "foot.privacy": "Datenschutz",
+  "foot.imprint.url": "/impressum",
+  "foot.privacy.url": "/datenschutz",
   "foot.contact": "Kontakt",
 
   "net": {

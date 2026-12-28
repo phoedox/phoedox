@@ -18,13 +18,23 @@ import (
 
 // Website serves the built pages (Web) for every host. Legal pages and the
 // contact address come from files of the operator in Dir (impressum.md,
-// datenschutz.md, contact.txt) and are missing until those exist.
+// datenschutz.md, their English versions imprint.md and privacy.md,
+// contact.txt) and are missing until those exist.
 type Website struct {
 	Dir string
 	Web fs.FS
 }
 
-var legalPage = template.Must(template.New("legal").Parse(`<!doctype html><html lang="de"><head><meta charset="utf-8">
+// legalPages are the operator's texts by path; the English ones fall back to
+// the German text while the operator has no translation.
+var legalPages = map[string]struct{ file, fallback, title, lang string }{
+	"/impressum":   {"impressum.md", "", "Impressum", "de"},
+	"/datenschutz": {"datenschutz.md", "", "Datenschutz", "de"},
+	"/imprint":     {"imprint.md", "impressum.md", "Legal notice", "en"},
+	"/privacy":     {"privacy.md", "datenschutz.md", "Privacy policy", "en"},
+}
+
+var legalPage = template.Must(template.New("legal").Parse(`<!doctype html><html lang="{{.Lang}}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Title}} – Phoedox</title><link rel="icon" href="/logo.svg">
 <style>body{margin:0 auto;max-width:760px;padding:32px 16px 80px;font:16px/1.65 system-ui,sans-serif;color:#1f1a17;background:#f6f4f2}
 a{color:#b84a0c}@media (prefers-color-scheme:dark){body{color:#eee7e1;background:#14110f}a{color:#f26a1b}}</style></head>
@@ -64,15 +74,23 @@ func (s *Website) serve(w http.ResponseWriter, r *http.Request) {
 	case p == "/robots.txt":
 		h.Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("User-agent: *\nAllow: /\n"))
-	case p == "/impressum" || p == "/datenschutz":
-		b, err := os.ReadFile(filepath.Join(s.Dir, strings.TrimPrefix(p, "/")+".md"))
-		if s.Dir == "" || err != nil {
+	case legalPages[p].file != "":
+		lp := legalPages[p]
+		if s.Dir == "" {
 			http.NotFound(w, r)
 			return
 		}
-		title := map[string]string{"/impressum": "Impressum", "/datenschutz": "Datenschutz"}[p]
+		b, err := os.ReadFile(filepath.Join(s.Dir, lp.file))
+		if err != nil && lp.fallback != "" {
+			b, err = os.ReadFile(filepath.Join(s.Dir, lp.fallback))
+			lp.lang = "de"
+		}
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
 		h.Set("Content-Type", "text/html; charset=utf-8")
-		_ = legalPage.Execute(w, map[string]any{"Title": title, "Body": template.HTML(publish.Markdown(string(b), publish.Links{}))})
+		_ = legalPage.Execute(w, map[string]any{"Title": lp.title, "Lang": lp.lang, "Body": template.HTML(publish.Markdown(string(b), publish.Links{}))})
 	case p == "/kontakt":
 		// The operator's contact address (contact.txt), e.g. for offers.
 		b, err := os.ReadFile(filepath.Join(s.Dir, "contact.txt"))

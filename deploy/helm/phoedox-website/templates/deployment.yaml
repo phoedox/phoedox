@@ -14,6 +14,14 @@ data:
   datenschutz.md: |
     {{- . | nindent 4 }}
   {{- end }}
+  {{- with .Values.imprint }}
+  imprint.md: |
+    {{- . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.privacy }}
+  privacy.md: |
+    {{- . | nindent 4 }}
+  {{- end }}
   {{- with .Values.contact }}
   contact.txt: {{ . | quote }}
   {{- end }}
@@ -32,7 +40,7 @@ spec:
       labels: {{- include "website.selector" . | nindent 8 }}
       annotations:
         # Restart when the operator texts change.
-        checksum/texts: {{ printf "%s%s%s" .Values.impressum .Values.datenschutz .Values.contact | sha256sum | trunc 16 }}
+        checksum/texts: {{ printf "%s%s%s%s%s" .Values.impressum .Values.datenschutz .Values.imprint .Values.privacy .Values.contact | sha256sum | trunc 16 }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:

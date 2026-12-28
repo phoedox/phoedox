@@ -89,7 +89,7 @@
   "priv.1.t": "Self-hosted: everything stays with you",
   "priv.1.d": "With your own instance, all data stays on your server. Phoedox needs no account with us, and the connection to the plugin store can be switched off.",
   "priv.2.t": "Cloud: data location disclosed",
-  "priv.2.d": "Where the data of Phoedox Cloud is stored and which service providers are involved is set out in full in the <a href=\"/datenschutz\" data-legal>privacy policy</a>.",
+  "priv.2.d": "Where the data of Phoedox Cloud is stored and which service providers are involved is set out in full in the <a href=\"/privacy\" data-legal>privacy policy</a>.",
   "priv.3.t": "Encrypted and separated",
   "priv.3.d": "Passwords hashed with Argon2id, credentials and plugin secrets stored encrypted, tenants separated in the database with row-level security.",
   "priv.4.t": "AI only with your permissions",
@@ -159,6 +159,8 @@
   "foot.store": "Plugin store",
   "foot.imprint": "Legal notice (Impressum)",
   "foot.privacy": "Privacy policy",
+  "foot.imprint.url": "/imprint",
+  "foot.privacy.url": "/privacy",
   "foot.contact": "Contact",
 
   "net": {

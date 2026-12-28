@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"testing/fstest"
 )
@@ -71,5 +72,15 @@ func TestWebsiteOperatorPages(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(s.Dir, "impressum.md"), []byte("# Impressum\n\nMax"), 0o600)
 	if w := get(h, "/impressum", nil); w.Code != http.StatusOK {
 		t.Fatalf("impressum, got %d", w.Code)
+	}
+	if w := get(h, "/imprint", nil); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `lang="de"`) {
+		t.Fatalf("without a translation /imprint shows the German text, got %d", w.Code)
+	}
+	_ = os.WriteFile(filepath.Join(s.Dir, "imprint.md"), []byte("# Imprint\n\nMax"), 0o600)
+	if w := get(h, "/imprint", nil); !strings.Contains(w.Body.String(), "<h1") || !strings.Contains(w.Body.String(), `lang="en"`) || strings.Contains(w.Body.String(), "Impressum") {
+		t.Fatalf("/imprint shows the English text, got %q", w.Body.String())
+	}
+	if w := get(h, "/privacy", nil); w.Code != http.StatusNotFound {
+		t.Fatalf("/privacy without any text must be 404, got %d", w.Code)
 	}
 }

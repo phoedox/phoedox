@@ -27,6 +27,10 @@ ingress:
 # a text is empty.
 impressum: ""
 datenschutz: ""
+# English versions for the English site (/imprint, /privacy); while empty
+# those pages show the German text.
+imprint: ""
+privacy: ""
 # E-mail address behind "Request an offer" and "Contact"; hidden while empty.
 contact: ""
 
