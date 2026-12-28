@@ -1,4 +1,5 @@
 import { Router } from "@lit-labs/router";
+import { passServerLinks } from "../server-links";
 import { windowTitle } from "../window-title";
 import { LitElement, css, html } from "lit";
 import { ApiError, api, type User } from "../api";
@@ -57,6 +58,9 @@ import "./plugins-admin";
 import "./shared-view";
 import { Watched } from "../watched";
 import { confirmReturnNotice } from "./confirm-identity";
+
+// Links to files, downloads and exports go to the server, not the router.
+passServerLinks();
 
 const projectView = (slug: string, root: boolean) => html`<phx-project .slug=${slug} .root=${root}></phx-project>`;
 
