@@ -38,6 +38,7 @@ import { fileURL } from "../files";
 import { Watched } from "../watched";
 import type { PhxImageExport } from "./image-export";
 import { EXPORTABLE } from "../snapshot";
+import { highlightBlocks } from "../code-blocks";
 import "./page-settings";
 import type { PhxPageSettings } from "./page-settings";
 import { loadSections, onSections, type Sections } from "../page-sections";
@@ -47,6 +48,19 @@ export const prose = `
   .prose h1, .prose h2, .prose h3 { margin: 1.4em 0 .5em; }
   .prose pre { background: var(--surface2); padding: 12px 14px; border-radius: var(--radius); overflow-x: auto; }
   .prose code { font-family: var(--font-mono); font-size: .9em; }
+  /* Code colours (code-highlight.ts): the theme's palette tokens. */
+  .prose pre .hl-kw { color: var(--tc-purple); }
+  .prose pre .hl-cmd { color: var(--tc-blue); font-weight: 600; }
+  .prose pre .hl-str { color: var(--tc-green); }
+  .prose pre .hl-num { color: var(--tc-orange); }
+  .prose pre .hl-com { color: var(--muted); font-style: italic; }
+  .prose pre .hl-tag { color: var(--tc-red); }
+  .prose pre .hl-prop { color: var(--tc-blue); }
+  .prose pre .hl-type { color: var(--tc-yellow); }
+  .prose pre .hl-def { color: var(--tc-pink); }
+  .prose pre .hl-meta { color: var(--muted); }
+  .prose pre .hl-ins { color: var(--good); }
+  .prose pre .hl-del { color: var(--bad); }
   /* Colour codes (ADR-0110): a swatch of the colour on a chip. */
   .prose .color-code { display: inline-flex; align-items: center; gap: .35em; padding: 0 .4em; border-radius: calc(var(--radius) * 0.75);
     background: var(--surface2); white-space: nowrap; line-height: 1.5; vertical-align: baseline; }
@@ -170,6 +184,11 @@ export class PhxDocView extends Watched(LitElement) {
     .cbtns.right::after { top: 100%; bottom: auto; left: 0; right: 0; width: auto; height: 10px; }
     @media (max-width: 1100px) { .cbtns { left: auto; right: -6px; grid-auto-flow: column; transform: translateY(-100%); }
       .cbtns::after { top: 100%; bottom: auto; left: 0; right: 0; width: auto; height: 10px; } }
+    /* Code blocks: in their top right corner, where the copy button is expected. */
+    .cbtns.inside, .cbtns.inside.right { left: auto; right: 6px; grid-auto-flow: column; transform: none; }
+    .cbtns.inside::after { display: none; }
+    .cbtns.inside button { background: var(--surface); border: 1px solid var(--line); }
+    .cbtns .copy.done { color: var(--good); }
     @media (prefers-reduced-motion: reduce) { .prose > .flash { transition: none; } }
   `];
   project = "";
@@ -325,6 +344,7 @@ export class PhxDocView extends Watched(LitElement) {
     this.toggleAttribute("fill", this.kiosk && this.doc?.type === "whiteboard");
     this.markBlocks();
     this.enableTasks();
+    highlightBlocks(this.renderRoot);
     // References in the text become links (decision numbers, ext refs, §6.4, own rules).
     const prose = [...this.renderRoot.querySelectorAll<HTMLElement>(".prose")];
     if (prose.length && this.project) void projectAutoLinks(this.project).then((al) => prose.forEach((p) => p.isConnected && applyAutoLinks(p, al)));
@@ -347,9 +367,14 @@ export class PhxDocView extends Watched(LitElement) {
     if (block === this.hovered) return;
     this.hovered = block;
     const article = this.renderRoot.querySelector("article")!;
-    btns.style.top = `${block.getBoundingClientRect().top - article.getBoundingClientRect().top}px`;
+    const code = block.matches("pre");
+    btns.style.top = `${block.getBoundingClientRect().top - article.getBoundingClientRect().top + (code ? 6 : 0)}px`;
+    btns.classList.toggle("inside", code);
     // Room left of the text for the buttons (the sidebar may be right next to it).
     btns.classList.toggle("right", article.getBoundingClientRect().left - this.getBoundingClientRect().left < 44);
+    const copy = btns.querySelector<HTMLButtonElement>(".copy")!;
+    copy.style.display = code ? "" : "none";
+    copy.classList.remove("done");
     const blocks = this.blocks();
     const list = this.threadsByBlock(blocks).get(blocks.indexOf(block)) ?? [];
     const count = btns.querySelector<HTMLButtonElement>(".count")!;
@@ -360,6 +385,20 @@ export class PhxDocView extends Watched(LitElement) {
     btns.querySelector<HTMLButtonElement>(".full")!.style.display = picture ? "" : "none";
     btns.classList.add("on");
   }
+
+  /** Copies the text of the code block under the pointer. */
+  private copyCode = async (e: Event) => {
+    const block = this.hovered;
+    if (!block) return;
+    const text = (block.querySelector("code") ?? block).textContent ?? "";
+    try {
+      await navigator.clipboard.writeText(text.replace(/\n$/, ""));
+      (e.currentTarget as HTMLElement | null)?.classList.add("done");
+      toast(t("code.copied"), "ok");
+    } catch {
+      toast(t("error.unknown"), "error");
+    }
+  };
 
   private hideGutter(e: MouseEvent) {
     const to = e.relatedTarget as HTMLElement | null;
@@ -974,6 +1013,7 @@ export class PhxDocView extends Watched(LitElement) {
       ${d.type === "link" || d.type === "whiteboard" || d.type === "app" || d.type === "variants" ? "" : html`<div class="cbtns" role="group" aria-label=${t("comment.block")}>
         ${sec?.comments === false ? "" : html`<button class="ghost" title=${t("comment.on_block")} aria-label=${t("comment.on_block")} @click=${this.commentBlock}>${icon("MessageSquarePlus", 15)}</button>
         <button class="ghost count" style="display:none" title=${t("comment.show_threads")} @click=${this.showThread}>${icon("MessageSquare", 13)}<span></span></button>`}
+        <button class="ghost copy" style="display:none" title=${t("code.copy")} aria-label=${t("code.copy")} @click=${this.copyCode}>${icon("Copy", 15)}</button>
         <button class="ghost img" style="display:none" title=${t("imgexp.button")} aria-label=${t("imgexp.button")} @click=${this.exportBlock}>${icon("ImageDown", 15)}</button>
         <button class="ghost full" style="display:none" title=${t("zoom.fullscreen")} aria-label=${t("zoom.fullscreen")} @click=${() => this.hovered && this.openBlock(this.hovered)}>${icon("Maximize", 15)}</button>
       </div>`}

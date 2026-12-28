@@ -114,6 +114,14 @@ lists a project's plugin blocks with an example; see `blocks/plugins.md`.
 whiteboards as `{type: block, kind, source}` (`whiteboards.md`) for every kind whose file
 says so.
 
+## Code and commands
+
+Name the language after the opening fence (```bash, ```fish, ```yaml, ```json,
+```python, ```go, ```sql, ```dockerfile, ```nginx, ```toml, ```ts …): the reading
+view colours the code and offers a copy button. Unnamed blocks that look like terminal
+commands are coloured as shell; others stay plain. One block per thing people copy:
+commands for one step together, their output in a separate block.
+
 ## Colour codes
 
 A colour code anywhere on a page – in text, lists, tables or inline code – is shown with a

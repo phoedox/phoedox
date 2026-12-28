@@ -640,6 +640,7 @@ export const de = {
   "files.show": "Anzeigen",
   "files.restore": "Wiederherstellen",
   "files.page_title": "Dateien",
+  "code.copy": "Code kopieren",
   "files.view": "Anschauen",
   "files.move": "Verschieben",
   "files.moved": "Datei verschoben.",

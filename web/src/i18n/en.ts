@@ -642,6 +642,7 @@ export const en: Record<keyof typeof de, string> = {
   "files.show": "Show",
   "files.restore": "Restore",
   "files.page_title": "Files",
+  "code.copy": "Copy code",
   "files.view": "View",
   "files.move": "Move",
   "files.moved": "File moved.",
