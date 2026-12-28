@@ -5127,6 +5127,7 @@ export const en: Record<keyof typeof de, string> = {
   "variants.compare_pick": "Compare:",
   "variants.compare_hint": "Pick at least two variants to compare.",
   "variants.no_preview": "No preview yet",
+  "variants.preview_making": "Making a preview …",
   "variants.decided": "Decided: \"{title}\" was chosen.",
   "variants.chosen_open": "Open the chosen page",
   "variants.decision": "Decision {ref}",

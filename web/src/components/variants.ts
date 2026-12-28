@@ -10,7 +10,11 @@ import { toast } from "./toasts";
 import { shortVariantTitles } from "../variant-titles";
 
 /** One variant of a group (ADR-0122). */
-export interface Variant { id: string; slug: string; title: string; type: string; label: string; updatedAt: string; archived?: boolean }
+export interface Variant {
+  id: string; slug: string; title: string; type: string; label: string; updatedAt: string; archived?: boolean;
+  /** Apps: when the preview picture was made, and whether it shows an older version (or there is none). */
+  previewAt?: string; previewStale?: boolean;
+}
 
 /** A variants group with its variants. */
 export interface VariantsView {
@@ -56,6 +60,7 @@ export class PhxVariants extends LitElement {
   static properties = {
     project: {}, doc: { attribute: false }, view: { state: true }, mode: { state: true }, active: { state: true }, picked: { state: true },
     docs: { state: true }, svgs: { state: true }, busy: { state: true }, error: { state: true }, also: { state: true }, how: { state: true },
+    making: { state: true }, broken: { state: true },
   };
   static styles = [base, css`
     :host { display: block; }
@@ -90,6 +95,8 @@ export class PhxVariants extends LitElement {
     .tile .pic { aspect-ratio: 16 / 10; display: grid; place-items: center; background: var(--surface2); color: var(--muted); overflow: hidden; }
     .tile .pic img, .tile .pic svg, .tile .pic figure { width: 100%; height: 100%; object-fit: contain; display: block; margin: 0; }
     .tile .pic figcaption { display: none; }
+    /* An app running out of sight so its preview picture can be made. */
+    .shoot { position: fixed; left: -20000px; top: 0; width: 1280px; height: 800px; pointer-events: none; }
     .tile .pic figure svg { padding: 10px; box-sizing: border-box; }
     .tile .meta { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); }
     .tile .meta b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -132,9 +139,16 @@ export class PhxVariants extends LitElement {
   how: "keep" | "mix" = "keep";
   private loadedFor = "";
   private unlive?: () => void;
+  /** The app variant whose preview picture is being made out of sight (tiles view). */
+  making?: string;
+  /** Variants whose picture could not be loaded or made. */
+  broken = new Set<string>();
+  private tried = new Set<string>();
+  private makeTimer = 0;
 
   connectedCallback() {
     super.connectedCallback();
+    this.addEventListener("preview", this.onPreview as EventListener);
     // Variants added, chosen or restored elsewhere (an AI client, a colleague).
     this.unlive = onProjectChange(/^(variants\.|document\.(create|delete))/, () => void this.load());
   }
@@ -142,6 +156,40 @@ export class PhxVariants extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.unlive?.();
+    this.removeEventListener("preview", this.onPreview as EventListener);
+    window.clearTimeout(this.makeTimer);
+    this.making = undefined;
+  }
+
+  /** An app frame made (or did not need) a preview picture. */
+  private onPreview = (e: CustomEvent<{ doc: string; saved: boolean }>) => {
+    const id = e.detail.doc;
+    if (e.detail.saved) void this.load();
+    if (id !== this.making) return;
+    this.tried.add(id);
+    window.clearTimeout(this.makeTimer);
+    this.making = undefined;
+    if (!e.detail.saved) this.nextPreview();
+  };
+
+  /**
+   * Pictures of app variants are made in the browser of someone who may edit
+   * them, when the app runs. The tiles view runs the ones without a current
+   * picture one after another out of sight, so the overview fills itself.
+   */
+  private nextPreview() {
+    const v = this.view;
+    if (!v || v.of !== "app" || !v.canEdit || v.chosen || this.mode !== "tiles" || this.making || !this.isConnected) return;
+    const x = v.variants.find((y) => y.previewStale && !y.archived && !this.tried.has(y.id));
+    if (!x) return;
+    void import("./apps");
+    this.making = x.id;
+    this.makeTimer = window.setTimeout(() => {
+      this.tried.add(x.id);
+      if (!x.previewAt) this.broken = new Set(this.broken).add(x.id);
+      this.making = undefined;
+      this.nextPreview();
+    }, 15000);
   }
 
   willUpdate(ch: Map<string, unknown>) {
@@ -178,6 +226,7 @@ export class PhxVariants extends LitElement {
     if (this.mode === "tabs" && v.variants[this.active]) void this.full(v.variants[this.active].id);
     if (this.mode === "compare") for (const id of this.picked) void this.full(id);
     if (this.mode === "tiles" && v.of === "whiteboard") for (const x of v.variants) void this.svg(x);
+    if (this.mode === "tiles") this.nextPreview();
   }
 
   private async full(id: string) {
@@ -412,8 +461,11 @@ export class PhxVariants extends LitElement {
     const v = this.view!;
     let pic: unknown = icon(v.of === "app" ? "AppWindow" : "Presentation", 32);
     if (v.of === "app") {
-      pic = html`<img loading="lazy" alt="" src="/api/v1/projects/${this.project}/apps/${x.id}/preview.png?t=${encodeURIComponent(x.updatedAt)}"
-        @error=${(e: Event) => ((e.target as HTMLElement).replaceWith(document.createTextNode(t("variants.no_preview"))))}>`;
+      const waiting = x.previewStale && v.canEdit && !this.tried.has(x.id);
+      pic = x.previewAt && !this.broken.has(x.id)
+        ? html`<img loading="lazy" alt="" src="/api/v1/projects/${this.project}/apps/${x.id}/preview.png?t=${encodeURIComponent(x.previewAt)}"
+            @error=${() => (this.broken = new Set(this.broken).add(x.id))}>`
+        : html`<span>${waiting ? t("variants.preview_making") : t("variants.no_preview")}</span>`;
     } else {
       const s = this.svgs.get(x.id + "@" + x.updatedAt);
       if (s) pic = unsafeHTML(s);
@@ -457,7 +509,8 @@ export class PhxVariants extends LitElement {
         ${v.canEdit && v.variants.length ? html`<button class="ghost" ?disabled=${this.busy} title=${t("variants.add_help")} @click=${() => this.add()}>${icon("CopyPlus", 14)} ${t("variants.add")}</button>` : nothing}
       </div>
       ${!v.variants.length ? html`<p class="empty">${t("variants.empty")}</p>`
-      : this.mode === "tiles" ? html`<div class="tiles">${v.variants.map((x) => this.tile(x))}</div>`
+      : this.mode === "tiles" ? html`<div class="tiles">${v.variants.map((x) => this.tile(x))}</div>
+        ${this.making ? html`<div class="shoot" aria-hidden="true" inert><phx-wb-app .project=${this.project} .app=${this.making}></phx-wb-app></div>` : nothing}`
       : this.mode === "compare" ? html`
         <div class="picks" role="group" aria-label=${t("variants.compare_pick")}>${t("variants.compare_pick")}
           ${v.variants.map((x) => html`<label><input type="checkbox" .checked=${this.picked.includes(x.id)} @change=${(e: Event) => this.togglePick(x.id, (e.target as HTMLInputElement).checked)}>

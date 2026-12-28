@@ -122,6 +122,12 @@ export class PhxAppFrame extends LitElement {
     if (this.motion) window.removeEventListener("devicemotion", this.motion);
   }
 
+  willUpdate(ch: Map<string, unknown>) {
+    // The element is reused for another app (variant tabs): that app needs
+    // its own picture.
+    if (ch.has("doc")) this.captured = false;
+  }
+
   updated(ch: Map<string, unknown>) {
     if (ch.has("dark")) this.sendTheme();
   }
@@ -165,12 +171,20 @@ export class PhxAppFrame extends LitElement {
           // A picture of this version for the gallery and AI clients.
           if (this.info?.needsPreview && !this.shared && !this.captured && this.doc) {
             this.captured = true;
-            window.setTimeout(() => this.frame?.contentWindow?.postMessage({ phx: 1, event: "capture" }, "*"), 3000);
+            const doc = this.doc;
+            window.setTimeout(() => { if (this.doc === doc) this.frame?.contentWindow?.postMessage({ phx: 1, event: "capture" }, "*"); }, 3000);
+          } else if (this.info && !this.info.needsPreview) {
+            this.dispatchEvent(new CustomEvent("preview", { detail: { doc: this.doc, saved: false }, bubbles: true, composed: true }));
           }
           return;
         case "capture":
           if (typeof a.png === "string" && a.png.startsWith("data:image/png") && this.info?.needsPreview && this.doc) {
-            void apiRaw("PUT", `${this.base()}/preview`, dataURLBlob(a.png)).then(() => { if (this.info) this.info = { ...this.info, needsPreview: false }; }).catch(() => undefined);
+            const doc = this.doc;
+            // Tells the variants overview to show the new picture (and to make the next one).
+            const done = (saved: boolean) => this.dispatchEvent(new CustomEvent("preview", { detail: { doc, saved }, bubbles: true, composed: true }));
+            void apiRaw("PUT", `${this.base()}/preview`, dataURLBlob(a.png)).then(() => { if (this.info) this.info = { ...this.info, needsPreview: false }; done(true); }).catch(() => done(false));
+          } else if (this.doc) {
+            this.dispatchEvent(new CustomEvent("preview", { detail: { doc: this.doc, saved: false }, bubbles: true, composed: true }));
           }
           return;
         case "resize":

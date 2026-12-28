@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/phoedox/phoedox/internal/graph"
 	"github.com/phoedox/phoedox/internal/store"
@@ -76,6 +77,10 @@ type Variant struct {
 	// Archived: the group was decided and this variant was not chosen.
 	Archived bool   `json:"archived,omitempty"`
 	URL      string `json:"url,omitempty"`
+	// Apps: when the preview picture was made (empty = none yet) and whether
+	// it shows an older version.
+	PreviewAt    string `json:"previewAt,omitempty"`
+	PreviewStale bool   `json:"previewStale,omitempty"`
 }
 
 // VariantsView is a group with its variants.
@@ -257,8 +262,17 @@ func (s *Service) variantsView(ctx context.Context, a Actor, p store.Project, g 
 		if l, ok := labels[d.Slug]; ok {
 			label = l
 		}
-		v.Variants = append(v.Variants, Variant{ID: d.ID, Slug: d.Slug, Title: d.Title, Type: d.Type, Label: label,
-			UpdatedAt: d.UpdatedAt, Archived: gc.Chosen != "", URL: s.docURL(p, d)})
+		x := Variant{ID: d.ID, Slug: d.Slug, Title: d.Title, Type: d.Type, Label: label,
+			UpdatedAt: d.UpdatedAt, Archived: gc.Chosen != "", URL: s.docURL(p, d)}
+		if d.Type == "app" {
+			if f, ok := s.appPreviewFile(ctx, p.ID, d.ID); ok {
+				x.PreviewAt = f.CreatedAt.UTC().Format(time.RFC3339Nano)
+				x.PreviewStale = f.Name != fmt.Sprintf("preview-v%d.png", d.Version)
+			} else {
+				x.PreviewStale = true
+			}
+		}
+		v.Variants = append(v.Variants, x)
 	}
 	if gc.Chosen != "" {
 		if d, err := s.DB.GetDocument(ctx, p.ID, gc.Chosen); err == nil {

@@ -5125,6 +5125,7 @@ export const de = {
   "variants.compare_pick": "Vergleichen:",
   "variants.compare_hint": "Wähle mindestens zwei Varianten zum Vergleichen.",
   "variants.no_preview": "Noch keine Vorschau",
+  "variants.preview_making": "Vorschau wird erstellt …",
   "variants.decided": "Entschieden: „{title}“ wurde gewählt.",
   "variants.chosen_open": "Zur gewählten Seite",
   "variants.decision": "Entscheidung {ref}",

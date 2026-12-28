@@ -18,6 +18,10 @@ whiteboard in a **variants group** (ADR-0122):
 - Each variant is a full app or board with its own files, comments and
   history. Check each one with `app_screenshot` or `whiteboard_screenshot`
   and its slug, and fix it with `edit_app` or `edit_whiteboard` as usual.
+- Pictures of apps are made in the browser of someone who may edit them. For
+  a group that happens by itself when they open it: the overview (tiles) runs
+  each variant without a current picture once. Until then `app_screenshot`
+  has no picture of a new variant: ask the person to open the group's overview.
 
 `get_variants` with the group's slug lists the variants (label, slug,
 title) and, once people chose, the chosen variant (`chosen`, plus `also` when
