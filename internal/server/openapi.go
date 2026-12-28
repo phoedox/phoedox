@@ -772,6 +772,7 @@ var apiDocs = map[string]op{
 	"GET /projects/{p}/files":                            {Tag: "files", Summary: "Files of a project, a page or an entry.", Out: []store.File{}, Query: []string{"document", "entity"}},
 	"POST /projects/{p}/files":                           {Tag: "files", Summary: "Upload a file (raw body); inline=1 marks a picture for the page text, which still uploads while the page's attachments are switched off (ADR-0126).", Raw: true, Out: store.File{}, Query: []string{"name", "document", "entity", "inline"}},
 	"PATCH /projects/{p}/files/{id}":                     {Tag: "files", Summary: "Rename a file.", In: nameIn{}, Out: store.File{}},
+	"POST /projects/{p}/files/{id}/move":                 {Tag: "files", Summary: "Attach a file to another page or entry, or make it a project file (both empty; editors).", In: core.FileTarget{}, Out: store.File{}},
 	"DELETE /projects/{p}/files/{id}":                    {Tag: "files", Summary: "Move a file to the trash.", Out: ok{}},
 	"GET /projects/{p}/files/{id}/versions":              {Tag: "files", Summary: "Versions of a file.", Out: []store.FileVersion{}},
 	"POST /projects/{p}/files/{id}/versions":             {Tag: "files", Summary: "Upload a new version (raw body).", Raw: true, Out: store.File{}},

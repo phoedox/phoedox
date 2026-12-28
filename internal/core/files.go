@@ -512,6 +512,35 @@ func (s *Service) RenameFile(ctx context.Context, a Actor, ref, id, name string)
 	return f, nil
 }
 
+// FileTarget is where a file is attached: a page, an entry, or neither (a
+// project file).
+type FileTarget struct {
+	Document string `json:"document,omitempty"`
+	Entity   string `json:"entity,omitempty"`
+}
+
+// MoveFile attaches a file to another page or entry of its project, or makes
+// it a project file (editors, people only).
+func (s *Service) MoveFile(ctx context.Context, a Actor, ref, id string, to FileTarget) (store.File, error) {
+	if a.Via == "mcp" {
+		return store.File{}, ErrForbidden
+	}
+	f, err := s.fileIn(ctx, a, ref, id, store.RoleEditor)
+	if err != nil {
+		return f, err
+	}
+	_, docID, entID, err := s.uploadTarget(ctx, a, ref, FileInput{Document: to.Document, Entity: to.Entity})
+	if err != nil {
+		return f, err
+	}
+	if err := s.DB.MoveFile(ctx, f.ID, docID, entID); err != nil {
+		return f, err
+	}
+	f.DocumentID, f.EntityID = docID, entID
+	s.event(ctx, a, "file.move", f.ID, map[string]string{"document": docID, "entity": entID})
+	return f, nil
+}
+
 // DeleteFile moves a file to the trash (editors).
 func (s *Service) DeleteFile(ctx context.Context, a Actor, ref, id string) error {
 	f, err := s.fileIn(ctx, a, ref, id, store.RoleEditor)

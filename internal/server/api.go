@@ -648,6 +648,7 @@ func (a *api) routes(r chi.Router) {
 			r.Get("/files", a.listFiles)
 			r.Post("/files", a.uploadFile)
 			r.Patch("/files/{id}", a.renameFile)
+			r.Post("/files/{id}/move", a.moveFile)
 			r.Get("/files/{id}/versions", a.fileVersions)
 			r.Post("/files/{id}/versions", a.newFileVersion)
 			r.Post("/files/{id}/plan-image", a.planImage)

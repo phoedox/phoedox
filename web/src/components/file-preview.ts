@@ -1,11 +1,13 @@
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
-import { fileIcon, fileURL, formatSize, isImage, previewURL, uploadFile, versionURL, type FileInfo, type FileVersion } from "../files";
+import { convertible, fileIcon, fileURL, formatSize, isImage, previewURL, uploadFile, versionURL, type FileInfo, type FileVersion } from "../files";
 import { parseCSV } from "../csv";
 import { formatDate, locale, t } from "../i18n";
 import { icon } from "../icon";
 import { base } from "./shared";
 import { toast } from "./toasts";
+import type { PhxFileConvert } from "./file-convert";
+import "./file-convert";
 
 const textLike = (m: string) => /^(text\/|application\/(json|xml|yaml))/.test(m);
 const tableLike = (f: FileInfo) => /^text\/(csv|tab-separated-values)\b/.test(f.mime) || /\.(csv|tsv)$/i.test(f.name);
@@ -170,7 +172,7 @@ export class PhxFilePreview extends LitElement {
     if (this.text !== undefined && tableLike(f)) return this.table(this.text);
     if (this.text !== undefined) return html`<pre>${this.text}</pre>`;
     return html`<div class="none">${icon(fileIcon(f.mime), 40)}<p>${t("files.no_preview")}</p>
-      <a class="btn" href=${fileURL(f, true)}>${icon("Download", 14)} ${t("files.download")}</a></div>`;
+      <a class="btn" href=${fileURL(f, true)} download=${f.name}>${icon("Download", 14)} ${t("files.download")}</a></div>`;
   }
 
   /** CSV/TSV as a table with a sticky header row, or as text. */
@@ -204,7 +206,8 @@ export class PhxFilePreview extends LitElement {
         <header>
           <span class="muted">${icon(fileIcon(f.mime), 16)}</span><h2>${f.name}</h2>
           <a class="btn ghost" href=${fileURL(f)} target="_blank" rel="noopener" title=${t("files.open_tab")} aria-label=${t("files.open_tab")}>${icon("ExternalLink", 14)}</a>
-          <a class="btn ghost" href=${fileURL(f, true)} title=${t("files.download")} aria-label=${t("files.download")}>${icon("Download", 14)}</a>
+          <a class="btn ghost" href=${fileURL(f, true)} download=${f.name} title=${t("files.download")} aria-label=${t("files.download")}>${icon("Download", 14)}</a>
+          ${convertible(f) ? html`<button class="ghost" @click=${() => this.renderRoot.querySelector<PhxFileConvert>("phx-file-convert")?.open(f)} title=${t("convert.menu")} aria-label=${t("convert.menu")}>${icon("ImageDown", 14)}</button>` : ""}
           ${this.editable ? html`<button class="ghost" @click=${() => this.trash(f)} title=${t("files.delete")} aria-label=${t("files.delete")}>${icon("Trash2", 14)}</button>` : ""}
           <button class="ghost" @click=${() => this.close()} aria-label=${t("files.close")}>${icon("X", 16)}</button>
         </header>
@@ -229,7 +232,8 @@ export class PhxFilePreview extends LitElement {
           </aside>
         </div>
       </div>` : ""}
-    </dialog>`;
+    </dialog>
+    <phx-file-convert></phx-file-convert>`;
   }
 }
 customElements.define("phx-file-preview", PhxFilePreview);

@@ -208,6 +208,12 @@ func (d *DB) RenameFile(ctx context.Context, id, name string) error {
 	return affected(res, err)
 }
 
+// MoveFile attaches a file to another page or entry ("" for none).
+func (d *DB) MoveFile(ctx context.Context, id, documentID, entityID string) error {
+	res, err := d.Exec(ctx, `UPDATE files SET document_id = ?, entity_id = ? WHERE id = ? AND deleted_at IS NULL`, nullable(documentID), nullable(entityID), id)
+	return affected(res, err)
+}
+
 // DeleteFile moves a file to the trash.
 func (d *DB) DeleteFile(ctx context.Context, id string) error {
 	res, err := d.Exec(ctx, `UPDATE files SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL`, Now(), id)

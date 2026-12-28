@@ -46,6 +46,16 @@ func (a *api) renameFile(w http.ResponseWriter, r *http.Request) {
 	respond(w, f, err)
 }
 
+func (a *api) moveFile(w http.ResponseWriter, r *http.Request) {
+	var in core.FileTarget
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	f, err := a.core.MoveFile(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "id"), in)
+	respond(w, f, err)
+}
+
 func (a *api) deleteFile(w http.ResponseWriter, r *http.Request) {
 	err := a.core.DeleteFile(r.Context(), actorOf(r), chi.URLParam(r, "p"), chi.URLParam(r, "id"))
 	respond(w, map[string]bool{"ok": err == nil}, err)

@@ -146,3 +146,74 @@ async function uploadResumable(project: string, file: File, attach: UploadTarget
     if (offset >= file.size) throw new ApiError(500, "internal", "error.unknown");
   }
 }
+
+// --- dragging files in to upload ----------------------------------------------
+
+/** A drag that started inside the page (a picture, a link): never an upload. */
+let innerDrag = false;
+if (typeof document !== "undefined") {
+  document.addEventListener("dragstart", () => (innerDrag = true), true);
+  for (const ev of ["dragend", "drop"]) document.addEventListener(ev, () => setTimeout(() => (innerDrag = false)), true);
+}
+
+/**
+ * Whether a drag brings files from outside the browser to upload: not a
+ * picture dragged within the page, and not over an open dialog (preview,
+ * menus), where dropping must not upload anything.
+ */
+export function dropsFiles(e: DragEvent): boolean {
+  if (innerDrag || !e.dataTransfer?.types.includes("Files")) return false;
+  return !e.composedPath().some((n) => n instanceof HTMLDialogElement);
+}
+
+// --- converting pictures --------------------------------------------------------
+
+export type ImageFormat = "png" | "jpeg" | "webp";
+
+/** Pictures the browser can draw and convert (PNG, JPEG, WebP, GIF, AVIF, BMP, SVG). */
+export const convertible = (f: Pick<FileInfo, "mime">) => /^image\/(png|jpeg|webp|gif|avif|bmp|svg\+xml)$/.test(f.mime);
+
+/** Formats that keep transparency. */
+export const keepsAlpha = (f: ImageFormat) => f !== "jpeg";
+
+/** The file name with the new format's extension. */
+export function convertedName(name: string, format: ImageFormat): string {
+  const ext = format === "jpeg" ? "jpg" : format;
+  const dot = name.lastIndexOf(".");
+  return `${dot > 0 ? name.slice(0, dot) : name}.${ext}`;
+}
+
+/**
+ * Draws a picture in a new format, in the browser: background fills
+ * transparent parts ("" keeps them, not possible for JPEG, which then gets
+ * white), quality is for JPEG and WebP.
+ */
+export async function convertImage(url: string, format: ImageFormat, background: string, quality = 0.92): Promise<Blob> {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = url;
+  await img.decode();
+  const w = img.naturalWidth || 1024, h = img.naturalHeight || 1024;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  const fill = background || (keepsAlpha(format) ? "" : "#ffffff");
+  if (fill) {
+    g.fillStyle = fill;
+    g.fillRect(0, 0, w, h);
+  }
+  g.drawImage(img, 0, 0, w, h);
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, `image/${format}`, quality));
+  if (!blob || blob.type !== `image/${format}`) throw new Error("format not supported");
+  return blob;
+}
+
+/** Saves a blob as a download. */
+export function saveBlob(blob: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+}

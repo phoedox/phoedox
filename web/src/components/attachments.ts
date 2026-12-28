@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { ApiError, api } from "../api";
-import { fileIcon, fileURL, formatSize, previewURL, uploadFile, type FileInfo } from "../files";
+import { dropsFiles, fileIcon, fileURL, formatSize, previewURL, uploadFile, type FileInfo } from "../files";
 import type { PhxFilePreview } from "./file-preview";
 import "./file-preview";
 import { formatDate, locale, t } from "../i18n";
@@ -132,14 +132,14 @@ export class PhxAttachments extends LitElement {
   private onDrop(e: DragEvent) {
     e.preventDefault();
     this.over = false;
-    if (this.editable && e.dataTransfer?.files.length) this.upload(e.dataTransfer.files);
+    if (this.editable && dropsFiles(e) && e.dataTransfer?.files.length) this.upload(e.dataTransfer.files);
   }
 
   render() {
     const files = this.files ?? [];
     if (!this.editable && !files.length) return "";
     return html`<section class=${this.over ? "over" : ""}
-      @dragover=${(e: DragEvent) => { if (this.editable && e.dataTransfer?.types.includes("Files")) { e.preventDefault(); this.over = true; } }}
+      @dragover=${(e: DragEvent) => { if (this.editable && dropsFiles(e)) { e.preventDefault(); this.over = true; } }}
       @dragleave=${() => (this.over = false)} @drop=${this.onDrop}>
       <div class="head"><h2>${t("files.title")}</h2>
         ${this.editable ? html`<button class="ghost" @click=${() => this.renderRoot.querySelector<HTMLInputElement>("input[type=file]")!.click()}>${icon("Upload", 14)} ${t("files.add")}</button>
@@ -157,7 +157,7 @@ export class PhxAttachments extends LitElement {
             <div class="meta">${formatSize(f.size, locale())} · ${formatDate(f.createdAt)}${f.version > 1 ? ` · ${t("files.version", { version: f.version })}` : ""}</div>
           </div>
           <div class="acts">
-            <a class="btn ghost" href=${fileURL(f, true)} aria-label=${t("files.download")} title=${t("files.download")}>${icon("Download", 14)}</a>
+            <a class="btn ghost" href=${fileURL(f, true)} download=${f.name} aria-label=${t("files.download")} title=${t("files.download")}>${icon("Download", 14)}</a>
             ${this.editable ? html`
               <button class="ghost" aria-label=${t("files.rename")} title=${t("files.rename")} @click=${async () => { this.renaming = f.id; await this.updateComplete; this.renderRoot.querySelector<HTMLInputElement>("form.rn input")?.select(); }}>${icon("Pencil", 14)}</button>
               <button class="ghost" aria-label=${t("files.delete")} title=${t("files.delete")} @click=${() => this.removeFile(f)}>${icon("Trash2", 14)}</button>` : ""}
