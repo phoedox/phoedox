@@ -37,3 +37,21 @@ export function continueTiles(due: number, suggestions: { project: string; name:
   }
   return out.slice(0, 4);
 }
+
+export type ProjectSort = "name" | "activity";
+
+/** A sorted copy: by name (locale-aware, "Test 2" before "Test 10"), or most recent activity first (never active last, then by name). */
+export function sortProjects<T extends { id: string; name: string }>(list: T[], sort: ProjectSort, lastActivity: (p: T) => string | null | undefined, locale = "en"): T[] {
+  const byName = (a: T, b: T) => a.name.localeCompare(b.name, locale, { sensitivity: "base", numeric: true });
+  if (sort === "name") return [...list].sort(byName);
+  const at = (p: T) => { const s = lastActivity(p); return s ? Date.parse(s) : -Infinity; };
+  return [...list].sort((a, b) => at(b) - at(a) || byName(a, b));
+}
+
+/** One page of a list (page counted from 0 and clamped to the last page), with the numbers for the pager. */
+export function pageOf<T>(list: T[], page: number, size: number): { items: T[]; page: number; pages: number; from: number; to: number } {
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const p = Math.min(Math.max(0, page), pages - 1);
+  const items = list.slice(p * size, p * size + size);
+  return { items, page: p, pages, from: items.length ? p * size + 1 : 0, to: p * size + items.length };
+}

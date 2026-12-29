@@ -1,6 +1,6 @@
 import { LitElement, css, html } from "lit";
 import { ApiError, api, type Org, type Project } from "../api";
-import { continueTiles, matchProjects, relativeTime, type Tile } from "../home";
+import { continueTiles, matchProjects, pageOf, relativeTime, sortProjects, type ProjectSort, type Tile } from "../home";
 import { locale, t } from "../i18n";
 import { icon } from "../icon";
 import { appOrg, singleOrg, currentProject, currentUser, navigate, projectsPath, roleKey, setShowAllProjects, showAllProjects } from "../state";
@@ -14,18 +14,29 @@ import { Watched } from "../watched";
 interface Template { id: string; name: string; description: string; icon: string }
 interface Stats { documents: number; openTasks: number; failingChecks: number; suggestions: number; lastActivity: string | null }
 interface Home { stats: Record<string, Stats>; pinned: string[]; dueTasks: number; suggestions: { project: string; name: string; count: number }[] }
-type Layout = "grid" | "list";
+type Layout = "grid" | "list" | "table";
 
 const LAYOUT_KEY = "phx.projects.layout";
+const SORT_KEY = "phx.projects.sort";
+/** Rows per page in the table view. */
+const PAGE_SIZE = 25;
 
 /** A number with an icon; the label (also for screen readers) says what it counts. */
 const chip = (kind: string, ico: string, n: number, label: string) =>
   html`<span class=${`chip ${kind}`} title=${label} aria-label=${label}>${icon(ico, 12)} ${n}</span>`;
 const readLayout = (): Layout => {
   try {
-    return localStorage.getItem(LAYOUT_KEY) === "list" ? "list" : "grid";
+    const v = localStorage.getItem(LAYOUT_KEY);
+    return v === "list" || v === "table" ? v : "grid";
   } catch {
     return "grid";
+  }
+};
+const readSort = (): ProjectSort => {
+  try {
+    return localStorage.getItem(SORT_KEY) === "activity" ? "activity" : "name";
+  } catch {
+    return "name";
   }
 };
 
@@ -34,7 +45,7 @@ const readLayout = (): Layout => {
 export class PhxProjects extends Watched(LitElement) {
   static properties = {
     recent: { state: true }, projects: { state: true }, orgs: { state: true }, customerOrgs: { state: true }, templates: { state: true }, error: { state: true },
-    home: { state: true }, q: { state: true }, layout: { state: true }, tab: { state: true }, loaded: { state: true }, busy: { state: true },
+    home: { state: true }, q: { state: true }, layout: { state: true }, sort: { state: true }, page: { state: true }, tab: { state: true }, loaded: { state: true }, busy: { state: true },
   };
   static styles = [base, css`
     :host { display: block; max-width: 1080px; margin: 0 auto; padding: 28px 16px; }
@@ -108,6 +119,35 @@ export class PhxProjects extends Watched(LitElement) {
     .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
     .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
     @media (max-width: 560px) { .lrow { grid-template-columns: auto minmax(0, 1fr) auto; } .lrow .stats { grid-column: 2 / -1; } }
+    .sort { width: auto; padding-top: 6px; padding-bottom: 6px; }
+    /* Table view: one line per project, sortable, in pages. */
+    .table { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.25); background: var(--surface); overflow: hidden; margin-top: 8px; }
+    .trow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px 130px 40px; gap: 12px; align-items: center; min-height: 40px; padding: 0 6px 0 12px; border-top: 1px solid var(--line); }
+    .trow:first-child { border-top: 0; }
+    .trow.th { min-height: 34px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .trow.th button { all: unset; display: inline-flex; gap: 3px; align-items: center; cursor: pointer; }
+    .trow.th button:hover, .trow.th button.on { color: var(--fg); }
+    .trow.th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+    .trow.sec { min-height: 32px; background: var(--surface2); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .trow.sec > span { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+    .trow.sec a { color: inherit; text-decoration: none; }
+    .trow.sec .n { text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .trow.p { transition: background-color var(--dur-fast) ease; }
+    @media (hover: hover) and (pointer: fine) { .trow.p:hover { background: var(--surface2); } }
+    .trow.p:has(a.name:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .trow .r { text-align: right; justify-self: end; }
+    .trow .pname { display: flex; gap: 10px; align-items: center; min-width: 0; }
+    .trow .pname a.name { flex: none; max-width: 45%; }
+    .trow .pname .d { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .trow .pname .d a { position: relative; z-index: 1; }
+    .trow .pname .adm { color: var(--signal); display: inline-flex; flex: none; }
+    .trow .cnt { display: flex; gap: 4px; justify-content: flex-end; font-size: 12px; }
+    .trow .num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .trow .zero { color: var(--muted); opacity: .6; }
+    .trow .pin { justify-self: center; }
+    .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .pager button { padding: 5px 8px; }
+    @media (max-width: 640px) { .trow { grid-template-columns: minmax(0, 1fr) auto auto 36px; gap: 10px; } .trow .c-pages, .trow .pname .d { display: none; } .trow .pname a.name { max-width: none; flex: 1; } }
   `];
   projects: Project[] = [];
   recent: RecentItem[] = [];
@@ -119,6 +159,9 @@ export class PhxProjects extends Watched(LitElement) {
   error = "";
   q = "";
   layout: Layout = readLayout();
+  sort: ProjectSort = readSort();
+  /** Page of the table view, from 0. */
+  page = 0;
   tab: "new" | "import" = "new";
   loaded = false;
   busy = false;
@@ -183,6 +226,14 @@ export class PhxProjects extends Watched(LitElement) {
     try {
       localStorage.setItem(LAYOUT_KEY, l);
     } catch { /* only for this visit */ }
+  }
+
+  private setSort(sort: ProjectSort) {
+    this.sort = sort;
+    this.page = 0;
+    try {
+      localStorage.setItem(SORT_KEY, sort);
+    } catch { /* the choice lasts until reload */ }
   }
 
   private async create(e: SubmitEvent) {
@@ -269,6 +320,49 @@ export class PhxProjects extends Watched(LitElement) {
       ${this.layout === "grid" ? html`<div class="grid">${ps.map((p) => this.card(p))}</div>` : html`<div class="list">${ps.map((p) => this.row(p))}</div>`}`;
   }
 
+  /** Sections as one table: a heading row per section, one row per project; with paged, PAGE_SIZE rows per page
+   * (a section that continues on the next page repeats its heading there). */
+  private table(sections: [unknown, Project[]][], paged: boolean) {
+    const flat = sections.flatMap(([, ps], i) => ps.map((p) => ({ i, p })));
+    if (!flat.length) return "";
+    const pg = paged ? pageOf(flat, this.page, PAGE_SIZE) : { items: flat, page: 0, pages: 1, from: 1, to: flat.length };
+    const now = Date.now(), loc = locale();
+    const rows: unknown[] = [];
+    pg.items.forEach(({ i, p }, k) => {
+      const [title, ps] = sections[i];
+      if (title && (k === 0 || pg.items[k - 1].i !== i)) rows.push(html`<div class="trow sec" role="row"><span role="cell">${title} <span class="n">${ps.length}</span></span></div>`);
+      const st = this.home?.stats[p.id];
+      const desc = this.desc(p);
+      rows.push(html`<div class="trow p" role="row">
+        <span class="pname" role="cell">${projectBadge(p, 24)}<a class="name" href="/p/${p.slug}">${p.name}</a>
+          ${p.adminAccess ? html`<span class="adm" title=${t(roleKey(p) as any)}>${icon("ShieldCheck", 12)}</span>` : ""}${desc ? html`<span class="d">${desc}</span>` : ""}</span>
+        <span class="r num c-pages" role="cell">${st ? st.documents : ""}</span>
+        <span class="cnt" role="cell">${st ? html`${st.openTasks ? chip("warn", "SquareKanban", st.openTasks, t("projects.stat_tasks", { n: st.openTasks })) : ""}
+          ${st.failingChecks ? chip("bad", "CircleAlert", st.failingChecks, t("projects.stat_checks", { n: st.failingChecks })) : ""}
+          ${st.suggestions ? chip("warn", "Bot", st.suggestions, t("projects.stat_suggestions", { n: st.suggestions })) : ""}
+          ${!st.openTasks && !st.failingChecks && !st.suggestions ? html`<span class="zero" aria-hidden="true">–</span>` : ""}` : ""}</span>
+        <span class="r num" role="cell">${st?.lastActivity ? relativeTime(st.lastActivity, now, loc) : ""}</span>
+        <span role="cell" class="pin-cell">${this.pinButton(p)}</span>
+      </div>`);
+    });
+    const head = (key: ProjectSort, label: string) => html`<button class=${this.sort === key ? "on" : ""} @click=${() => this.setSort(key)}>${label}${this.sort === key ? icon("ArrowDown", 11) : ""}</button>`;
+    return html`<div class="table" role="table" aria-label=${t("projects.title")}>
+        <div class="trow th" role="row">
+          <span role="columnheader" aria-sort=${this.sort === "name" ? "ascending" : "none"}>${head("name", t("projects.col_project"))}</span>
+          <span role="columnheader" class="r c-pages">${t("projects.col_pages")}</span>
+          <span role="columnheader" class="r">${t("projects.col_open")}</span>
+          <span role="columnheader" class="r" aria-sort=${this.sort === "activity" ? "descending" : "none"}>${head("activity", t("projects.col_changed"))}</span>
+          <span role="columnheader" aria-label=${t("projects.pinned")}></span>
+        </div>
+        ${rows}
+      </div>
+      ${pg.pages > 1 ? html`<nav class="pager" aria-label=${t("projects.pages")}>
+        <span>${t("projects.page_range", { from: pg.from, to: pg.to, n: flat.length })}</span>
+        <button class="ghost" ?disabled=${pg.page === 0} aria-label=${t("projects.page_prev")} title=${t("projects.page_prev")} @click=${() => { this.page = pg.page - 1; this.scrollIntoView({ block: "start" }); }}>${icon("ChevronLeft", 15)}</button>
+        <button class="ghost" ?disabled=${pg.page >= pg.pages - 1} aria-label=${t("projects.page_next")} title=${t("projects.page_next")} @click=${() => { this.page = pg.page + 1; this.scrollIntoView({ block: "start" }); }}>${icon("ChevronRight", 15)}</button>
+      </nav>` : ""}`;
+  }
+
   private continueRow() {
     const recent: Tile[] = this.recent.map((r) => ({ kind: "recent", href: recentHref(r), title: r.title, sub: r.projectName, icon: recentIcon(r) }));
     const tiles = continueTiles(this.home?.dueTasks ?? 0, this.home?.suggestions ?? [], recent, {
@@ -307,9 +401,9 @@ export class PhxProjects extends Watched(LitElement) {
   }
 
   render() {
-    const visible = matchProjects(this.projects, this.q);
+    const visible = sortProjects(matchProjects(this.projects, this.q), this.sort, (p) => this.home?.stats[p.id]?.lastActivity, locale());
     const pinned = new Set(this.home?.pinned ?? []);
-    const pinnedList = (this.home?.pinned ?? []).map((id) => visible.find((p) => p.id === id)).filter((p): p is Project => !!p);
+    const pinnedList = visible.filter((p) => pinned.has(p.id));
     const rest = visible.filter((p) => !pinned.has(p.id));
     const groups = this.groups(rest);
     const org = appOrg.get();
@@ -319,10 +413,14 @@ export class PhxProjects extends Watched(LitElement) {
       <div class="top">
         <h1>${t("projects.title")}</h1>
         ${this.projects.length > 3 ? html`<label class="search"><span class="sicon">${icon("Search", 15)}</span>
-          <input type="search" aria-label=${t("projects.search")} placeholder=${t("projects.search")} .value=${this.q} @input=${(e: Event) => (this.q = (e.target as HTMLInputElement).value)}></label>` : ""}
+          <input type="search" aria-label=${t("projects.search")} placeholder=${t("projects.search")} .value=${this.q} @input=${(e: Event) => { this.q = (e.target as HTMLInputElement).value; this.page = 0; }}></label>` : ""}
+        ${this.projects.length > 1 ? html`<select class="sort" aria-label=${t("projects.sort")} title=${t("projects.sort")} @change=${(e: Event) => this.setSort((e.target as HTMLSelectElement).value as ProjectSort)}>
+          <option value="name" ?selected=${this.sort === "name"}>${t("projects.sort_name")}</option>
+          <option value="activity" ?selected=${this.sort === "activity"}>${t("projects.sort_activity")}</option></select>` : ""}
         ${this.projects.length ? html`<span class="seg" role="group" aria-label=${t("projects.layout")}>
           <button aria-pressed=${this.layout === "grid"} aria-label=${t("projects.layout_grid")} title=${t("projects.layout_grid")} @click=${() => this.setLayout("grid")}>${icon("LayoutGrid", 15)}</button>
-          <button aria-pressed=${this.layout === "list"} aria-label=${t("projects.layout_list")} title=${t("projects.layout_list")} @click=${() => this.setLayout("list")}>${icon("List", 15)}</button></span>` : ""}
+          <button aria-pressed=${this.layout === "list"} aria-label=${t("projects.layout_list")} title=${t("projects.layout_list")} @click=${() => this.setLayout("list")}>${icon("List", 15)}</button>
+          <button aria-pressed=${this.layout === "table"} aria-label=${t("projects.layout_table")} title=${t("projects.layout_table")} @click=${() => this.setLayout("table")}>${icon("Table", 15)}</button></span>` : ""}
         <button @click=${() => this.openDialog()}>${icon("Plus", 15)} ${t("projects.new")}</button>
       </div>
       ${currentUser.get()?.isAdmin ? html`<label class="allsw" title=${t("projects.all_admin_hint")}><input type="checkbox" .checked=${showAllProjects()} @change=${this.toggleAll}> ${icon("ShieldCheck", 14)} ${t("projects.all_admin")}</label>` : ""}
@@ -331,10 +429,15 @@ export class PhxProjects extends Watched(LitElement) {
         <div class="actions" style="justify-content:flex-start"><button @click=${() => this.openDialog()}>${icon("Plus", 15)} ${t("projects.new")}</button>
         <button class="ghost" @click=${() => this.openDialog("import")}>${icon("ArrowRightLeft", 15)} ${t("transfer.title")}</button></div></div>` : ""}
       ${this.q && visible.length === 0 ? html`<p class="muted">${t("projects.no_match")}</p>` : ""}
-      ${this.section(pinnedList.length ? html`${icon("Star", 13)} ${t("projects.pinned")}` : "", pinnedList)}
-      ${main.map(([name, slug, ps]) => this.section(name ? html`${icon(slug ? "Building2" : "UserRound", 13)} ${slug ? html`<a href="/orgs/${slug}">${name}</a>` : name}` : pinnedList.length || this.recent.length ? t("projects.all") : "", ps))}
+      ${this.layout === "table" ? this.table([
+        [pinnedList.length ? html`${icon("Star", 12)} ${t("projects.pinned")}` : "", pinnedList],
+        ...main.map(([name, slug, ps]): [unknown, Project[]] => [name ? html`${icon(slug ? "Building2" : "UserRound", 12)} ${slug ? html`<a href="/orgs/${slug}">${name}</a>` : name}` : pinnedList.length ? t("projects.all") : "", ps]),
+      ], true) : html`
+        ${this.section(pinnedList.length ? html`${icon("Star", 13)} ${t("projects.pinned")}` : "", pinnedList)}
+        ${main.map(([name, slug, ps]) => this.section(name ? html`${icon(slug ? "Building2" : "UserRound", 13)} ${slug ? html`<a href="/orgs/${slug}">${name}</a>` : name}` : pinnedList.length || this.recent.length ? t("projects.all") : "", ps))}`}
       ${other.length ? html`<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:600">${t("projects.other")}</summary>
-        ${other.map(([name, slug, ps]) => this.section(html`${icon("Building2", 13)} <a href="/orgs/${slug}">${name}</a>`, ps))}</details>` : ""}
+        ${this.layout === "table" ? this.table(other.map(([name, slug, ps]): [unknown, Project[]] => [html`${icon("Building2", 12)} <a href="/orgs/${slug}">${name}</a>`, ps]), false)
+          : other.map(([name, slug, ps]) => this.section(html`${icon("Building2", 13)} <a href="/orgs/${slug}">${name}</a>`, ps))}</details>` : ""}
       <phx-trashed-projects></phx-trashed-projects>
       ${this.dialog()}
     </div>`;
