@@ -5,6 +5,8 @@ services: a kind, a name, a slug and attributes. Relations connect them
 (`depends_on`, `runs_on`, `located_in`, `uplink`, `wired_to`, `powered_by` …).
 Pages mention entries with `@slug`.
 
+**Show the graph in the chat:** `show_graph` (project, optional entity and depth 1–2) draws entries and relations as an interactive picture in hosts with MCP Apps; people click an entry to centre on it.
+
 ## Data model
 
 - `get_data_model` first: the kinds of the project, their attributes as JSON schema

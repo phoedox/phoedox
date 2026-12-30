@@ -299,7 +299,10 @@ type appFrameClaims struct {
 	// Share is the address of a public release (the frame then serves it
 	// only while the release exists).
 	Share string `json:"s,omitempty"`
-	Exp   int64  `json:"e"`
+	// Chat marks a frame opened for a view in an AI chat (ADR-0133): hosts
+	// on other addresses may embed it.
+	Chat bool  `json:"c,omitempty"`
+	Exp  int64 `json:"e"`
 }
 
 type appPreview struct {
@@ -379,6 +382,17 @@ const appFrameTTL = 12 * time.Hour
 
 // OpenApp gives a viewer the frame address of an app and their grant.
 func (s *Service) OpenApp(ctx context.Context, a Actor, ref, docRef string) (AppFrame, error) {
+	return s.openApp(ctx, a, ref, docRef, false)
+}
+
+// OpenAppInChat gives the frame address for a view in an AI chat (MCP
+// Apps, ADR-0133): the chat host, on its own address, may embed it; the
+// app gets no bridge there.
+func (s *Service) OpenAppInChat(ctx context.Context, a Actor, ref, docRef string) (AppFrame, error) {
+	return s.openApp(ctx, a, ref, docRef, true)
+}
+
+func (s *Service) openApp(ctx context.Context, a Actor, ref, docRef string, chat bool) (AppFrame, error) {
 	p, doc, err := s.docAccess(ctx, a, ref, docRef, store.RoleReader)
 	if err != nil {
 		return AppFrame{}, err
@@ -391,7 +405,7 @@ func (s *Service) OpenApp(ctx context.Context, a Actor, ref, docRef string) (App
 	if pol.Off {
 		return AppFrame{}, errAppsOff()
 	}
-	tok, err := s.sealFrame(appFrameClaims{Tenant: store.TenantOf(ctx), Project: p.ID, Doc: doc.ID, Exp: time.Now().Add(appFrameTTL).Unix()})
+	tok, err := s.sealFrame(appFrameClaims{Tenant: store.TenantOf(ctx), Project: p.ID, Doc: doc.ID, Chat: chat, Exp: time.Now().Add(appFrameTTL).Unix()})
 	if err != nil {
 		return AppFrame{}, err
 	}
@@ -479,17 +493,21 @@ type AppFile struct {
 	Type string
 	// Hosts the app may connect to (policy of the instance and organization).
 	Hosts []string
+	// Chat: the frame belongs to a view in an AI chat, whose host on
+	// another address embeds it (ADR-0133).
+	Chat bool
 }
 
 // AppFrameFile serves a file of an app's frame by its sealed address.
 // origin is the instance's address (scheme://host) for library imports;
 // label is the subdomain on the user content domain ("" on the instance's
 // own address), which must belong to the token's app.
-func (s *Service) AppFrameFile(ctx context.Context, tok, name, origin, label string) (AppFile, error) {
+func (s *Service) AppFrameFile(ctx context.Context, tok, name, origin, label string) (f AppFile, err error) {
 	c, err := s.openFrame(tok)
 	if err != nil {
 		return AppFile{}, err
 	}
+	defer func() { f.Chat = c.Chat }()
 	if label != "" {
 		want := usercontent.Label(c.Doc)
 		if c.Preview != "" {

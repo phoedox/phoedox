@@ -74,6 +74,8 @@ func (a Actor) String() string {
 	switch a.Via {
 	case "mcp":
 		return "mcp:" + a.User.ID + ":" + a.TokenID
+	case ViaMCPApp: // a click in a view inside an AI chat (ADR-0133)
+		return "mcpapp:" + a.User.ID + ":" + a.TokenID
 	case "token":
 		return "token:" + a.User.ID + ":" + a.TokenID
 	case "cli":

@@ -2,6 +2,8 @@
 
 A board is a document of type `board` with columns; its cards are tasks.
 
+**Show a board in the chat:** `show_board` (project, board, optional assignee) opens the board as an interactive view in hosts with MCP Apps; people move cards and tick checklist items there themselves. See SKILL.md, "Showing things inside the chat".
+
 ## Boards
 
 - `create_board` (title, category, columns) and `update_board` (title, folder,

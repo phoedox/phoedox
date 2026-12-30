@@ -8,7 +8,7 @@ import { toast } from "./toasts";
 
 interface AuditEntry { id: number; actor: string; kind: string; subject: string; projectId?: string; payload: unknown; createdAt: string; who: string; via: string; detail?: string; provider?: string }
 
-const VIA_ICON: Record<string, string> = { web: "UserRound", mcp: "Bot", token: "KeyRound", plugin: "Puzzle", agent: "Server", cli: "SquareCode", oauth: "Link" };
+const VIA_ICON: Record<string, string> = { web: "UserRound", mcp: "Bot", mcpapp: "AppWindow", token: "KeyRound", plugin: "Puzzle", agent: "Server", cli: "SquareCode", oauth: "Link" };
 
 /** Audit log of the instance (admins), an organization (its admins) or one
  * project (owners), with a CSV/JSON export (ADR-0093, enterprise feature). */

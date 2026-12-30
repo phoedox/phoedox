@@ -4,6 +4,8 @@ Decisions are documents of type `adr`, numbered per project (ADR-0001 …). Phoe
 assigns the number and never reuses it; you can use it wherever a document is
 expected. Use decisions for decisions – not Markdown pages.
 
+**Let people decide in the chat:** after preparing a proposed decision with options, `show_page` with its number (e.g. `ADR-0012`) shows it as a view in hosts with MCP Apps; the person picks an option (or "nothing fits") with a comment right there. Read the answer afterwards with `get_document`.
+
 ## Record a decision
 
 1. `list_decisions` (optionally `query`, `status`) – is it already decided, or does a

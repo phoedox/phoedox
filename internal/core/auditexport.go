@@ -92,7 +92,7 @@ func (s *Service) auditFilter(ctx context.Context, a Actor, scope AuditScope, q 
 	switch q.Via {
 	case "web":
 		f.Actor = "user:" + q.User
-	case "mcp", "token", "plugin":
+	case "mcp", "mcpapp", "token", "plugin":
 		f.Actor = q.Via + ":" + q.User
 	case "agent", "cli", "oauth":
 		f.Actor = q.Via

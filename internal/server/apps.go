@@ -38,6 +38,15 @@ func plainRendererHost(cfg config.Config, host string) bool {
 	return err == nil && t.Scheme == "http" && t.Host != "" && strings.EqualFold(t.Host, host)
 }
 
+// ancestors are the pages that may embed an app frame: the instance, and
+// for a view in an AI chat (ADR-0133) the chat host on any https address.
+func ancestors(instance string, f core.AppFile) string {
+	if f.Chat {
+		return instance + " https:"
+	}
+	return instance
+}
+
 // appFrame serves an app's files by its sealed address. The response is
 // sandboxed (opaque origin: no cookies, no storage of Phoedox, no access to
 // the page around it) and may load only its own files and the libraries.
@@ -58,7 +67,7 @@ func appFrame(svc *core.Service, cfg config.Config) http.HandlerFunc {
 		h.Set("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads; default-src 'none'; "+
 			"script-src 'unsafe-inline' 'unsafe-eval' "+own+" "+lib+"; style-src 'unsafe-inline' "+own+" "+lib+"; img-src data: blob: "+own+"; "+
 			"font-src data: "+lib+" "+origin+"/fonts/; media-src data: blob: "+own+"; connect-src "+own+appHosts(f.Hosts)+"; worker-src blob:; "+
-			"frame-ancestors "+origin+"; form-action 'none'; base-uri 'none'")
+			"frame-ancestors "+ancestors(origin, f)+"; form-action 'none'; base-uri 'none'")
 		h.Set("Access-Control-Allow-Origin", "*")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Content-Type-Options", "nosniff")
@@ -187,7 +196,7 @@ func UserContentHandler(svc *core.Service, cfg config.Config) http.Handler {
 		h.Set("Content-Security-Policy", "sandbox allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads; default-src 'none'; "+
 			"script-src 'self' 'unsafe-inline' 'unsafe-eval' "+lib+"; style-src 'self' 'unsafe-inline' "+lib+"; img-src 'self' data: blob:; "+
 			"font-src 'self' data: "+lib+" "+instance+"/fonts/; media-src 'self' data: blob:; connect-src 'self'"+appHosts(f.Hosts)+"; worker-src 'self' blob:; "+
-			"frame-ancestors "+instance+"; form-action 'none'; base-uri 'none'")
+			"frame-ancestors "+ancestors(instance, f)+"; form-action 'none'; base-uri 'none'")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Cache-Control", "no-store")

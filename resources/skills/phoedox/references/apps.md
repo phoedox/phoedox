@@ -10,6 +10,8 @@ change on a whiteboard (flows, mock-ups), draw a prototype with
 later with "Make it an app", which creates an app whose `index.html` plays
 the prototype – build on that file with `edit_app`.
 
+**Run an app in the chat:** `show_app` (project, app) runs the app inside hosts with MCP Apps. There it has no bridge: no project data, storage, devices or AI – apps that need them show their own error, and people open them in Phoedox.
+
 Asked for **several versions** of an app? Create each as its own app with
 the same `variants` value – see `variants.md`.
 

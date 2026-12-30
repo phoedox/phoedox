@@ -157,6 +157,28 @@ card (`…/d/<board>?task=<id>`) and entry in Phoedox, and of the suggestions pa
 when a write became a suggestion. After creating or changing something, give the
 user that link so they can open it directly.
 
+## Showing things inside the chat (MCP Apps)
+
+Hosts that support MCP Apps (Claude, ChatGPT, VS Code …) show the result of four
+tools as an interactive view right in the chat; other clients get a short text.
+
+| Tool | Shows |
+|---|---|
+| `show_board` | A board with its columns and cards (optionally one assignee's) |
+| `show_page` | A page (rendered text, tables, code) or a decision with its options; boards and apps open their own view |
+| `show_app` | An app document running in the chat, without project data, devices or AI (for those, people open it in Phoedox) |
+| `show_graph` | Entries and their relations around one entry (`depth` 1 or 2), or the project's best connected entries |
+
+Use them when people want to *see* something or work through it themselves: "show
+me the roadmap", "let me decide ADR-0012", "show what depends on the NAS". In the
+view people move cards, tick checklist items and task list items, choose decision
+options and click entries of the graph. Those clicks are the person's own actions
+(they need edit rights, but not AI write access) and do not go through you;
+`view_action` is the tool the view uses for them – never call it yourself. Read
+what changed afterwards with the usual tools (`list_tasks`, `get_document`). To read
+or change content yourself keep using the normal tools; a view is not needed for
+that.
+
 ## When a call fails
 
 Do not repeat the same call in a loop. Read the message and change something, or

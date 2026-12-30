@@ -16,7 +16,7 @@ type AuditEvent struct {
 	store.Event
 	// Who is the person (or agent host) behind the actor.
 	Who string `json:"who"`
-	// Via is web, mcp, token, plugin, agent, cli or oauth.
+	// Via is web, mcp, mcpapp, token, plugin, agent, cli or oauth.
 	Via string `json:"via"`
 	// Detail names the plugin or token where it helps.
 	Detail string `json:"detail,omitempty"`
@@ -81,7 +81,7 @@ func (s *Service) describeEvents(ctx context.Context, events []store.Event) []Au
 			if len(parts) > 1 {
 				ae.Who = name(parts[1])
 			}
-		case "mcp", "token", "plugin":
+		case "mcp", "mcpapp", "token", "plugin":
 			if len(parts) > 1 {
 				ae.Who = name(parts[1])
 			}

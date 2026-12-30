@@ -39,6 +39,7 @@ func Handler(svc *core.Service, a *phxauth.Auth, version string, baseURL func(*h
 		registerTools(server, svc)
 		registerSkills(server)
 		registerResources(server, svc)
+		registerApps(server, svc)
 		registerPluginTools(ctx, server, svc)
 		return server
 	}
