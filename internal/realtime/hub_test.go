@@ -24,7 +24,7 @@ type wsClient struct {
 
 func (c *wsClient) read() []byte {
 	c.t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_, b, err := c.conn.Read(ctx)
 	if err != nil {

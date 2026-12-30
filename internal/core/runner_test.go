@@ -58,7 +58,9 @@ func fakeRunner(ctx context.Context, t *testing.T, s *Service, token, dir string
 	for ctx.Err() == nil {
 		ops, err := s.RunnerPoll(ctx, token, RunnerHello{Version: "test", Hostname: "ci"}, 200*time.Millisecond)
 		if err != nil {
-			t.Errorf("poll: %v", err)
+			if ctx.Err() == nil { // errors after the test stopped the runner are expected
+				t.Errorf("poll: %v", err)
+			}
 			return
 		}
 		for _, op := range ops {
@@ -147,8 +149,9 @@ func TestHandoffThroughPhoedox(t *testing.T) {
 		t.Fatalf("offline runner: %v", err)
 	}
 	rctx, stop := context.WithCancel(ctx)
-	defer stop()
-	go fakeRunner(rctx, t, s, rn.Token, t.TempDir())
+	runnerDone := make(chan struct{})
+	defer func() { stop(); <-runnerDone }()
+	go func() { defer close(runnerDone); fakeRunner(rctx, t, s, rn.Token, t.TempDir()) }()
 	time.Sleep(50 * time.Millisecond)
 	if list, _ := s.Runners(ctx, owner, p.Slug); len(list) != 1 || !list[0].Online || list[0].Token != "" {
 		t.Fatalf("runners: %+v", list)
