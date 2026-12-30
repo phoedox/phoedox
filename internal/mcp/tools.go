@@ -395,7 +395,7 @@ type createProjectIn struct {
 	Description  string   `json:"description,omitempty"`
 	PrimaryColor string   `json:"primary_color,omitempty" jsonschema:"hex color like #F26A1B"`
 	AIWriteMode  string   `json:"ai_write_mode,omitempty" jsonschema:"suggest (default) or direct"`
-	Features     []string `json:"features,omitempty" jsonschema:"optional tabs to switch on: decisions, graph, model, files, calendar, health (default none; pages and boards always exist). Switch on only the tabs the project needs and do not copy them from other projects; health only for projects that monitor something (checks, agents, readings), not for software, design or writing projects"`
+	Features     []string `json:"features,omitempty" jsonschema:"optional tabs to switch on in addition to the user's or organization's defaults for new projects: decisions, graph, model, files, calendar, health (without defaults none; pages and boards always exist). Switch on only the tabs the project needs and do not copy them from other projects; health only for projects that monitor something (checks, agents, readings), not for software, design or writing projects"`
 	Template     string   `json:"template,omitempty" jsonschema:"optional starting content: home, homelab, it-client or software"`
 	Language     string   `json:"language,omitempty" jsonschema:"language of the template content: de or en (default en)"`
 }
@@ -1018,7 +1018,7 @@ func registerTools(s *sdk.Server, svc *core.Service) {
 		}
 		return ov, nil
 	})
-	tool(s, "create_project", "Create a new project. You become its owner. org puts it into an organization you belong to (or administer); without org it is a personal project. Not possible with a token limited to some projects or to reading.", func(ctx context.Context, a core.Actor, in createProjectIn) (any, error) {
+	tool(s, "create_project", "Create a new project. You become its owner. org puts it into an organization you belong to (or administer); without org it is a personal project. It starts with the defaults for new projects of the organization or the user (tabs, comments, AI access, visibility, languages); the result shows what applied. Not possible with a token limited to some projects or to reading.", func(ctx context.Context, a core.Actor, in createProjectIn) (any, error) {
 		var features *[]string
 		if in.Features != nil || in.Template == "" {
 			features = &in.Features

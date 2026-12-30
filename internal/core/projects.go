@@ -142,6 +142,7 @@ func (s *Service) CreateProject(ctx context.Context, a Actor, in ProjectInput) (
 	if a.Restricted() {
 		return store.Project{}, ErrForbidden
 	}
+	aiGiven := in.AIWriteMode != ""
 	if err := in.normalize(); err != nil {
 		return store.Project{}, err
 	}
@@ -165,6 +166,31 @@ func (s *Service) CreateProject(ctx context.Context, a Actor, in ProjectInput) (
 			return store.Project{}, invalid("validation.org_ai_disabled", map[string]any{"org": o.Name}, "%s does not allow AI clients", o.Name)
 		}
 	}
+	// Defaults of the organization or the creator (ADR-0132); what the call
+	// asks for explicitly wins, tabs of a template or an AI client add up.
+	defs := s.defaultsFor(ctx, a.User.ID, orgID)
+	if !aiGiven && defs.AIWriteMode != "" {
+		in.AIWriteMode = defs.AIWriteMode
+	}
+	if in.CommentsOff == nil {
+		in.CommentsOff = &defs.CommentsOff
+	}
+	if in.AttachmentsOff == nil {
+		in.AttachmentsOff = &defs.AttachmentsOff
+	}
+	mainLocale, locales := defs.MainLocale, defs.Locales
+	if in.MainLocale != nil || in.Locales != nil {
+		mainLocale, locales = "", nil
+		if in.MainLocale != nil {
+			mainLocale = *in.MainLocale
+		}
+		if in.Locales != nil {
+			locales = *in.Locales
+		}
+	}
+	if mainLocale, locales, err = normalizeLocales(mainLocale, locales); err != nil {
+		return store.Project{}, err
+	}
 	features := []string{}
 	var tpl Template
 	var tplProject store.Project
@@ -184,13 +210,16 @@ func (s *Service) CreateProject(ctx context.Context, a Actor, in ProjectInput) (
 			in.Features = &tpl.Features
 		}
 	}
+	want := slices.Clone(defs.Features)
 	if in.Features != nil {
-		if features, err = normalizeFeatures(*in.Features); err != nil {
-			return store.Project{}, err
-		}
+		want = append(want, *in.Features...)
+	}
+	if features, err = normalizeFeatures(want); err != nil {
+		return store.Project{}, err
 	}
 	p, err := s.DB.CreateProject(ctx, store.Project{ID: newID(), Slug: in.Slug, Name: in.Name, Short: in.Short,
-		Description: in.Description, PrimaryColor: in.PrimaryColor, AIWriteMode: in.AIWriteMode, OwnerID: a.User.ID, OrgID: orgID, Features: features})
+		Description: in.Description, PrimaryColor: in.PrimaryColor, AIWriteMode: in.AIWriteMode, OwnerID: a.User.ID, OrgID: orgID, Features: features,
+		MainLocale: mainLocale, Locales: locales, CommentsOff: *in.CommentsOff, AttachmentsOff: *in.AttachmentsOff})
 	if err != nil {
 		return p, err
 	}
@@ -205,6 +234,15 @@ func (s *Service) CreateProject(ctx context.Context, a Actor, in ProjectInput) (
 	if full, err := s.DB.ProjectFor(ctx, p.ID, a.User.ID); err == nil {
 		full.Role = store.RoleOwner
 		p = full
+	}
+	if defs.Visibility != "" {
+		// Only where the instance and the organization allow it; otherwise the project stays private.
+		if v := s.visibilityView(ctx, p); slices.Contains(v.Choices, defs.Visibility) {
+			if err := s.DB.SetProjectVisibility(ctx, p.ID, defs.Visibility); err == nil {
+				s.event(ctx, a, "project.visibility", p.ID, map[string]string{"visibility": defs.Visibility, "from": "defaults"})
+				p.Visibility = defs.Visibility
+			}
+		}
 	}
 	return p, nil
 }

@@ -165,8 +165,9 @@ func splitList(s string) []string {
 func (d *DB) CreateProject(ctx context.Context, p Project) (Project, error) {
 	p.CreatedAt = Now()
 	err := d.InTx(ctx, func(tx *Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO projects (id, tenant_id, owner_id, org_id, slug, name, short, description, primary_color, ai_write_mode, created_at, features)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, p.ID, TenantOf(ctx), p.OwnerID, nullable(p.OrgID), p.Slug, p.Name, p.Short, p.Description, p.PrimaryColor, p.AIWriteMode, p.CreatedAt, strings.Join(p.Features, ",")); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO projects (id, tenant_id, owner_id, org_id, slug, name, short, description, primary_color, ai_write_mode, created_at, features, main_locale, locales, comments_off, attachments_off)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, p.ID, TenantOf(ctx), p.OwnerID, nullable(p.OrgID), p.Slug, p.Name, p.Short, p.Description, p.PrimaryColor, p.AIWriteMode, p.CreatedAt, strings.Join(p.Features, ","),
+			p.MainLocale, strings.Join(p.Locales, ","), p.CommentsOff, p.AttachmentsOff); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO project_members (project_id, user_id, role, can_control) VALUES (?, ?, ?, ?)`, p.ID, p.OwnerID, RoleOwner, true)

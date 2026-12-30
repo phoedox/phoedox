@@ -13,6 +13,7 @@ import "./feedback-settings";
 import "./recent-history";
 import "./secret-links";
 import "./shortcut-settings";
+import "./project-defaults";
 import { appOrg, singleOrg, currentProject, currentUser, focusMode, setFocusMode, setWideReading, wideReading, isPublicPath, loginURL, navigate, signedIn } from "../state";
 import "./audit-log";
 import "./project-switcher";
@@ -143,6 +144,7 @@ export class PhxApp extends Watched(LitElement) {
     { path: "/settings/security", render: () => me("security", html`<phx-security></phx-security>`) },
     { path: "/settings/notifications", render: () => me("notifications", html`<phx-notification-settings></phx-notification-settings>`) },
     { path: "/settings/shortcuts", render: () => me("shortcuts", html`<phx-shortcut-settings></phx-shortcut-settings>`) },
+    { path: "/settings/new-projects", render: () => me("new-projects", html`<phx-project-defaults scope="me"></phx-project-defaults>`) },
     { path: "/settings/tokens", render: () => me("tokens", html`<phx-tokens></phx-tokens>`) },
     { path: "/settings/publications", render: () => me("publications", html`<phx-publications></phx-publications>`) },
     { path: "/settings/account", render: () => me("account", html`<phx-account></phx-account>`) },

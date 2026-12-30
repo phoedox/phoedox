@@ -76,6 +76,7 @@ export function areaGroups(area: Area, orgs: OrgLite[] = [], ctx?: ProjectCtx): 
       { id: "appearance", href: "/settings/appearance", icon: "Palette", label: t("theme.appearance") },
       { id: "notifications", href: "/settings/notifications", icon: "Bell", label: t("notif.title") },
       { id: "shortcuts", href: "/settings/shortcuts", icon: "Keyboard", label: t("shortcut.title") },
+      { id: "new-projects", href: "/settings/new-projects", icon: "FolderPlus", label: t("pdef.title") },
       { id: "tokens", href: "/settings/tokens", icon: "KeyRound", label: t("sx.me.tokens") },
       { id: "usage", href: "/settings/usage", icon: "Sigma", label: t("usage.nav") },
       { id: "feedback", href: "/settings/feedback", icon: "MessageSquareText", label: t("fb.mine") },

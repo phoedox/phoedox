@@ -201,6 +201,9 @@ export class PhxOrg extends Watched(LitElement) {
         <p class="muted">${t("safe.intro_org")}</p>
         <phx-safe-storage scope="org" .owner=${this.slug}></phx-safe-storage>` : ""}
 
+      <h2 id="project-defaults">${icon("FolderPlus", 16)} ${t("pdef.title")}</h2>
+      <phx-project-defaults scope="org" .org=${this.slug} ?admin=${admin}></phx-project-defaults>
+
       <h2 id="ai-instructions">${icon("ShieldCheck", 16)} ${t("orginst.title")}</h2>
       <phx-org-instructions .org=${this.slug}></phx-org-instructions>
 

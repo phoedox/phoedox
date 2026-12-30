@@ -393,6 +393,7 @@ export class PhxProjects extends Watched(LitElement) {
             ${this.customerOrgs.length ? html`<optgroup label=${t("prov.customers")}>${this.customerOrgs.map((o) => html`<option value=${o.slug}>${o.name}</option>`)}</optgroup>` : ""}</select></label>` : ""}
         </div>
         <label class="field">${t("projects.description_optional")}<input name="description" autocomplete="off"></label>
+        <p class="muted" style="margin:0;font-size:13px">${icon("Info", 12)} ${t("pdef.dialog_hint")} <a href="/settings/new-projects" @click=${this.closeDialog}>${t("pdef.dialog_link")}</a></p>
         ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ""}
         <div class="actions"><button type="button" class="ghost" @click=${this.closeDialog}>${t("doc.cancel")}</button><button ?disabled=${this.busy}>${t("projects.create")}</button></div>
       </form>` : html`<phx-project-import></phx-project-import>

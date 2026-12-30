@@ -70,9 +70,13 @@ plugin such a document stays readable but cannot be changed.
    category; list a category with `list_documents` or use `documents: "full"`.
    Owners change settings with `create_project` / `update_project_settings`;
    optional tabs (`features`: decisions, graph, model, files, calendar, health)
-   only change the web app's sidebar – new projects start without them, data and
-   tools keep working when a tab is off; on `create_project` switch on only the
-   tabs the project needs and do not copy them from other projects (`health` only
+   only change the web app's sidebar, data and tools keep working when a tab is
+   off. New projects start with the defaults the user set for personal projects
+   or the organization for its projects (tabs, comments and attachments, AI
+   access, visibility, languages; set in the web app under personal settings →
+   "New projects" or on the organization page), without defaults with no tabs;
+   on `create_project` switch on only the extra tabs the project needs (they add
+   to the default tabs) and do not copy them from other projects (`health` only
    for projects that monitor something: checks, agents, readings);
    `create_project` with `org` (slug or id) puts the project into an organization,
    without it the project is personal. A project the user mentions but
